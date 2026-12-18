@@ -337,7 +337,15 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     const r = await restorePreviousFocus();
     assert(r.restored, `restore failed: ${JSON.stringify(r)}`);
     for (let i = 0; i < 20 && document.hasFocus(); i++) await sleep(50);
-    assert(!document.hasFocus(), 'panel still has focus');
+    if (document.hasFocus()) {
+      let front: string | undefined;
+      try {
+        front = JSON.stringify(await p.apps.activeWindow());
+      } catch (e) {
+        front = `unknown (${errMsg(e)})`;
+      }
+      throw new Error(`panel still has focus (restore answered ${JSON.stringify(r)}; active window now ${front})`);
+    }
     let active: string | undefined;
     try {
       active = (await p.apps.activeWindow())?.title;

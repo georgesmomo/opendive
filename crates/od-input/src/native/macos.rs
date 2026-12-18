@@ -369,7 +369,14 @@ pub(crate) fn focus_window(window_id: &str) -> Result<()> {
             .and_then(|u| u.path())
             .map(|p| p.to_string())
     };
-    if wait_front(pid) {
+    let fronted = wait_front(pid);
+    // Diagnostics for docs/PORTING.md item 5 (focus handover on macOS 14+, seen flaky on CI).
+    log::info!(
+        "od-input: focus {} (pid {pid}): activate -> frontmost pid {:?}, confirmed {fronted}",
+        w.app,
+        frontmost_pid()
+    );
+    if fronted {
         return Ok(());
     }
     // Cooperative activation (macOS 14+) may refuse; LaunchServices re-opening the bundle

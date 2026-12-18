@@ -110,7 +110,11 @@ pub fn native_windows() -> Result<Vec<WindowInfo>> {
         if r.size.width < 2.0 || r.size.height < 2.0 {
             continue;
         }
-        let focused = !focused_done && front.is_some() && pid.map(|p| p as i32) == front;
+        // The floating panel is listed but never reported as the focused window: which window has
+        // the focus is decided among normal windows, as before it was listed (CI showed the agent
+        // refusing to act when the panel kept the focus after a task was submitted).
+        let focused =
+            !own_floating && !focused_done && front.is_some() && pid.map(|p| p as i32) == front;
         focused_done |= focused;
         out.push(WindowInfo {
             id: id.to_string(),
