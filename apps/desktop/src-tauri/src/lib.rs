@@ -151,7 +151,7 @@ fn init_state(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         user_dir: config.join("skills"),
         builtin_dir: builtin_skills_dir(app),
     }));
-    app.manage(windows::WindowsState::default());
+    // (windows::WindowsState is managed by the builder in `run`: it is needed before `setup`.)
     app.manage::<native::screen::ScreenHandle>(Arc::default());
     app.manage::<native::input::InputHandle>(Arc::default());
     app.manage::<native::audio::AudioHandle>(native::audio::init(app)?);
@@ -193,6 +193,11 @@ pub fn run() {
     }
 
     builder
+        // Managed at build time, not in `setup`: on Windows the windows of tauri.conf.json are
+        // created (and their window / page-load events delivered) before `setup` runs, and those
+        // handlers read this state. Managed in `setup`, the app aborted at start on windows-latest
+        // ("state() called before manage() for WindowsState").
+        .manage(windows::WindowsState::default())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_os::init())
@@ -405,13 +410,6 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
-            // Windows sends Moved / Resized / Focused synchronously while the config windows are
-            // created, before `setup` has managed the state: nothing to track yet (it panicked:
-            // "state() called before manage() for WindowsState", first Windows run).
-            _ if window
-                .app_handle()
-                .try_state::<windows::WindowsState>()
-                .is_none() => {}
             // Closing the panel or the settings only hides them; the app lives in the tray.
             tauri::WindowEvent::CloseRequested { api, .. }
                 if window.label() == SETTINGS || window.label() == PANEL =>

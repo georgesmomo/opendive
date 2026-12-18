@@ -73,6 +73,11 @@ describe('useBuildInfo', () => {
   it('first renders the fallback, then follows the app', async () => {
     const { result } = renderHook(() => useBuildInfo());
     expect(result.current.version).toBe(manifestVersion);
+    // Let the hook's own load (the web fallback outside the app) settle first: resolving after the
+    // native answer below, it overwrote it about one run in two on the CI runners.
+    await act(async () => {
+      await loadBuildInfo();
+    });
     act(() => setBuildInfoForTests(native({ version: manifestVersion })));
     await waitFor(() => expect(result.current.source).toBe('native'));
     expect(result.current.line).toContain('a1b2c3d4+dirty');
