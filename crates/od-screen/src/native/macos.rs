@@ -16,6 +16,63 @@ unsafe extern "C" {
     fn CGPreflightScreenCaptureAccess() -> bool;
 }
 
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    fn AXIsProcessTrusted() -> bool;
+    fn AXUIElementCreateSystemWide() -> *const c_void;
+    fn AXUIElementCopyAttributeValue(
+        element: *const c_void,
+        attribute: *const c_void,
+        value: *mut *const c_void,
+    ) -> i32;
+    fn AXUIElementGetPid(element: *const c_void, pid: *mut i32) -> i32;
+}
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFStringCreateWithCString(
+        alloc: *const c_void,
+        s: *const std::ffi::c_char,
+        encoding: u32,
+    ) -> *const c_void;
+    fn CFRelease(cf: *const c_void);
+}
+
+/// Pid of the application with the keyboard focus, from the accessibility server (current from
+/// any thread; `NSWorkspace.frontmostApplication` read off the main thread lagged on the CI
+/// runners). `None` without the Accessibility permission.
+fn ax_focused_pid() -> Option<i32> {
+    const UTF8: u32 = 0x0800_0100; // kCFStringEncodingUTF8
+    if !unsafe { AXIsProcessTrusted() } {
+        return None;
+    }
+    unsafe {
+        let system = AXUIElementCreateSystemWide();
+        if system.is_null() {
+            return None;
+        }
+        let attr =
+            CFStringCreateWithCString(std::ptr::null(), c"AXFocusedApplication".as_ptr(), UTF8);
+        let mut app: *const c_void = std::ptr::null();
+        let err = if attr.is_null() {
+            -1
+        } else {
+            AXUIElementCopyAttributeValue(system, attr, &mut app)
+        };
+        if !attr.is_null() {
+            CFRelease(attr);
+        }
+        CFRelease(system);
+        if err != 0 || app.is_null() {
+            return None;
+        }
+        let mut pid = 0;
+        let ok = AXUIElementGetPid(app, &mut pid) == 0;
+        CFRelease(app);
+        ok.then_some(pid)
+    }
+}
+
 /// Screen Recording permission (TCC). Without it captures contain only the wallpaper and this
 /// app's own windows (or fail on recent macOS) and window titles are empty.
 pub fn has_capture_permission() -> bool {
@@ -68,6 +125,9 @@ const SYSTEM_OWNERS: &[&str] = &[
 ];
 
 fn frontmost_pid() -> Option<i32> {
+    if let Some(pid) = ax_focused_pid() {
+        return Some(pid);
+    }
     #[allow(unused_unsafe)]
     unsafe {
         let ws = NSWorkspace::sharedWorkspace();

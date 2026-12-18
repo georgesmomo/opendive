@@ -105,6 +105,11 @@ def main() -> int:
             return 1
         panel = desk.wait_window("OpenDive", 5, exact=True) or panel
 
+        # The user works in the target window, then turns to the panel (as scenario 02 on Linux
+        # activates its xterm): the app records it as the window to give the focus back to.
+        if tgt:
+            desk.click(tgt.x + tgt.w // 2, tgt.y + tgt.h // 2)
+            time.sleep(1.0)
         # submit the task like a user: click the composer, type, Enter
         desk.click(panel.x + panel.w // 2, panel.y + panel.h - 62)
         time.sleep(0.6)

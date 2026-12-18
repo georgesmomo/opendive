@@ -27,6 +27,59 @@ use std::time::{Duration, Instant};
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
     fn AXIsProcessTrusted() -> bool;
+    fn AXUIElementCreateSystemWide() -> *const std::ffi::c_void;
+    fn AXUIElementCopyAttributeValue(
+        element: *const std::ffi::c_void,
+        attribute: *const std::ffi::c_void,
+        value: *mut *const std::ffi::c_void,
+    ) -> i32;
+    fn AXUIElementGetPid(element: *const std::ffi::c_void, pid: *mut i32) -> i32;
+}
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFStringCreateWithCString(
+        alloc: *const std::ffi::c_void,
+        s: *const std::ffi::c_char,
+        encoding: u32,
+    ) -> *const std::ffi::c_void;
+    fn CFRelease(cf: *const std::ffi::c_void);
+}
+
+/// Pid of the application that has the keyboard focus, asked to the accessibility server (always
+/// current, from any thread). `NSWorkspace.frontmostApplication` read from a background thread
+/// can lag behind: on the CI runners it still named the previous app after OpenDive's panel took
+/// the focus, so a refused activation was taken for a success (docs/PORTING.md, open issue 1).
+fn ax_focused_pid() -> Option<i32> {
+    const UTF8: u32 = 0x0800_0100; // kCFStringEncodingUTF8
+    if !unsafe { AXIsProcessTrusted() } {
+        return None;
+    }
+    unsafe {
+        let system = AXUIElementCreateSystemWide();
+        if system.is_null() {
+            return None;
+        }
+        let attr =
+            CFStringCreateWithCString(std::ptr::null(), c"AXFocusedApplication".as_ptr(), UTF8);
+        let mut app: *const std::ffi::c_void = std::ptr::null();
+        let err = if attr.is_null() {
+            -1
+        } else {
+            AXUIElementCopyAttributeValue(system, attr, &mut app)
+        };
+        if !attr.is_null() {
+            CFRelease(attr);
+        }
+        CFRelease(system);
+        if err != 0 || app.is_null() {
+            return None;
+        }
+        let mut pid = 0;
+        let ok = AXUIElementGetPid(app, &mut pid) == 0;
+        CFRelease(app);
+        ok.then_some(pid)
+    }
 }
 
 #[link(name = "CoreGraphics", kind = "framework")]
@@ -329,6 +382,9 @@ impl InputBackend for NativeInput {
 // ---------- windows ----------
 
 fn frontmost_pid() -> Option<i32> {
+    if let Some(pid) = ax_focused_pid() {
+        return Some(pid);
+    }
     #[allow(unused_unsafe)]
     unsafe {
         objc2_app_kit::NSWorkspace::sharedWorkspace()
