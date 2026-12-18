@@ -55,6 +55,8 @@ Result legend:
 | Status pill and detail | Prêt, Réflexion, En pause, « tâche arrêtée »… | 14 (En pause, Prêt after Stop), 12 | OK | — |
 | Step counter (« Étape N · 0:01 ») | Counts the current task | 14, screenshot `07b-third-task.png` | FIXED | It counted the steps of earlier stopped or failed tasks (it showed « Étape 8 » at the start of a new task). It now stops at the message that started the task (`PanelView.tsx`, `transcript.ts` `startsTask`) |
 | Model chip | Opens Settings › Modèles | 14 | OK | — |
+| Version label (header, `v0.2.0` + `dev` badge on debug builds) | Always visible next to the name, collapsed bar and expanded panel, equals `VERSION`; tooltip = full build line; click opens Settings › À propos; hidden below 400 px width | 14 (collapsed, expanded, click → À propos, header buttons still found), 17 (dark theme), screenshots `01b/01c/01d` | OK | New (versioning lot) |
+| « OpenDive a été mis à jour en X » strip | Shown once for a profile whose `lastSeenVersion` is older (or missing on a finished profile); « Voir les nouveautés » opens À propos; never again after being seen | 14 (profile set to 0.1.0, restart, link, restart again), screenshot `15-update-strip.png` | OK | New |
 | Welcome suggestions | Fill the composer, do not send | 14 | OK | — |
 | Empty-state shortcut keycaps | Show the keys that really work | code + unit | FIXED | « Esc+Esc » was shown even when double Escape was off; it now shows the stop shortcut instead (`EmptyState.tsx`) |
 | Mode switcher Agir / Guider / Demander | Guide and Ask offer no acting tool | 14 (`chat.jsonl` tools), Wayland controls, 18 real | OK | — |
@@ -129,6 +131,8 @@ Added by the agent-loop lot (18 Dec), see `docs/PROGRESS.md`:
 | Tray Quit | NOT TESTED | It would end the scenario; code calls `app.exit(0)` |
 | Tray left click | NOT TESTED | AppIndicator sends no click on Linux (documented) |
 | `--hide`, `--show`, `--toggle` (both ways), plain second launch, `--settings <page>`, `--settings=<page>`, `--shortcut cycleMode`, `--shortcut openSettings`, `--stop` (14) | OK | — |
+| Tray first line « OpenDive 0.2.0 (dev) » (disabled, not translated) and tooltip | OK (menu line, 15); tooltip NOT TESTED (the StatusNotifier host does not expose it) | New |
+| `--version` / `-V` / `--help` (no window, no GTK, even with an instance running; the first line of the app output and of the log file is the same build line) (14) | OK | New (`cli.rs` `early_output`, `main.rs`) |
 | `--new` (idle, and while a task runs: the panel asks first) (19) | OK | New flag, same event path as `--stop` (`cli.rs`, unit test) |
 | `--ptt-down`, `--ptt-up`, `--shortcut voiceToggle` | V2 | — |
 | Ctrl+Espace (toggle), Ctrl+Maj+Échap (stop) | OK | X11 key grabs; GNOME limits documented |
@@ -177,7 +181,8 @@ Added by the agent-loop lot (18 Dec), see `docs/PROGRESS.md`:
 | Historique › Charger plus | Older rows load | FIXED (14) | It passed a row id where the native query expects a time, so it loaded nothing (`HistoryPage.tsx`) |
 | Historique › Exporter / Importer des réglages | File written through the GTK dialog; import restores | FIXED (permission) | `fs:default` has no write/read-file permission: export silently fell back to a download that does nothing and still said « Réglages exportés ». `fs:allow-write-text-file` and `fs:allow-read-text-file` were added; the paths come from the dialog scope |
 | Historique › Effacer, Rétablir les valeurs par défaut | Emptied; defaults restored (panel asks to connect a model) | OK | — |
-| À propos › three links | Open in the browser | OK (repo, issues, licence URLs) | — |
+| À propos › three links | Open in the browser | OK (repo, issues, licence URLs); they now sit in the top card, above the long release notes | — |
+| À propos › version block, system information, build line, release notes, « Copier les informations », sidebar footer version | Same version and build line as `opendive --version`; the copied report (11 lines) has version, channel, build date, commit, platform, system, session, WebView, Tauri, language, log file, and no user name; notes of the running version in the interface language | 17 (clipboard read with `xclip`) | see the final run below | New (versioning lot) |
 | Restart | Default mode, provider name, instructions kept | OK | — |
 | Premiers pas (onboarding) | — | G (11 covers the flow on X11) | — |
 | Voix page | — | V2 | — |

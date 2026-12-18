@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { FAKE_APP, closedPort, sha256, startFakeRelease } from '../test-support/fake-release.js';
 
 const BIN = fileURLToPath(new URL('../bin/opendive.js', import.meta.url));
+// The launcher's own version is the app's version (scripts/version.sh keeps package.json in step): never hard-code it here.
+const LAUNCHER_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const VERSION = '9.9.9';
 const ASSET = `OpenDive_${VERSION}_amd64.AppImage`;
 const linuxX64 = process.platform === 'linux' && process.arch === 'x64';
@@ -79,7 +81,7 @@ describe('opendive launcher (subprocess, fake release)', { skip: skipReason }, (
     try {
       const before = await run(['--version'], env);
       assert.equal(before.code, 0);
-      assert.match(before.stdout, /^opendive launcher 0\.1\.0$/m);
+      assert.ok(before.stdout.split('\n').includes(`opendive launcher ${LAUNCHER_VERSION}`), before.stdout);
       assert.match(before.stdout, /app 9\.9\.9: not installed yet/);
 
       const noPath = await run(['--path'], env);

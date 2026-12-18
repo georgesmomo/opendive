@@ -56,7 +56,7 @@ notes. Passing `--date 2026-12-18` fixes the date.
    Modifié / Corrigé …` in French), one bullet, written for the user. The app shows these notes after the update.
 2. **Bump.** `scripts/version.sh bump minor` (or `patch`, `major`, `set X.Y.Z`). Read the diff: the entries must
    have landed in the new section, in both languages.
-3. **Check.** `scripts/version.sh check`, `npm run typecheck`, `npm run lint`, `npm test`, `cargo fmt --all --check`,
+3. **Check.** `scripts/version.sh check`, `npm run typecheck`, `npm run lint`, `npm test` (core, desktop, the version tool and the npm launcher in `npm/opendive`), `cargo fmt --all --check`,
    `cargo test --workspace`.
 4. **Build.** `scripts/bundle.sh` (it runs `check` first, touches `build.rs` so the date and commit are fresh,
    builds, and lists the installers with their SHA-256). Output in `$CARGO_TARGET_DIR/release/bundle/`:
