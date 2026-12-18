@@ -5,11 +5,14 @@
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(target_os = "linux")]
+use std::time::Instant;
 
 pub const IDLE_CLOSE: Duration = Duration::from_secs(60);
 
 /// `OPENDIVE_IDLE_CLOSE_SECS` shortens the delay (tests).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn idle_close() -> Duration {
     std::env::var("OPENDIVE_IDLE_CLOSE_SECS")
         .ok()

@@ -118,7 +118,12 @@ def main() -> int:
                 print(f"  request: {req}", flush=True)
                 if req.startswith("shortcut "):
                     time.sleep(0.2)
-                    desk.combo(req[len("shortcut "):])
+                    # Two presses, two injection paths (System Events, then our own CGEvents on
+                    # macOS): the events list in the report shows which one(s) the app received.
+                    desk.hotkey(req[len("shortcut "):])
+                    if desk.IS_MAC:
+                        time.sleep(1.5)
+                        desk.combo(req[len("shortcut "):])
                 elif req == "click-panel":
                     panel = desk.wait_window("OpenDive", 10, exact=True)
                     summary["panelWindow"] = repr(panel)

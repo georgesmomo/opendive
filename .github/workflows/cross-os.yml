@@ -103,6 +103,10 @@ jobs:
           "windows: $($os.Caption) $($os.Version)", "webview2 runtime: $wv", "session: $([Environment]::UserInteractive) user=$env:USERNAME" | Tee-Object -FilePath evidence\runner.txt -Append
       - run: npm ci
       - name: Build the app and the installers (release)
+        env:
+          # macOS: ad-hoc signature of the whole bundle (no Apple certificate). Without it only the
+          # binary carries the linker's signature and the bundle is not sealed.
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
         run: npm run tauri -w @opendive/desktop -- build
       - name: Installers, sizes and SHA-256
         shell: bash
@@ -110,7 +114,7 @@ jobs:
           mkdir -p dist-installers
           if [ "$RUNNER_OS" = Windows ]; then
             cp target/release/bundle/nsis/*.exe target/release/bundle/msi/*.msi dist-installers/
-            BIN="$PWD/target/release/opendive.exe"
+            BIN="$(cygpath -w "$PWD/target/release/opendive.exe")"
           else
             cp target/release/bundle/dmg/*.dmg dist-installers/
             (cd target/release/bundle/macos && ditto -c -k --keepParent OpenDive.app "$GITHUB_WORKSPACE/dist-installers/OpenDive.app.zip")

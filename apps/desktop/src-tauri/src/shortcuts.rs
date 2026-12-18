@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 pub const SHORTCUT_EVENT: &str = "od://system/shortcut";
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 const PORTAL_MARKER: &str = "portal-shortcuts-approved";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -244,6 +245,7 @@ pub mod portal {
     }
 }
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn marker_path<R: Runtime>(app: &AppHandle<R>) -> Option<std::path::PathBuf> {
     app.path()
         .app_config_dir()

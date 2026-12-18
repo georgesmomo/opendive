@@ -135,6 +135,9 @@ if IS_WIN:
     def activate(w: Win) -> None:
         user32.SetForegroundWindow(w.handle)
 
+    def hotkey(spec: str) -> None:
+        combo(spec)
+
     def screenshot(path: str) -> bool:
         try:
             from PIL import ImageGrab
@@ -230,6 +233,18 @@ elif IS_MAC:
 
     def activate(w: Win) -> None:
         click(w.x + w.w // 2, w.y + 12)
+
+    def hotkey(spec: str) -> None:
+        """Global shortcut press through System Events (osascript holds Accessibility on the runner
+        image). Used instead of `combo` so a missed shortcut cannot be blamed on our CGEvents."""
+        parts = [k.strip().lower() for k in spec.split("+")]
+        mods = [{"ctrl": "control down", "alt": "option down", "shift": "shift down", "cmd": "command down"}[k]
+                for k in parts if k in MAC_FLAG]
+        keys = [k for k in parts if k not in MAC_FLAG]
+        script = f'tell application "System Events" to key code {MAC_KEYCODE[keys[0]]} using {{{", ".join(mods)}}}'
+        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"osascript hotkey failed: {r.stderr.strip()}")
 
     def screenshot(path: str) -> bool:
         r = subprocess.run(["screencapture", "-x", path], capture_output=True, text=True)

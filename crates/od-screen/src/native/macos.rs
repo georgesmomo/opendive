@@ -92,8 +92,13 @@ pub fn native_windows() -> Result<Vec<WindowInfo>> {
             continue;
         }
         let d = unsafe { &*d };
-        if get_i64(d, unsafe { kCGWindowLayer }) != Some(0) {
-            continue; // menu bar, status items, panels, overlays
+        let pid = get_i64(d, unsafe { kCGWindowOwnerPID }).map(|p| p as u32);
+        let layer = get_i64(d, unsafe { kCGWindowLayer });
+        // Our own always-on-top panel sits on the floating layer (3): still report it, as on Linux
+        // and Windows, so OpenDive's own windows are recognised (self-test `apps.windows`).
+        let own_floating = pid == Some(std::process::id()) && matches!(layer, Some(1..=8));
+        if layer != Some(0) && !own_floating {
+            continue; // menu bar, status items, other apps' panels, overlays
         }
         let owner = get_string(d, unsafe { kCGWindowOwnerName }).unwrap_or_default();
         if SYSTEM_OWNERS.contains(&owner.as_str()) {
@@ -105,7 +110,6 @@ pub fn native_windows() -> Result<Vec<WindowInfo>> {
         if r.size.width < 2.0 || r.size.height < 2.0 {
             continue;
         }
-        let pid = get_i64(d, unsafe { kCGWindowOwnerPID }).map(|p| p as u32);
         let focused = !focused_done && front.is_some() && pid.map(|p| p as i32) == front;
         focused_done |= focused;
         out.push(WindowInfo {

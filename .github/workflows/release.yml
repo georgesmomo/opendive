@@ -194,7 +194,10 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_SIGNING_IDENTITY" ]; then
-            echo "::notice::No Apple signing secrets: the macOS build will be unsigned."
+            # Ad-hoc signature ("-"): seals the bundle so an Apple-silicon Mac can open it after
+            # "Open Anyway" (an unsealed bundle is reported as damaged). Not a Developer ID.
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            echo "::notice::No Apple signing secrets: the macOS build is only ad-hoc signed (not notarised)."
             exit 0
           fi
           for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY; do

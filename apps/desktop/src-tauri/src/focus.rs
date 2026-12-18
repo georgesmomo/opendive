@@ -16,7 +16,9 @@
 //! focusable again when the task ends or waits for the user.
 //! macOS / Windows: not implemented yet (needs od-input's window API).
 
-use crate::error::{CmdError, CmdResult, blocking};
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+use crate::error::CmdError;
+use crate::error::{CmdResult, blocking};
 use serde::Serialize;
 use std::sync::Mutex;
 
