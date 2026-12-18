@@ -85,8 +85,17 @@ def main() -> int:
 
         app_env = dict(os.environ)
         app_env.update({"OPENDIVE_SECRETS": "file", "OPENDIVE_LOG": "info", "RUST_BACKTRACE": "1"})
-        app_log = open(os.path.join(out, "app.log"), "w", encoding="utf-8")
-        app = subprocess.Popen([bin_path], env=app_env, stdout=app_log, stderr=subprocess.STDOUT)
+        app_log_path = os.path.join(out, "app.log")
+        if desk.IS_MAC and bin_path.endswith(".app"):
+            # Launch Services, like a double-click: no permission inherited from this shell, so this
+            # shows what a user sees before granting Screen Recording / Accessibility.
+            cmd = ["open", "-n", "-W", "--stdout", app_log_path, "--stderr", app_log_path]
+            for k in ("OPENDIVE_SECRETS", "OPENDIVE_LOG", "RUST_BACKTRACE"):
+                cmd += ["--env", f"{k}={app_env[k]}"]
+            app = subprocess.Popen([*cmd, bin_path])
+        else:
+            app_log = open(app_log_path, "w", encoding="utf-8")
+            app = subprocess.Popen([bin_path], env=app_env, stdout=app_log, stderr=subprocess.STDOUT)
         procs.append(app)
         panel = desk.wait_window("OpenDive", 90, exact=True)
         step("app.panel-shown", panel is not None, repr(panel))
@@ -140,6 +149,8 @@ def main() -> int:
                 p.kill()
             except Exception:
                 pass
+        if desk.IS_MAC:
+            subprocess.run(["pkill", "-x", "opendive"], capture_output=True)
         with open(os.path.join(out, "summary.json"), "w", encoding="utf-8") as f:
             json.dump({"platform": sys.platform, "steps": steps}, f, indent=2, ensure_ascii=False)
     failed = [k for k, v in steps.items() if not k.startswith("_") and v["status"] == "fail"]

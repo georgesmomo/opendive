@@ -217,7 +217,12 @@ jobs:
         id: lsopen
         if: runner.os == 'macOS'
         continue-on-error: true
-        run: python e2e/cross-os/selftest.py /Applications/OpenDive.app evidence/launch-services
+        run: |
+          python e2e/cross-os/selftest.py /Applications/OpenDive.app evidence/launch-services
+      - name: macOS, a task without the permissions (what the user sees; expected to fail)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: python e2e/cross-os/e2e_task.py /Applications/OpenDive.app evidence/launch-services-task
       - name: Uninstall (Windows)
         if: always() && runner.os == 'Windows'
         shell: pwsh
@@ -231,7 +236,12 @@ jobs:
           $msi = Get-ChildItem installers\*.msi | Select-Object -First 1
           $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v evidence\msi-install.log" -Wait -PassThru
           "msi install exit code: $($p.ExitCode)" | Tee-Object -FilePath evidence\install.txt -Append
-          $mbin = Join-Path $env:ProgramFiles 'OpenDive\opendive.exe'
+          # The MSI installs where the registry says OpenDive lives (HKCU\Software\opendive\OpenDive),
+          # which the NSIS run above may have left behind; otherwise under Program Files.
+          $reg = Get-ItemProperty 'HKCU:\Software\opendive\OpenDive' -ErrorAction SilentlyContinue
+          "registry InstallDir after the MSI install: $($reg.InstallDir)" | Tee-Object -FilePath evidence\install.txt -Append
+          $mbin = @((Join-Path $env:ProgramFiles 'OpenDive\opendive.exe'), (Join-Path $env:LOCALAPPDATA 'OpenDive\opendive.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $mbin) { $mbin = Join-Path $env:ProgramFiles 'OpenDive\opendive.exe' }
           "msi binary present: $(Test-Path $mbin)" | Tee-Object -FilePath evidence\install.txt -Append
           $app = Start-Process -FilePath $mbin -PassThru
           Start-Sleep -Seconds 15

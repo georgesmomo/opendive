@@ -405,6 +405,13 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            // Windows sends Moved / Resized / Focused synchronously while the config windows are
+            // created, before `setup` has managed the state: nothing to track yet (it panicked:
+            // "state() called before manage() for WindowsState", first Windows run).
+            _ if window
+                .app_handle()
+                .try_state::<windows::WindowsState>()
+                .is_none() => {}
             // Closing the panel or the settings only hides them; the app lives in the tray.
             tauri::WindowEvent::CloseRequested { api, .. }
                 if window.label() == SETTINGS || window.label() == PANEL =>
