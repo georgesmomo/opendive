@@ -1,0 +1,39 @@
+[package]
+name = "od-a11y"
+description = "Accessibility tree access (AT-SPI on Linux, UIA on Windows, AX on macOS)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+log = { workspace = true }
+thiserror = "2"
+
+# Linux: AT-SPI2 over D-Bus, spoken directly with zbus (pure Rust, no libatspi).
+# Async API driven by `async_io::block_on`, so many calls are pipelined on one
+# connection; the public API stays synchronous.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.13", default-features = false, features = ["async-io"] }
+async-io = "2"
+futures-lite = "2"
+futures-util = { version = "0.3", default-features = false, features = ["std", "async-await-macro"] }
+# Window origin lookup for toolkits without screen coordinates (GTK 4) on X11.
+x11rb = "0.13"
+
+# Windows: UI Automation (COM) with a cache request per walk.
+[target.'cfg(windows)'.dependencies]
+uiautomation = "0.26"
+# Same major as uiautomation's own `windows` dependency (HWND -> Handle).
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
+
+# macOS: AXUIElement C API.
+[target.'cfg(target_os = "macos")'.dependencies]
+accessibility-sys = "0.2"
+core-foundation = "0.10"
+core-foundation-sys = "0.8"
+
+[dev-dependencies]
+serde_json = { workspace = true }

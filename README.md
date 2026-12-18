@@ -1,0 +1,335 @@
+<div align="center">
+
+<img src="assets/brand/app-icon.png" alt="OpenDive logo: a cursor inside a green and black ring" width="96">
+
+# OpenDive
+
+**An open-source computer-use agent for your desktop that works with any LLM.**<br>
+Speak or type a request: OpenDive looks at your screen and uses the mouse and keyboard to do it,<br>
+with your own API key (OpenAI, Claude, Gemini, OpenRouter…) or a local model (Ollama, LM Studio).
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-0A8F6E)](LICENSE)
+[![Status: early preview](https://img.shields.io/badge/status-early%20preview-orange)](#status-early-preview)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux%20(X11%2C%20GNOME%20Wayland)-1A1F24)](#status-early-preview)
+
+[Quick start](#quick-start) · [Models](#bring-your-own-model-or-run-one-locally) · [Safety](#privacy-and-safety) · [vs Skydive](#opendive-vs-chatgpt-skydive) · [FAQ](#faq) · [Français](README.fr.md)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/readme-confirm-sensitive-action.png" width="760"
+       alt="The OpenDive panel next to a calculator. The agent is about to click the 7 key and shows an Approve this action card with Approve and Deny buttons, a step counter and a red Stop button.">
+</p>
+<p align="center"><sub>Real app, headless Linux test session, scripted test model: the model declared the click sensitive so the confirmation card appears. Demo videos are coming.</sub></p>
+
+OpenDive is an independent, open-source alternative to **ChatGPT Skydive** and other computer-use agents. It is
+**not affiliated with or endorsed by OpenAI, Anthropic, Google or Microsoft** ([trademarks](#trademarks-and-affiliation)).
+It runs on **Linux today** (X11, and GNOME on Wayland); the Windows and macOS code exists but has never been run.
+
+## Contents
+
+- [What it can do](#what-it-can-do)
+- [Status: early preview](#status-early-preview)
+- [Quick start](#quick-start)
+- [Bring your own model, or run one locally](#bring-your-own-model-or-run-one-locally)
+- [Privacy and safety](#privacy-and-safety)
+- [Voice](#voice)
+- [Skills](#skills)
+- [How it works](#how-it-works)
+- [OpenDive vs ChatGPT Skydive](#opendive-vs-chatgpt-skydive)
+- [Roadmap](#roadmap)
+- [FAQ](#faq)
+- [Contributing](#contributing)
+- [License, trademarks and affiliation](#trademarks-and-affiliation)
+
+## What it can do
+
+OpenDive is a small floating panel. You ask in plain words, by text or by voice, and pick one of three modes:
+
+| Mode | What the agent does | Example |
+|---|---|---|
+| **Act** | Does the task with the mouse and keyboard, and asks before sensitive actions | "Open the text editor and write a thank-you note in French." |
+| **Guide** | Never touches anything: draws numbered annotations on the screen and explains each step | "Show me how to change the wallpaper." |
+| **Ask** | Answers questions about what is on the screen, never acts | "What does this error dialog mean?" |
+
+What it is built to do, and has done in automated runs on Linux:
+
+- **Use desktop apps**: click buttons, type text (accents included), press shortcuts, scroll, drag, open and switch
+  apps. Example run: "compute 12 + 30" in GNOME Calculator.
+- **Read whole pages**: on Linux the agent reads the text of the active document or web page through the
+  accessibility tree, follows a link or presses a button by its number, opens an address and keeps notes. Example
+  run: find on which results page, and at which rank, a site appears on a test search engine (four pages read,
+  answer checked).
+- **Stop and report honestly**: when several actions change nothing, it is told so; after 12 steps without progress it
+  stops and says what it found and what blocked it.
+- **Ask you**: a question card when something is ambiguous, a confirmation card before sending, deleting, paying,
+  entering credentials, installing or changing system settings.
+- **Run your skills**: `/explain-screen`, `/draft-email`… or your own `SKILL.md` workflows.
+
+<p align="center">
+  <img src="docs/screenshots/readme-task-done-calculator.png" width="300"
+       alt="The OpenDive panel after a task: a timeline of steps such as Clicked plus, Clicked 3, Clicked equals, then a green card reading 12 + 30 = 42 with 7 steps, 15 seconds and 7 model calls.">
+  &nbsp;
+  <img src="docs/screenshots/readme-settings-models-per-role.png" width="470"
+       alt="OpenDive settings, Get started wizard at the Models step: presets Economy, Quality, Fast and 100 % local, then a provider and model picker for the Orchestrator and Vision roles.">
+</p>
+<p align="center"><sub>Left: a finished task (scripted test model). Right: the first-run wizard, one model per role.</sub></p>
+
+## Status: early preview
+
+OpenDive works end to end and is tested like a user would use it, but it is young. This table says what is
+verified today; the control-by-control audit is in [docs/FEATURES-AUDIT.md](docs/FEATURES-AUDIT.md) and the
+version history in [CHANGELOG.md](CHANGELOG.md).
+
+"Tested" below means the real app, driven with the real mouse and keyboard in a private headless session
+(X11 with Xvfb, or a headless GNOME Shell on Wayland), against a scripted model or the real OpenAI API.
+
+| Area | State |
+|---|---|
+| Agent loop: Act, Guide, Ask; clicking, typing, keys, scrolling, apps; page reading; progress check | **Works.** Tested with a scripted model and with real OpenAI models (`gpt-5.4-mini`, `gpt-6.1-terra`). |
+| Safety: confirmations, Stop, pause when you move the mouse, step limit, budget caps, app block list | **Works.** Tested. The app lists cannot be enforced on GNOME Wayland (no window list there). |
+| Linux, X11 | **Works.** Reference platform. |
+| Linux, GNOME on Wayland | **Works, with limits.** The app runs through XWayland and acts through GNOME's own remote-desktop interface, with no permission dialog. Primary monitor only, see [docs/WAYLAND.md](docs/WAYLAND.md). Developed on Ubuntu with GNOME on Wayland. |
+| Other Wayland desktops (KDE Plasma, Sway, Hyprland…) | **Not supported yet.** Use an X11 session. |
+| Windows, macOS | **Not run yet.** Capture and input code is written and compiles for both; it has never been executed. Help wanted: [docs/PORTING.md](docs/PORTING.md). |
+| OpenAI (chat, vision, speech) | **Tested with a real key.** |
+| Anthropic, Google, OpenRouter, Mistral, DeepSeek, Groq and the other presets | **Built, not tried with a real key yet** (tested against a mock OpenAI-compatible server). Reports welcome. |
+| Local models (Ollama, LM Studio) | **Connect and call tools.** A small model (4B, on CPU) answered questions in Ask mode but did not complete action tasks; larger local models are untested. |
+| Voice: tap to talk, conversation mode, voice isolation | **Works on a test rig** (virtual microphone and speaker, real OpenAI speech-to-text and text-to-speech). Real microphones vary: reports welcome. |
+| Voice: wake phrase | **Experimental.** |
+| Real-time speech-to-speech model | **Not built.** Voice goes through speech-to-text, the agent, then text-to-speech. |
+| Video mode (continuous frames) | **Partly built**, not tested end to end. |
+| Installers (`.deb`, AppImage), npm launcher | **Build locally**, nothing published yet. |
+| MCP client, blackout zones, PII masking, long-term memory, auto-update | **Not built.** See the [roadmap](docs/ROADMAP.md). |
+
+## Quick start
+
+There is no published release yet, so **build from source**. Release downloads (`.deb`, AppImage, then Windows and
+macOS once validated) and `npx opendive` will follow on the [Releases](https://github.com/georgesmomo/opendive/releases) page.
+
+Requirements: Linux (developed on Ubuntu; other distributions untested), **Node.js 22+**, **Rust 1.94+**, and the system packages listed
+in [scripts/README.md](scripts/README.md) (WebKitGTK 4.1, GTK 3, AT-SPI, PipeWire, X11 and Wayland libraries…). That
+file also has a **no-sudo** setup.
+
+```sh
+git clone https://github.com/georgesmomo/opendive.git
+cd opendive
+npm ci
+source scripts/dev-env.sh                                         # cargo on PATH, build output in ~/.cache/opendive/target
+npm run tauri -w @opendive/desktop -- build --debug --no-bundle   # debug build with the UI embedded
+scripts/run-debug.sh                                              # start it (adds a launcher so the dock shows the icon)
+```
+
+`npm run dev` starts a hot-reload development build instead. `scripts/bundle.sh` builds a release `.deb` and AppImage.
+
+**First run.** Send any message, or click **Set up**: the **Get started** wizard opens. Pick a provider, paste an API
+key (stored in your system keychain), test the connection, choose a model per role or a preset (Economy, Quality,
+Fast, 100 % local), and set your shortcuts. Start in **Guide** or **Ask** mode to see how it reads your screen before
+you let it act.
+
+Default shortcuts: `Ctrl+Space` shows or hides the panel, `Ctrl+Shift+Space` is push-to-talk, `Ctrl+Shift+Escape` stops (and
+`Esc` `Esc` in the panel). On GNOME Wayland, bind GNOME custom shortcuts to `opendive --toggle` and `opendive --stop`
+([how](docs/WAYLAND.md)). More: [docs/INSTALL.md](docs/INSTALL.md).
+
+## Bring your own model, or run one locally
+
+OpenDive is **LLM-agnostic**. You give each **role** a model, from any provider, and mix them freely:
+
+| Role | Job | Needs |
+|---|---|---|
+| Orchestrator | Understands the request, plans, calls the tools | Tool calling |
+| Vision | Reads screenshots | Image input (leave empty to use the orchestrator) |
+| Fast | Small decisions and summaries | Speed |
+| Speech-to-text, text-to-speech | Voice | Any speech service, cloud or on-device |
+
+**Providers with a preset:** OpenAI, Anthropic (Claude), Google (Gemini), DeepSeek, OpenRouter, Mistral, xAI (Grok),
+Groq, Together AI, Fireworks AI, Cerebras, Perplexity (fast role only), Azure OpenAI, **Ollama** and **LM Studio**
+(local, no key), ElevenLabs, Deepgram and Cartesia (speech), on-device speech (Whisper, Supertonic 3, Silero), and
+**any OpenAI-compatible endpoint** (vLLM, LiteLLM, llama.cpp server, your own gateway).
+
+- Each role picker lists the models that can play that role, recommended first; a **Test** button sends one tiny real
+  request per role. A chat role bound to a model that cannot do the job (for example a real-time voice model) is
+  flagged with a one-click fix.
+- A text-only model (DeepSeek, for example) can be the orchestrator if you add a vision model: the vision model
+  describes the screen for it.
+- Costs are estimated per task from list prices; unknown prices are shown as unknown, never as free. Optional
+  spending caps per session and per day stop the agent.
+- Fully local: Ollama or LM Studio for the models, on-device Whisper and Supertonic 3 for speech. Nothing leaves the
+  machine, but small local models are not good at computer use yet.
+
+Details, defaults and recommended setups: [docs/PROVIDERS.md](docs/PROVIDERS.md).
+
+## Privacy and safety
+
+**What leaves your machine:** only what the agent needs, and only to the providers **you** configured: screenshots
+(by default the active window, downscaled and compressed, and only when something changed), the text of on-screen
+controls from the accessibility tree, your request and the conversation, and, for voice, your recorded speech and the
+text to speak. With local providers, nothing leaves the computer. Requests to OpenAI are sent with `store: false`.
+
+**What never leaves:** nothing is sent to the OpenDive project. **No telemetry** (the setting is hard-wired to off), no
+account, no server of ours. API keys stay in your system keychain (or, when none is reachable, an owner-only file,
+not encrypted). The local log file records each step (action, app, duration) but never what you type or what the
+screen shows. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+
+**You stay in control:**
+
+- **Confirmation** before sensitive actions (sending, deleting, paying, credentials, installing, publishing, system
+  settings), on by default; you can ask for confirmation of every action.
+- **Stop** at any time: the red Stop button, `Esc` `Esc`, a global shortcut, `opendive --stop`, or "stop" said aloud
+  in voice mode.
+- **Take over**: move the mouse during an action and the agent pauses; it resumes after a few idle seconds, or stays
+  paused if you choose.
+- **Limits**: 50 steps per task by default, optional budget caps, password managers blocked by default, an audit log
+  of every action in the local history.
+- **Prompt injection**: text read from the screen or a web page is passed to the model as data, never as
+  instructions, and sensitive actions still need your confirmation. This reduces the risk; it cannot remove it. Read
+  [SECURITY.md](SECURITY.md).
+
+## Voice
+
+- **Tap to talk** on the microphone button, **push-to-talk** with `Ctrl+Shift+Space`, and a **conversation mode** ("Switch to voice"):
+  listen, transcribe, act, answer aloud, listen again. Half-duplex by default, so the speakers are not taken for you.
+- **Voice isolation** on the device (RNNoise noise suppression plus a near-voice filter): typing, music, a TV or
+  people farther away do not start requests. While a task runs, only short commands act on it: "stop", "pause",
+  "resume", and yes or no on a confirmation.
+- **Speech engines**: any OpenAI-compatible transcription and speech endpoint, Groq, Deepgram, ElevenLabs, or fully
+  on-device (Whisper, Supertonic 3, Silero voice detection; downloaded on demand). English and French interface.
+- **Not there yet**: a real-time speech-to-speech model (the kind Skydive uses), and a reliable wake phrase
+  (experimental).
+
+## Skills
+
+A skill is a Markdown file that teaches the agent a repeatable workflow, in the open
+[Agent Skills](https://agentskills.io) format with a few extensions (parameters, allowed apps, autonomy, hotkey). It is
+text only: no code runs. Start one with `/<skill-id>`, a trigger phrase or a hotkey.
+
+```markdown
+---
+name: Weekly report
+description: Builds the weekly sales report from the CRM export.
+triggers: [weekly report, /report]
+apps: [firefox, libreoffice]
+autonomy: confirm-sensitive
+---
+1. Download last week's export from the CRM.
+2. Fill the report template and check the totals.
+3. Never send it: stop and show it to me.
+```
+
+Six built-in skills ship with the app (explain the screen, show me how, draft an email, fill a form from the
+clipboard, rename files, meeting notes). Write your own in Settings → Skills or import a folder. Guide:
+[docs/SKILLS.md](docs/SKILLS.md).
+
+## How it works
+
+```
+ you ──voice/text──▶ panel (React) ──▶ agent core (TypeScript) ──▶ your model provider(s)
+                                          │   ▲
+                       observe: screenshot, accessibility tree, page text
+                                          ▼   │
+                         native layer (Rust, Tauri v2): capture, mouse/keyboard, a11y, audio
+```
+
+Each step: observe the screen (screenshot plus the accessibility tree drawn as numbered marks, so the model can say
+"click element 12"), ask the model, check the action against the safety rules, act, look again. The core is pure
+TypeScript and runs against a fake platform in tests; the native crates (`od-screen`, `od-input`, `od-a11y`,
+`od-audio`) handle X11, GNOME's Mutter remote-desktop API, AT-SPI and audio. Architecture:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## OpenDive vs ChatGPT Skydive
+
+Skydive is OpenAI's voice and text computer-control interface in the ChatGPT desktop app, launched on 2026-12-14. The
+Skydive column comes from [OpenAI's announcement](https://openai.com/index/meet-skydive/) (read on 2026-12-18) and may
+have changed since.
+
+| | OpenDive | ChatGPT Skydive |
+|---|---|---|
+| Source | Open source (MIT) | Closed |
+| Platforms | Linux (X11, GNOME on Wayland). Windows and macOS: written, not yet run | macOS; Windows announced as "soon" |
+| Who can use it | Anyone | ChatGPT Pro (outside the EEA, UK and Switzerland at launch) and Business Premium |
+| Price and limits | Free software; you pay your model provider, or nothing with local models. Optional budget caps | Included in those plans, drawing on weekly ChatGPT and Codex limits (from about 3 to 25 hours a week, depending on plan and speed) |
+| Model | Your choice per role: any provider or a local model | OpenAI's GPT-6 family |
+| How it sees the screen | Screenshots when something changes, plus the accessibility tree and page text | A live video feed of the whole desktop |
+| Voice | Speech-to-text, agent, text-to-speech; no real-time voice model yet | Native real-time audio |
+| Before risky actions | An explicit confirmation card; app block list | A pause of a few seconds before actions such as sending a message or deleting files |
+| Take over and stop | Move the mouse to pause; Stop, `Esc` `Esc`, shortcut | Move the mouse to take control; Stop, Escape twice |
+| Extensible | Skills (`SKILL.md`), any OpenAI-compatible endpoint | Not documented |
+| Speed | Slower: a screenshot, model call, action loop (a few seconds per model call with the OpenAI models tested) | Built for speed; OpenAI reports it is many times faster than its previous computer use |
+
+If you are on a Mac with ChatGPT Pro and want the fastest experience, Skydive is built for that. OpenDive is for
+Linux users, for people who want to choose or self-host the model, keep screen data with a provider they pick, work in
+a region Skydive does not cover, or read and change the code.
+
+## Roadmap
+
+Next: Windows and macOS validation, the first published release (Linux first), other Wayland desktops through
+xdg-desktop-portal, real tests with more providers and local models, then MCP tools, blackout zones and PII masking,
+multi-monitor, auto-update, and a real-time voice engine. Checklists: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## FAQ
+
+**Is there an open-source alternative to ChatGPT Skydive?**
+Yes, OpenDive is one: an MIT-licensed desktop agent that sees your screen and uses the mouse and keyboard, with the
+model of your choice. It is slower than Skydive and has no real-time voice model yet; see the
+[comparison](#opendive-vs-chatgpt-skydive).
+
+**Does it work on Linux? On Wayland?**
+Yes, Linux is where it is developed and tested: X11, and GNOME on Wayland with limits (primary monitor only, GNOME
+shows its screen-sharing indicator, global shortcuts go through GNOME). KDE Plasma, Sway and Hyprland on Wayland are
+not supported yet. [docs/WAYLAND.md](docs/WAYLAND.md)
+
+**Does it work on Windows or macOS?**
+Not yet. The code is written but has never run on those systems. If you can test, [docs/PORTING.md](docs/PORTING.md)
+has the checklist.
+
+**Can I use my own OpenAI, Claude, Gemini or OpenRouter API key?**
+Yes. Add the provider in the first-run wizard and paste your key; it is kept in your system keychain. Only OpenAI has
+been tested with a real key so far. A ChatGPT, Claude or Gemini subscription is not an API key and cannot be used.
+
+**Can it run fully offline with Ollama?**
+Yes: Ollama or LM Studio for the models and on-device Whisper and Supertonic for voice, with no cloud call. Be aware
+that small local models do poorly at computer use today; larger tool-calling vision models are your best bet and have
+not been benchmarked here.
+
+**Is it safe to let an AI agent control my computer?**
+Safer than a naive agent, never risk-free. Sensitive actions need your confirmation, you can stop or take over at any
+moment, password managers are blocked, and every action is logged locally. Start in Guide or Ask mode, keep
+confirmations on, and do not leave it alone on accounts that matter.
+
+**What data leaves my computer?**
+Screenshots, on-screen text, your requests and, for voice, your speech, sent only to the model providers you chose.
+Nothing goes to the project. [docs/PRIVACY.md](docs/PRIVACY.md)
+
+**How much does it cost?**
+The app is free. Cloud models cost what your provider charges per token (each task shows its estimated cost); local
+models cost nothing. You can set a spending cap per session and per day.
+
+**How is it different from browser-use, Open Interpreter or cua?**
+browser-use is a library that drives a web browser, Open Interpreter runs code on your computer, and cua provides
+sandboxes and drivers for building agents. OpenDive is an end-user desktop app that works across your real desktop
+apps, with a panel, voice, confirmations and a model per role.
+
+**Is OpenDive affiliated with OpenAI?**
+No. See below.
+
+More answers: [docs/FAQ.md](docs/FAQ.md).
+
+## Contributing
+
+Testing on Windows and macOS, trying other providers and local models, translations and skills are the most useful
+contributions right now. Start with [CONTRIBUTING.md](CONTRIBUTING.md) (build, tests, the sandboxed end-to-end suites,
+commit style) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Questions: [SUPPORT.md](SUPPORT.md). Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md) and report vulnerabilities privately ([SECURITY.md](SECURITY.md)).
+
+OpenDive builds on [Tauri](https://tauri.app), the [Vercel AI SDK](https://ai-sdk.dev), [React](https://react.dev),
+[shadcn/ui](https://ui.shadcn.com), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), RNNoise through
+[nnnoiseless](https://github.com/jneem/nnnoiseless), and the open [Agent Skills](https://agentskills.io) format.
+
+## Trademarks and affiliation
+
+OpenDive is released under the [MIT License](LICENSE).
+
+OpenDive is an independent open-source project. It is **not affiliated with, endorsed by or sponsored by OpenAI,
+Anthropic, Google, Microsoft** or any other model provider. OpenAI, ChatGPT and Skydive are trademarks of OpenAI;
+Claude is a trademark of Anthropic; Gemini is a trademark of Google; other names belong to their owners. They are used
+only to describe compatibility and to compare. OpenDive uses none of their logos or artwork.

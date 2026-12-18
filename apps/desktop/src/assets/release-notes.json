@@ -1,0 +1,123 @@
+{
+  "generatedBy": "scripts/version.mjs from CHANGELOG.md and CHANGELOG.fr.md: do not edit",
+  "releases": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-18",
+      "en": [
+        {
+          "kind": "added",
+          "items": [
+            "Versioning: the version is always visible. A small v0.2.0 label sits next to the OpenDive name in the panel (a dev badge on development builds) and opens Settings > About; the sidebar footer, the first onboarding screen and the tray menu show it too. opendive --version prints the full build line.",
+            "Settings > About has a proper version block (channel, build date, commit, platform, desktop session, WebKit and Tauri versions, log file), a \"Copy information\" button that puts a clean report in the clipboard for bug reports, and the release notes of the running version.",
+            "After an update, the panel says once \"OpenDive was updated to 0.2.0\" with a link to the release notes.",
+            "Conversation mode: \"Switch to voice\" opens the microphone at once and talks hands-free (listen, transcribe, ask the agent, speak the answer, listen again). Half-duplex by default so the speakers' echo is not taken for a request.",
+            "New conversation: a button (first icon of the panel header), Ctrl+N and opendive --new start again from a clean context. A running task is only stopped after you confirm.",
+            "The panel shows in the dock, taskbar and Alt-Tab, can be minimised, and has an \"Always on top\" option (panel, tray menu and Settings > Safety). The OpenDive logo is used everywhere, and the dock launcher has French action names.",
+            "Model lists per role with a connection test, a warning when a realtime voice model is chosen as the orchestrator, and fallback models that are now really used.",
+            "Applications are found by their French names on a French desktop (Calculatrice, Paramètres, Fichiers), including the translations Ubuntu keeps in gettext catalogues.",
+            "The tray menu follows the interface language, and switches live when it changes in Settings.",
+            "Skills can declare a hotkey: that is now registered, and a skill can choose its own fast model."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Taking control with the mouse only pauses the agent during an action that uses the mouse, no longer while the model is thinking. Typing pauses it during typing actions.",
+            "The speech language comes from one setting only (Settings > Voice). The old language hint of the speech-to-text model is migrated once and removed.",
+            "The Settings window opens beside the panel (or in front of it when there is no room) instead of under it.",
+            "The panel's shadow fits inside its window: no more pale rectangle around it on a light background.",
+            "\"Default mode\" applies at once, not only after a restart. \"Allow shell commands\" and \"Set-of-marks without an accessibility tree\" are greyed out with the reason, since they cannot work.",
+            "Spoken-input handling before transcription: no voice in the recording means no request, very quiet voices are boosted, and noise transcripts (\"Thank you for watching\") are dropped."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "The voice pipeline did nothing visible on some microphones: noise was cut into utterances and sent as requests, and the first take could be saturated by the codec waking up.",
+            "\"Hide conversation\" did nothing on GNOME, and the panel could stay visible but ignore clicks after being hidden and shown again.",
+            "The agent paused itself about 0.8 s after every message because of the mouse monitor.",
+            "A model that answered with raw JSON ({\"question\": ...}) ended the task without doing anything. It is now turned into a real question.",
+            "Settings > History \"Load more\" loaded nothing, and exporting or importing settings failed silently.",
+            "Retry resent the answer to a question instead of the task, and the step counter added up the steps of stopped tasks.",
+            "Tray menu: Resume and Stop were greyed out exactly while a task was paused.",
+            "Several English messages in the French interface (loop guard, screen capture, budget cap, \"I stopped after N steps\"), and \"1 étapes\".",
+            "The setup wizard no longer accepts a missing API key just because the base URL was changed to a remote address."
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "kind": "added",
+          "items": [
+            "Versionnage : la version est toujours visible. Une petite étiquette v0.2.0 est à côté du nom OpenDive dans le panneau (avec un badge dev sur les versions de développement) et ouvre Réglages > À propos ; le bas de la barre latérale, le premier écran de l'assistant et le menu de la zone de notification l'affichent aussi. opendive --version affiche la ligne de build complète.",
+            "Réglages > À propos a un vrai bloc de version (canal, date de build, commit, plateforme, session de bureau, versions de WebKit et de Tauri, fichier journal), un bouton « Copier les informations » qui met un rapport propre dans le presse-papiers pour les signalements de bogue, et les nouveautés de la version en cours.",
+            "Après une mise à jour, le panneau l'indique une fois : « OpenDive a été mis à jour en 0.2.0 », avec un lien vers les nouveautés.",
+            "Mode conversation : « Passer à la voix » ouvre aussitôt le micro et dialogue sans les mains (écoute, transcription, agent, réponse dite, réécoute). Semi-duplex par défaut pour que l'écho des haut-parleurs ne soit pas pris pour une demande.",
+            "Nouvelle conversation : un bouton (première icône de l'en-tête du panneau), Ctrl+N et opendive --new repartent d'un contexte propre. Une tâche en cours n'est arrêtée qu'après votre confirmation.",
+            "Le panneau apparaît dans le dock, la barre des tâches et Alt-Tab, peut être réduit, et a une option « Toujours au premier plan » (panneau, menu de la zone de notification et Réglages > Sécurité). Le logo OpenDive est utilisé partout, et les actions du lanceur du dock sont en français.",
+            "Listes de modèles par rôle avec test de connexion, avertissement quand un modèle vocal temps réel est choisi comme orchestrateur, et modèles de repli enfin réellement utilisés.",
+            "Les applications se trouvent par leur nom français sur un bureau français (Calculatrice, Paramètres, Fichiers), y compris les traductions qu'Ubuntu garde dans des catalogues gettext.",
+            "Le menu de la zone de notification suit la langue de l'interface et change à chaud quand elle change dans les Réglages.",
+            "Un skill peut déclarer un hotkey: désormais enregistré, et choisir son propre modèle rapide."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "La prise de contrôle à la souris ne met l'agent en pause que pendant une action qui utilise la souris, plus pendant que le modèle réfléchit. La frappe le met en pause pendant les actions de saisie.",
+            "La langue de la parole vient d'un seul réglage (Réglages > Voix). L'ancien indice de langue du modèle de transcription est migré une fois puis supprimé.",
+            "La fenêtre Réglages s'ouvre à côté du panneau (ou devant lui s'il n'y a pas de place) au lieu d'en dessous.",
+            "L'ombre du panneau tient dans sa fenêtre : plus de rectangle clair autour sur un fond blanc.",
+            "« Mode par défaut » s'applique tout de suite, pas seulement après un redémarrage. « Autoriser les commandes shell » et « Set-of-marks sans arbre d'accessibilité » sont grisés avec la raison, puisqu'ils ne peuvent pas fonctionner.",
+            "Traitement de la parole avant la transcription : pas de voix dans l'enregistrement, pas de demande ; les voix très faibles sont amplifiées ; les transcriptions de bruit (« Merci d'avoir regardé ») sont écartées."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "La chaîne vocale ne faisait rien de visible sur certains micros : le bruit était découpé en énoncés envoyés comme demandes, et la première prise pouvait être saturée par le réveil du codec.",
+            "« Masquer la conversation » ne faisait rien sous GNOME, et le panneau pouvait rester visible mais ignorer les clics après avoir été masqué puis réaffiché.",
+            "L'agent se mettait en pause environ 0,8 s après chaque message à cause de la surveillance de la souris.",
+            "Un modèle qui répondait en JSON brut ({\"question\": ...}) terminait la tâche sans rien faire. C'est maintenant transformé en vraie question.",
+            "Réglages > Historique « Charger plus » ne chargeait rien, et l'export ou l'import des réglages échouait en silence.",
+            "« Réessayer » renvoyait la réponse à une question au lieu de la tâche, et le compteur d'étapes additionnait les étapes des tâches arrêtées.",
+            "Menu de la zone de notification : Reprendre et Arrêter étaient grisés justement pendant la pause.",
+            "Plusieurs messages anglais dans l'interface française (garde-fou de boucle, capture d'écran, plafond de budget, « I stopped after N steps »), et « 1 étapes ».",
+            "L'assistant n'accepte plus l'absence de clé API sous prétexte que l'adresse de base a été changée pour une adresse distante."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-17",
+      "en": [
+        {
+          "kind": "added",
+          "items": [
+            "First release: a floating panel to type or speak a request, an agent that sees the screen and acts with mouse and keyboard, a ghost-cursor overlay, and three modes: Act, Guide (annotates, never acts) and Ask (answers, never acts).",
+            "Any model provider for every role (orchestrator, vision, fast, speech-to-text, text-to-speech), cloud or local, with API keys in the system keychain.",
+            "Safety: confirmation of sensitive actions, application allow and deny lists, step limit, budget caps, stop at any time, and automatic pause when you take over the mouse or keyboard.",
+            "Skills (SKILL.md folders) with slash commands and hotkeys, history with an audit log, voice input and spoken answers, a system tray menu, command-line flags (--toggle, --show, --settings, --stop) and a first-run assistant.",
+            "English and French interface, light and dark themes, no telemetry.",
+            "Linux packages: .deb and AppImage."
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "kind": "added",
+          "items": [
+            "Première version : un panneau flottant pour écrire ou dire une demande, un agent qui voit l'écran et agit avec la souris et le clavier, une surcouche avec curseur fantôme, et trois modes : Agir, Guider (annote, n'agit jamais) et Demander (répond, n'agit jamais).",
+            "N'importe quel fournisseur de modèles pour chaque rôle (orchestrateur, vision, rapide, reconnaissance vocale, synthèse vocale), dans le cloud ou en local, avec les clés API dans le trousseau du système.",
+            "Sécurité : confirmation des actions sensibles, listes d'applications autorisées et refusées, limite d'étapes, plafonds de budget, arrêt à tout moment, et pause automatique quand vous reprenez la souris ou le clavier.",
+            "Skills (dossiers SKILL.md) avec commandes / et raccourcis, historique avec journal d'audit, entrée vocale et réponses dites, menu de la zone de notification, options de ligne de commande (--toggle, --show, --settings, --stop) et assistant de premier démarrage.",
+            "Interface en anglais et en français, thèmes clair et sombre, aucune télémétrie.",
+            "Paquets Linux : .deb et AppImage."
+          ]
+        }
+      ]
+    }
+  ]
+}

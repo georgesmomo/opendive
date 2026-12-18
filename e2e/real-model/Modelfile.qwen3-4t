@@ -1,0 +1,3 @@
+FROM qwen3:4b
+PARAMETER num_thread 4
+PARAMETER num_ctx 8192

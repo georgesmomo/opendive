@@ -1,0 +1,69 @@
+# dependencies
+node_modules/
+
+# e2e artifacts (screenshots, logs, what the model received)
+e2e/out/
+e2e/real-model/out/
+test-results/
+
+# build output
+target/
+dist/
+dist-ssr/
+*.tsbuildinfo
+coverage/
+apps/desktop/src-tauri/gen/schemas/
+*.deb
+*.AppImage
+*.dmg
+*.msi
+*.exe
+SHA256SUMS.txt
+
+# env / secrets: never commit keys, keychain dumps or the app's fallback key file
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+secrets-backend
+
+# local app data copied for debugging (history, settings exports, recordings)
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.rec.wav
+opendive-settings*.json
+
+# logs
+logs/
+*.log
+npm-debug.log*
+
+# editors / OS / agents
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+.directory
+.claude/
+scratchpad/
+
+# misc
+*.local
+*.orig
+*.rej
+
+# internal engineering journal and outdated captures (kept locally, not published)
+docs/PROGRESS.md
+apps/desktop/screenshots/
+docs/screenshots/panel-*.png
+docs/screenshots/settings-*.png

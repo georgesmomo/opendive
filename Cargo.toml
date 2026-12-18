@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop/src-tauri", "crates/*"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.94"
+
+# Shared versions. Member crates opt in with `foo = { workspace = true }`.
+# Feature crates may also add their own private deps directly in their own
+# Cargo.toml.
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+
+od-screen = { path = "crates/od-screen" }
+od-input = { path = "crates/od-input" }
+od-a11y = { path = "crates/od-a11y" }
+od-audio = { path = "crates/od-audio" }
+
+# Fast, small dev builds: no full debuginfo, deps lightly optimised
+# (WebKit/GTK glue, image/audio code are painfully slow at opt-level 0).
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+# Real-time audio runs all the time in the conversation mode (resampling, RNNoise voice
+# isolation): optimised even in dev builds, or it costs ~9 % of a core instead of ~1 %.
+[profile.dev.package.od-audio]
+opt-level = 2
+
+[profile.dev.package.nnnoiseless]
+opt-level = 3
+
+[profile.test]
+debug = "line-tables-only"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

@@ -1,0 +1,70 @@
+name: Platform or provider test report
+description: You tried OpenDive on Windows, macOS, another Linux desktop, or with a provider or local model not yet verified
+title: "[Report]: "
+labels: ["test-report", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These reports are the most useful contribution right now: Windows and macOS have never run, and most cloud
+        providers and local models have not been tried with a real key. The checklist for Windows and macOS is in
+        docs/PORTING.md. Failures are as welcome as successes.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed API keys, tokens and personal data from everything I paste or attach below.
+          required: true
+
+  - type: textarea
+    id: version
+    attributes:
+      label: Version and build information
+      description: Settings > About > **Copy information**, or the output of `opendive --version`.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: what
+    attributes:
+      label: What did you test?
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux desktop other than GNOME (KDE Plasma, Xfce, Cinnamon, Sway, Hyprland…)
+        - A cloud provider not yet verified (Anthropic, Google, OpenRouter, Mistral, DeepSeek, Groq…)
+        - A local model (Ollama, LM Studio, other OpenAI-compatible server)
+        - A real microphone and speakers (voice)
+    validations:
+      required: true
+
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: |
+        OS and exact version, architecture, displays and scaling; or provider, model ids per role and hardware for local models.
+    validations:
+      required: true
+
+  - type: textarea
+    id: results
+    attributes:
+      label: Results
+      description: What you tried, marked pass, fail or not tested, one line of detail per failure. For Windows and macOS, use the numbered checklist of docs/PORTING.md.
+    validations:
+      required: true
+
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Self-test and log
+      description: |
+        Attach the log file (path in Settings > About). On Windows and macOS also attach the self-test JSON produced by
+        starting the app with `OPENDIVE_SELFTEST=<output.json>` (see docs/PORTING.md).
+    validations:
+      required: false

@@ -1,0 +1,127 @@
+//! macOS parts: window list from `CGWindowListCopyWindowInfo` (front to back, points mapped to
+//! physical px), frontmost app from `NSWorkspace`, Screen Recording permission probe.
+
+use crate::{Exclusion, Result, WindowInfo, coords};
+use objc2_app_kit::NSWorkspace;
+use objc2_core_foundation::{CFDictionary, CFNumber, CFString, CGRect};
+use objc2_core_graphics::{
+    CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo, CGWindowListOption,
+    kCGWindowBounds, kCGWindowLayer, kCGWindowName, kCGWindowNumber, kCGWindowOwnerName,
+    kCGWindowOwnerPID,
+};
+use std::ffi::c_void;
+
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGPreflightScreenCaptureAccess() -> bool;
+}
+
+/// Screen Recording permission (TCC). Without it captures contain only the wallpaper and this
+/// app's own windows (or fail on recent macOS) and window titles are empty.
+pub fn has_capture_permission() -> bool {
+    unsafe { CGPreflightScreenCaptureAccess() }
+}
+
+/// OpenDive's own windows are kept out of captures by the Tauri layer
+/// (`set_content_protected(true)` → NSWindowSharingNone); nothing to do here.
+pub(crate) fn apply_exclusion(_ex: &Exclusion) {}
+
+fn get(d: &CFDictionary, key: &CFString) -> *const c_void {
+    unsafe { d.value((key as *const CFString).cast()) }
+}
+
+fn get_i64(d: &CFDictionary, key: &CFString) -> Option<i64> {
+    let v = get(d, key) as *const CFNumber;
+    if v.is_null() {
+        None
+    } else {
+        unsafe { (*v).as_i64() }
+    }
+}
+
+fn get_string(d: &CFDictionary, key: &CFString) -> Option<String> {
+    let v = get(d, key) as *const CFString;
+    if v.is_null() {
+        None
+    } else {
+        Some(unsafe { (*v).to_string() })
+    }
+}
+
+fn get_rect(d: &CFDictionary) -> Option<CGRect> {
+    let v = get(d, unsafe { kCGWindowBounds }) as *const CFDictionary;
+    if v.is_null() {
+        return None;
+    }
+    let mut r = CGRect::default();
+    unsafe { CGRectMakeWithDictionaryRepresentation(Some(&*v), &mut r) }.then_some(r)
+}
+
+/// System-UI owners that show layer-0 windows but are not user apps.
+const SYSTEM_OWNERS: &[&str] = &[
+    "Window Server",
+    "Dock",
+    "Control Center",
+    "Notification Center",
+    "SystemUIServer",
+    "Spotlight",
+];
+
+fn frontmost_pid() -> Option<i32> {
+    #[allow(unused_unsafe)]
+    unsafe {
+        let ws = NSWorkspace::sharedWorkspace();
+        ws.frontmostApplication().map(|a| a.processIdentifier())
+    }
+}
+
+/// Normal (layer 0) on-screen windows, front to back, bounds in physical px. `focused` is set on
+/// the front-most window of the frontmost application.
+pub fn native_windows() -> Result<Vec<WindowInfo>> {
+    let scale = super::desktop_scale();
+    let front = frontmost_pid();
+    let opts = CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements;
+    let Some(arr) = CGWindowListCopyWindowInfo(opts, 0) else {
+        return Ok(vec![]);
+    };
+    let mut out: Vec<WindowInfo> = Vec::new();
+    let mut focused_done = false;
+    for i in 0..arr.count() {
+        let d = unsafe { arr.value_at_index(i) } as *const CFDictionary;
+        if d.is_null() {
+            continue;
+        }
+        let d = unsafe { &*d };
+        if get_i64(d, unsafe { kCGWindowLayer }) != Some(0) {
+            continue; // menu bar, status items, panels, overlays
+        }
+        let owner = get_string(d, unsafe { kCGWindowOwnerName }).unwrap_or_default();
+        if SYSTEM_OWNERS.contains(&owner.as_str()) {
+            continue;
+        }
+        let (Some(id), Some(r)) = (get_i64(d, unsafe { kCGWindowNumber }), get_rect(d)) else {
+            continue;
+        };
+        if r.size.width < 2.0 || r.size.height < 2.0 {
+            continue;
+        }
+        let pid = get_i64(d, unsafe { kCGWindowOwnerPID }).map(|p| p as u32);
+        let focused = !focused_done && front.is_some() && pid.map(|p| p as i32) == front;
+        focused_done |= focused;
+        out.push(WindowInfo {
+            id: id.to_string(),
+            title: get_string(d, unsafe { kCGWindowName }).unwrap_or_default(),
+            app: owner.to_lowercase(),
+            pid,
+            bounds: coords::rect_points_to_pixels(
+                r.origin.x,
+                r.origin.y,
+                r.size.width,
+                r.size.height,
+                scale,
+            ),
+            focused,
+        });
+    }
+    Ok(out)
+}

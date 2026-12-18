@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>OD Web Fixture</title>
+<style>body{font:16px sans-serif;margin:20px} button,input,select{font-size:16px;margin:6px 0;display:block} .far{margin-top:3000px}</style>
+</head>
+<body>
+<h1>Web fixture</h1>
+<nav><a href="#docs">Docs</a> <a href="#about">About us</a></nav>
+<label for="email">Email</label><input id="email" type="email" value="ada@example.com">
+<input type="password" aria-label="Password" value="secret">
+<button id="go" onclick="n++;document.getElementById('out').textContent='Clicks: '+n;document.title='clicks:'+n">Submit</button>
+<p id="out">Clicks: 0</p>
+<label><input type="checkbox" id="rm"> Remember me</label>
+<select aria-label="Color"><option>Red</option><option selected>Green</option></select>
+<div role="button" tabindex="0" aria-label="Custom action" style="width:120px;height:30px;background:#ccd">custom</div>
+<input type="range" aria-label="Volume" min="0" max="10" value="7">
+<p class="far">Far below the fold</p>
+<button>Hidden by scroll</button>
+<script>var n=0;</script>
+</body></html>

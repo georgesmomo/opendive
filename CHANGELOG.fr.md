@@ -1,0 +1,82 @@
+# Journal des modifications
+
+Toutes les modifications notables d'OpenDive sont notées ici, la plus récente en premier. Le format suit
+[Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet utilise le
+[versionnage sémantique](https://semver.org/lang/fr/) (voir `docs/RELEASING.md`).
+
+Ajoutez les nouvelles entrées sous `[Unreleased]`, dans le bon groupe `###` (Ajouté, Modifié, Obsolète,
+Supprimé, Corrigé, Sécurité), une puce par changement, écrite pour l'utilisateur. `scripts/version.sh bump`
+transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier est la version française de
+`CHANGELOG.md` (mêmes entrées) : l'application affiche ces notes dans Réglages > À propos.
+
+## [Unreleased]
+
+### Ajouté
+
+- L'agent sait lire tout le texte d'une page web ou d'un document (`read_page`, avec recherche d'un mot ou d'un site), suivre un lien ou appuyer sur un bouton par son numéro (`activate_item`), ouvrir une adresse (`open_url`) et garder des notes d'une page à l'autre (`note`). Une recherche sur plusieurs pages ne dépend plus du défilement de captures (Linux ; pas encore macOS ni Windows).
+- Contrôle de progression : après une action qui n'a rien changé, l'agent en est averti ; si les mêmes écrans reviennent sans rien de nouveau pendant 6 étapes, il doit changer de méthode, et au bout de 12 il s'arrête de lui-même en disant ce qu'il a trouvé et ce qui l'a bloqué. La limite d'étapes se termine par le même compte rendu.
+- L'en-tête du panneau affiche « Étape N/max · coût · durée » pendant une tâche.
+- Un fichier journal est toujours écrit (`opendive.log` dans le dossier de journaux de l'application, 3 fichiers de 5 Mo), avec une ligne par étape de l'agent (action, application, écran changé ou non, durée), jamais ce que vous tapez ni ce que l'écran affiche. Son chemin est dans Réglages → À propos.
+- Après une pause parce que vous avez pris la souris, l'agent reprend tout seul quand vous l'avez lâchée depuis 3 secondes (compte à rebours et « Rester en pause » dans la carte ; Réglages → Sécurité → « Reprendre tout seul quand j'arrête »).
+- Isolation de la voix, activée par défaut : réduction de bruit sur l'appareil (RNNoise) et filtre de voix proche ; clavier, musique, télé ou personnes plus loin que vous ne déclenchent rien. Réglages → Voix → « Isolation de la voix » : cinq crans d'Aucune à Maximale (Stricte par défaut), appliqués à chaud, avec une jauge « Tester » qui montre en couleur ce qui est pris pour votre voix et en gris ce qui est pris pour du bruit ; la bande vocale du panneau montre la même chose.
+- Mode vocal pendant une tâche : seuls « arrête » / « stop » / « annule », « attends » / « pause », « reprends » / « continue » et oui / non sur une confirmation agissent ; le reste est affiché comme ignoré. Changer la tâche par une phrase est une option (Réglages → Voix → « Pendant une tâche »).
+
+### Corrigé
+
+- Une tâche sur une page web pouvait tourner en rond pendant des minutes (défiler, revenir en haut, chercher, défiler…) sans jamais atteindre la page suivante ni conclure.
+- Le moindre mouvement de souris pouvait mettre une tâche en pause : l'agent attend désormais qu'une main en mouvement s'arrête avant d'agir, ignore les petits gestes, et refait une fois un clic quand son pointeur a été bousculé.
+- Une infobulle restée ouverte au-dessus du champ de message en absorbait le clic : la demande tapée ensuite partait dans le vide.
+- GNOME Wayland : le panneau pouvait rester incapable de prendre le clavier après une tâche quand deux demandes de focus se croisaient.
+- Mode vocal : un « arrête » dit à voix haute ne pouvait pas arrêter une tâche lancée à la voix (tout ce qui était dit pendant la tâche attendait sa fin, puis devenait une nouvelle demande), et un bruit entendu pendant une tâche pouvait en changer le cours. Les transcriptions-bruit en lettres épelées (« L.O.U.T.E.S. ») ne deviennent plus des demandes.
+- La capture du micro coûte beaucoup moins de processeur (environ 1 à 2 % d'un cœur avec l'isolation de la voix, contre environ 9 % avant dans les builds de développement).
+
+## [0.2.0] - 2026-12-18
+
+### Ajouté
+
+- Versionnage : la version est toujours visible. Une petite étiquette `v0.2.0` est à côté du nom OpenDive dans le panneau (avec un badge `dev` sur les versions de développement) et ouvre Réglages > À propos ; le bas de la barre latérale, le premier écran de l'assistant et le menu de la zone de notification l'affichent aussi. `opendive --version` affiche la ligne de build complète.
+- Réglages > À propos a un vrai bloc de version (canal, date de build, commit, plateforme, session de bureau, versions de WebKit et de Tauri, fichier journal), un bouton « Copier les informations » qui met un rapport propre dans le presse-papiers pour les signalements de bogue, et les nouveautés de la version en cours.
+- Après une mise à jour, le panneau l'indique une fois : « OpenDive a été mis à jour en 0.2.0 », avec un lien vers les nouveautés.
+- Mode conversation : « Passer à la voix » ouvre aussitôt le micro et dialogue sans les mains (écoute, transcription, agent, réponse dite, réécoute). Semi-duplex par défaut pour que l'écho des haut-parleurs ne soit pas pris pour une demande.
+- Nouvelle conversation : un bouton (première icône de l'en-tête du panneau), Ctrl+N et `opendive --new` repartent d'un contexte propre. Une tâche en cours n'est arrêtée qu'après votre confirmation.
+- Le panneau apparaît dans le dock, la barre des tâches et Alt-Tab, peut être réduit, et a une option « Toujours au premier plan » (panneau, menu de la zone de notification et Réglages > Sécurité). Le logo OpenDive est utilisé partout, et les actions du lanceur du dock sont en français.
+- Listes de modèles par rôle avec test de connexion, avertissement quand un modèle vocal temps réel est choisi comme orchestrateur, et modèles de repli enfin réellement utilisés.
+- Les applications se trouvent par leur nom français sur un bureau français (Calculatrice, Paramètres, Fichiers), y compris les traductions qu'Ubuntu garde dans des catalogues gettext.
+- Le menu de la zone de notification suit la langue de l'interface et change à chaud quand elle change dans les Réglages.
+- Un skill peut déclarer un `hotkey:` désormais enregistré, et choisir son propre modèle rapide.
+
+### Modifié
+
+- La prise de contrôle à la souris ne met l'agent en pause que pendant une action qui utilise la souris, plus pendant que le modèle réfléchit. La frappe le met en pause pendant les actions de saisie.
+- La langue de la parole vient d'un seul réglage (Réglages > Voix). L'ancien indice de langue du modèle de transcription est migré une fois puis supprimé.
+- La fenêtre Réglages s'ouvre à côté du panneau (ou devant lui s'il n'y a pas de place) au lieu d'en dessous.
+- L'ombre du panneau tient dans sa fenêtre : plus de rectangle clair autour sur un fond blanc.
+- « Mode par défaut » s'applique tout de suite, pas seulement après un redémarrage. « Autoriser les commandes shell » et « Set-of-marks sans arbre d'accessibilité » sont grisés avec la raison, puisqu'ils ne peuvent pas fonctionner.
+- Traitement de la parole avant la transcription : pas de voix dans l'enregistrement, pas de demande ; les voix très faibles sont amplifiées ; les transcriptions de bruit (« Merci d'avoir regardé ») sont écartées.
+
+### Corrigé
+
+- La chaîne vocale ne faisait rien de visible sur certains micros : le bruit était découpé en énoncés envoyés comme demandes, et la première prise pouvait être saturée par le réveil du codec.
+- « Masquer la conversation » ne faisait rien sous GNOME, et le panneau pouvait rester visible mais ignorer les clics après avoir été masqué puis réaffiché.
+- L'agent se mettait en pause environ 0,8 s après chaque message à cause de la surveillance de la souris.
+- Un modèle qui répondait en JSON brut (`{"question": ...}`) terminait la tâche sans rien faire. C'est maintenant transformé en vraie question.
+- Réglages > Historique « Charger plus » ne chargeait rien, et l'export ou l'import des réglages échouait en silence.
+- « Réessayer » renvoyait la réponse à une question au lieu de la tâche, et le compteur d'étapes additionnait les étapes des tâches arrêtées.
+- Menu de la zone de notification : Reprendre et Arrêter étaient grisés justement pendant la pause.
+- Plusieurs messages anglais dans l'interface française (garde-fou de boucle, capture d'écran, plafond de budget, « I stopped after N steps »), et « 1 étapes ».
+- L'assistant n'accepte plus l'absence de clé API sous prétexte que l'adresse de base a été changée pour une adresse distante.
+
+## [0.1.0] - 2026-12-17
+
+### Ajouté
+
+- Première version : un panneau flottant pour écrire ou dire une demande, un agent qui voit l'écran et agit avec la souris et le clavier, une surcouche avec curseur fantôme, et trois modes : Agir, Guider (annote, n'agit jamais) et Demander (répond, n'agit jamais).
+- N'importe quel fournisseur de modèles pour chaque rôle (orchestrateur, vision, rapide, reconnaissance vocale, synthèse vocale), dans le cloud ou en local, avec les clés API dans le trousseau du système.
+- Sécurité : confirmation des actions sensibles, listes d'applications autorisées et refusées, limite d'étapes, plafonds de budget, arrêt à tout moment, et pause automatique quand vous reprenez la souris ou le clavier.
+- Skills (dossiers `SKILL.md`) avec commandes `/` et raccourcis, historique avec journal d'audit, entrée vocale et réponses dites, menu de la zone de notification, options de ligne de commande (`--toggle`, `--show`, `--settings`, `--stop`) et assistant de premier démarrage.
+- Interface en anglais et en français, thèmes clair et sombre, aucune télémétrie.
+- Paquets Linux : `.deb` et AppImage.
+
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/georgesmomo/opendive/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/georgesmomo/opendive/releases/tag/v0.1.0

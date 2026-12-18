@@ -1,0 +1,29 @@
+[package]
+name = "od-audio"
+description = "Microphone capture, audio playback, voice activity detection, local STT/TTS."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+# Offline speech stack (Whisper STT, Supertonic/Kokoro TTS, Silero VAD). The `static` feature
+# downloads sherpa-onnx's prebuilt static libraries (onnxruntime included) at build time:
+# no system dependency on Linux / macOS / Windows.
+sherpa-onnx = { version = "2.0.4", default-features = false, features = ["static"] }
+cpal = "0.18"
+# RNNoise (pure-Rust port, BSD-3-Clause, model weights embedded): noise suppression + a voice
+# probability per 10 ms frame for the voice isolation (isolation.rs). No system dependency.
+nnnoiseless = { version = "0.5.2", default-features = false }
+hound = "3.5"
+base64 = "0.22"
+sha2 = "0.10"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+bzip2 = "0.6"
+tar = "0.4"
+
+[dev-dependencies]

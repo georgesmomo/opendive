@@ -1,0 +1,38 @@
+{
+  "name": "opendive",
+  "private": true,
+  "version": "0.2.0",
+  "description": "OpenDive: open-source voice + screen computer-use agent for any LLM",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run tauri -w @opendive/desktop -- dev",
+    "dev:web": "npm run dev -w @opendive/desktop",
+    "build": "npm run build --workspaces --if-present",
+    "tauri": "npm run tauri -w @opendive/desktop --",
+    "test": "npm run test --workspaces --if-present && npm run test:scripts",
+    "test:scripts": "node --test scripts/version.test.mjs",
+    "version:show": "node scripts/version.mjs show",
+    "version:check": "node scripts/version.mjs check",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write .",
+    "cargo:check": "cargo check --workspace",
+    "cargo:test": "cargo test --workspace"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

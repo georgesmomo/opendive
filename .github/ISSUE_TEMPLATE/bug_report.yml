@@ -1,0 +1,152 @@
+name: Bug report
+description: Report a reproducible problem with OpenDive
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search existing issues first.
+        **Security problems** (prompt injection that bypasses a confirmation, key leaks…) must be reported privately: see SECURITY.md.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I removed API keys, tokens and personal data from everything I paste or attach below.
+          required: true
+
+  - type: textarea
+    id: version
+    attributes:
+      label: Version and build information
+      description: |
+        In OpenDive open **Settings > About** and press **Copy information**, then paste it here. It contains the version,
+        channel, build date, commit, platform, desktop session, WebKit and Tauri versions and the log file path, with your
+        home folder replaced by `~`. If the app does not start, run `opendive --version` (or the binary you built with
+        `--version`) and paste its output.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install or run it?
+      options:
+        - Built from source (debug build)
+        - Built from source (release, scripts/bundle.sh)
+        - .deb package
+        - AppImage
+        - npx / npm launcher
+        - Other (say below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Distribution, version and desktop
+      description: For example "Ubuntu 26.04, GNOME 50" or "Fedora 43, KDE Plasma 6" or "Windows 11 24H2".
+    validations:
+      required: true
+
+  - type: dropdown
+    id: session-type
+    attributes:
+      label: Session type
+      description: On Linux, `echo $XDG_SESSION_TYPE` prints it.
+      options:
+        - X11
+        - Wayland (GNOME)
+        - Wayland (other compositor)
+        - Not applicable (macOS or Windows)
+    validations:
+      required: true
+
+  - type: textarea
+    id: models
+    attributes:
+      label: Provider and model per role
+      description: Name the provider and model for each role you use (Settings > Models). Write "none" for empty roles.
+      value: |
+        - orchestrator:
+        - vision:
+        - fast:
+        - speech-to-text:
+        - text-to-speech:
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode in use
+      options:
+        - Act
+        - Guide
+        - Ask
+        - Voice conversation
+        - Not about a task (settings, install, UI…)
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from a fresh start of the app if possible. Include the request you typed or said.
+      placeholder: |
+        1. Open GNOME Calculator
+        2. In Act mode, type "compute 12 + 30"
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened. Screenshots help; make sure they show nothing private.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log file
+      description: |
+        Attach `opendive.log` (drag the file here) or paste the lines around the problem. Its path is shown in
+        **Settings > About**; on Linux it is `~/.local/share/dev.opendive.app/logs/opendive.log`. The log records each
+        agent step (action, app, duration) but never what you typed or what the screen showed. Still check it before
+        posting. For more detail, start the app with `OPENDIVE_LOG=debug`.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Anything else that may help, such as the application or window the agent was controlling.

@@ -1,0 +1,42 @@
+{
+  "name": "@opendive/core",
+  "version": "0.2.0",
+  "description": "OpenDive agent core: pure TypeScript, runs in Node and in the webview.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.123",
+    "@ai-sdk/azure": "^4.0.146",
+    "@ai-sdk/deepseek": "^3.0.100",
+    "@ai-sdk/google": "^4.0.143",
+    "@ai-sdk/groq": "^4.0.97",
+    "@ai-sdk/mistral": "^4.0.101",
+    "@ai-sdk/openai": "^4.0.138",
+    "@ai-sdk/openai-compatible": "^3.0.107",
+    "@ai-sdk/xai": "^5.0.65",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "^7.1.10",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "settings": {
+    "general": { "language": "__LANG__" },
+    "onboardingDone": true,
+    "providers": [
+      { "id": "openai", "kind": "openai", "label": "OpenAI", "enabled": true, "apiKeyRef": "openai-test" }
+    ],
+    "roles": {
+      "orchestrator": { "providerId": "openai", "model": "__MODEL__" }
+    },
+    "voice": { "enabled": false },
+    "speed": { "model": "default", "cursor": "fast" },
+    "safety": { "maxStepsPerTask": 20, "confirm": "sensitive" }
+  }
+}

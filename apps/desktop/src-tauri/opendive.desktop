@@ -1,0 +1,37 @@
+[Desktop Entry]
+Categories={{categories}}
+{{#if comment}}
+Comment={{comment}}
+{{/if}}
+Exec={{exec}}{{exec_arg}}
+# Must equal the window class (X11 / XWayland WM_CLASS) and Wayland app id set in
+# src/platform_env.rs (APP_ID): this is what ties the panel window to this launcher, so that the
+# dock / Alt-Tab show the OpenDive icon and name instead of a generic gear.
+StartupWMClass=opendive
+Icon={{icon}}
+Name=OpenDive
+GenericName=Computer-use agent
+GenericName[fr]=Agent qui utilise l'ordinateur
+Keywords=agent;assistant;voice;automation;ai;
+Keywords[fr]=agent;assistant;voix;automatisation;ia;
+Terminal=false
+Type=Application
+Actions=toggle;settings;stop;
+{{#if mime_type}}
+MimeType={{mime_type}}
+{{/if}}
+
+[Desktop Action toggle]
+Name=Show/Hide panel
+Name[fr]=Afficher ou masquer le panneau
+Exec={{exec}} --toggle
+
+[Desktop Action settings]
+Name=Settings
+Name[fr]=Réglages
+Exec={{exec}} --settings
+
+[Desktop Action stop]
+Name=Stop the agent
+Name[fr]=Arrêter l'agent
+Exec={{exec}} --stop

@@ -1,0 +1,24 @@
+{
+  "settings": {
+    "general": { "language": "__LANG__" },
+    "onboardingDone": true,
+    "providers": [
+      {
+        "id": "openai",
+        "kind": "openai",
+        "label": "OpenAI",
+        "enabled": true,
+        "baseUrl": "http://127.0.0.1:__PORT__/v1",
+        "apiKeyRef": "openai-test",
+        "extra": { "api": "responses" }
+      }
+    ],
+    "roles": {
+      "orchestrator": { "providerId": "openai", "model": "__MODEL__" }
+    },
+    "voice": { "enabled": false },
+    "speed": { "model": "default", "cursor": "fast" },
+    "budget": { "sessionUsd": 0.5, "dailyUsd": 0 },
+    "safety": { "maxStepsPerTask": 20, "confirm": "sensitive" }
+  }
+}

@@ -1,0 +1,1 @@
+{"model":"qwen3-4t","stream":false,"max_tokens":60,"messages":[{"role":"user","content":"What is 12+30? Answer with just the number."}]}

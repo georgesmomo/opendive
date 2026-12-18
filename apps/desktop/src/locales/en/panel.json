@@ -1,0 +1,397 @@
+{
+  "status": {
+    "idle": "Ready",
+    "listening": "Listening",
+    "transcribing": "Transcribing",
+    "thinking": "Thinking",
+    "acting": "Acting",
+    "speaking": "Speaking",
+    "awaiting-confirmation": "Approval needed",
+    "awaiting-user": "Needs your answer",
+    "paused": "Paused",
+    "error": "Error"
+  },
+  "statusDetail": { "stopped": "stopped" },
+  "mode": {
+    "label": "Mode",
+    "act": "Act",
+    "guide": "Guide",
+    "ask": "Ask",
+    "actHint": "Act: the agent does it for you",
+    "guideHint": "Guide: the agent shows you where to click",
+    "askHint": "Ask: the agent only answers questions about the screen"
+  },
+  "capture": {
+    "capture": "Capture",
+    "video": "Video",
+    "captureHint": "Screenshots are taken when the screen changes",
+    "videoHint": "Video mode: the screen is streamed continuously (costs more)"
+  },
+  "voice": {
+    "unavailable": "Voice is not available",
+    "hold": "Hold to talk",
+    "tapToTalk": "Click and speak (click again to stop)",
+    "tapToStopHint": "Stops by itself when you pause, or click the mic again",
+    "startListening": "Start listening",
+    "stopListening": "Stop listening",
+    "idleHint": "Voice mode: click the mic and speak, it stops when you pause (or hold your push-to-talk shortcut)",
+    "openSettings": "Voice settings",
+    "openProviders": "Providers",
+    "conversation": {
+      "listening": "Listening…",
+      "working": "On it…",
+      "speaking": "Answering…",
+      "muted": "Microphone muted",
+      "hint": "Just speak · Esc: back to typing",
+      "speakingHint": "Mic closed · tap it to interrupt me",
+      "mutedHint": "Tap the microphone to talk again",
+      "mute": "Mute the microphone (stay in voice mode)",
+      "unmute": "Unmute the microphone",
+      "interrupt": "Interrupt the answer and talk",
+      "pausedSpoken": "The task is paused because you used the mouse. Say “resume” or click Resume.",
+      "pausedByVoiceSpoken": "Paused. Say “resume” to continue, or “stop” to end the task.",
+      "stt": "speech recognition",
+      "tts": "speech synthesis",
+      "and": " and ",
+      "needsModels": "Voice mode needs {{what}}: pick a model for these roles in Settings → Models, or install the on-device models in Settings → Voice.",
+      "openModels": "Models"
+    },
+    "isolation": {
+      "voice": "voice",
+      "noise": "noise",
+      "meterHint": "Voice isolation: coloured bars = what is taken for your voice, grey = noise and far voices (Settings → Voice → Voice isolation)",
+      "duringTask": "Say “stop” or “wait” · anything else is ignored",
+      "ignored": {
+        "far-voice": "Ignored: noise or a voice too far away",
+        "noise-transcript": "Ignored: background noise",
+        "busy": "Ignored during the task (say “stop”)",
+        "unclear": "Ignored: not clear enough to change the task"
+      },
+      "command": {
+        "stop": "Stopped by voice",
+        "pause": "Paused by voice · say “resume”",
+        "resume": "Resumed",
+        "confirm": "Confirmed by voice",
+        "deny": "Refused by voice"
+      }
+    },
+    "notices": {
+      "quiet-voice": "I hear a clear but distant voice and ignore it. If it was you: come closer to the microphone, raise the input volume, or choose a lighter voice isolation (Settings → Voice).",
+      "low-input": "I can barely hear you: the microphone is very quiet. Raise the input volume in the system sound settings (or pick another microphone in the voice settings)."
+    },
+    "state": {
+      "off": "Voice is off",
+      "idle": "Ready to listen",
+      "armed": "Listening for a command",
+      "listening": "Listening…",
+      "transcribing": "Transcribing…",
+      "waiting-agent": "Sent, waiting for the agent",
+      "speaking": "Speaking…"
+    },
+    "phase": {
+      "off": "Voice is off",
+      "idle": "Ready",
+      "listening": "Listening…",
+      "transcribing": "Transcribing…",
+      "thinking": "Thinking…",
+      "speaking": "Speaking…",
+      "error": "Voice problem"
+    },
+    "errors": {
+      "voice-disabled": "Voice is turned off. Turn it on in the voice settings.",
+      "realtime-unavailable": "The realtime voice engine is not available yet: choose the pipeline engine in the voice settings.",
+      "no-device": "No microphone found. Plug one in or pick another input device in the voice settings.",
+      "permission": "OpenDive is not allowed to use the microphone. Allow microphone access in your system settings, then try again.",
+      "device": "The microphone stopped working ({{detail}}). Check the input device in the voice settings.",
+      "no-audio": "The microphone sends no sound at all. Check that it is not muted and that the right input device is selected.",
+      "no-speech": "I didn't hear anything. Click the mic and speak, or check the microphone level in the voice settings.",
+      "too-short": "Nothing was recorded: hold the push-to-talk key while you speak, or simply click the mic once.",
+      "empty-transcript": "I heard something but could not make out any words. Please try again, a bit closer to the microphone.",
+      "stt": "Speech recognition failed: {{detail}}",
+      "stt-timeout": "Speech recognition is taking too long. Check your connection or choose another speech-to-text model.",
+      "tts": "Speech synthesis failed: {{detail}}",
+      "playback": "The answer could not be played on your speakers: {{detail}}",
+      "agent": "The request could not be sent: {{detail}}",
+      "conversation-stopped": "Voice mode stopped after several failures in a row (see the previous message). Check the connection or the settings, then click “Switch to voice” again."
+    }
+  },
+  "composer": {
+    "label": "Message to OpenDive",
+    "placeholder": "Ask for something on your screen, or type / for skills",
+    "placeholder_act": "What should I do? Type / for skills",
+    "placeholder_guide": "What do you want to learn to do?",
+    "placeholder_ask": "Ask about what is on your screen",
+    "steer": "Add an instruction for the running task",
+    "send": "Send",
+    "switchToText": "Switch to typing",
+    "switchToVoice": "Switch to voice"
+  },
+  "slash": { "label": "Skills", "help": "↑ ↓ to choose · Tab or Enter to insert · Esc to close" },
+  "newConversation": {
+    "label": "New conversation",
+    "tooltip": "New conversation ({{keys}})",
+    "voiceHint": "Not available during the voice conversation",
+    "voiceBlocked": "Leave the voice conversation first (Esc), then start a new conversation.",
+    "confirmTitle": "A task is running",
+    "confirmText": "A new conversation stops it. This conversation stays in Settings › History.",
+    "confirmStart": "Stop and start",
+    "confirmCancel": "Cancel"
+  },
+  "header": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "settings": "Settings",
+    "collapse": "Hide conversation",
+    "expand": "Show conversation",
+    "pin": "Keep on top",
+    "unpin": "Stop keeping on top",
+    "minimize": "Minimize",
+    "hide": "Hide to tray",
+    "model": "Model: {{model}}",
+    "modelHint": "Model in use · click to change it"
+  },
+  "run": { "step": "Step {{n}}", "stepOf": "Step {{n}}/{{max}}" },
+  "dismiss": "Dismiss",
+  "version": {
+    "aria": "OpenDive version {{version}}. Open About",
+    "hint": "Click for the details and the release notes"
+  },
+  "updateNotice": {
+    "text": "OpenDive was updated to {{version}}.",
+    "action": "See what’s new"
+  },
+  "empty": {
+    "title": "What can I do for you?",
+    "lead": {
+      "act": "I see your screen and use the mouse and keyboard for you. Describe a task in plain words.",
+      "guide": "I show you where to click, step by step, without touching anything.",
+      "ask": "Ask me about anything on your screen. I only answer, I never click."
+    },
+    "try": "Try",
+    "examples": {
+      "act": [
+        "Open the calculator and compute 12 × 30",
+        "Rename the screenshots on my desktop by date",
+        "Reply to the last email and say I will be there",
+        "Turn on dark mode in the system settings"
+      ],
+      "guide": [
+        "Show me how to change my wallpaper",
+        "Where do I find the Wi-Fi settings?",
+        "How do I export this document as a PDF?"
+      ],
+      "ask": [
+        "What is on my screen right now?",
+        "Summarize this page in three points",
+        "What does this error message mean?"
+      ]
+    },
+    "shortcuts": {
+      "toggle": "Show or hide OpenDive",
+      "talk": "Push to talk",
+      "stop": "Stop the agent",
+      "skills": "Run a skill"
+    }
+  },
+  "shortcutFailures": {
+    "text": "These shortcuts could not be registered: {{ids}}. Another app may already use them.",
+    "action": "Change them"
+  },
+  "setup": {
+    "title": "Connect a model to get started",
+    "hint": "Pick a provider and a model in Settings.",
+    "action": "Set up"
+  },
+  "boot": {
+    "failed": "OpenDive could not start",
+    "retry": "Try again"
+  },
+  "transcript": {
+    "label": "Conversation",
+    "emptyTitle": "What should I do?",
+    "emptyHint": "Describe a task, or hold the mic and speak. Press Esc twice to stop me at any time.",
+    "viaVoice": "Said aloud",
+    "thinking": "Thinking",
+    "jumpToLatest": "Latest activity"
+  },
+  "tool": { "running": "Running", "ok": "Done", "failed": "Failed" },
+  "step": {
+    "target": { "label": "“{{label}}”", "element": "element #{{n}}", "here": "the current position" },
+    "direction": { "up": "up", "down": "down", "left": "left", "right": "right" },
+    "keys": {
+      "enter": "Enter", "return": "Enter", "escape": "Escape", "esc": "Escape", "tab": "Tab", "space": "Space", "backspace": "Backspace",
+      "delete": "Delete", "insert": "Insert", "home": "Home", "end": "End", "pageup": "Page Up", "pagedown": "Page Down",
+      "up": "Up", "down": "Down", "left": "Left", "right": "Right",
+      "ctrl": "Ctrl", "control": "Ctrl", "shift": "Shift", "alt": "Alt", "meta": "Meta", "super": "Super", "cmd": "Cmd", "cmdorctrl": "Ctrl/Cmd"
+    },
+    "screenshot": { "now": "Look at the screen", "ok": "Looked at the screen" },
+    "click": {
+      "single": { "now": "Click {{target}}", "ok": "Clicked {{target}}" },
+      "double": { "now": "Double-click {{target}}", "ok": "Double-clicked {{target}}" },
+      "triple": { "now": "Triple-click {{target}}", "ok": "Triple-clicked {{target}}" },
+      "right": { "now": "Right-click {{target}}", "ok": "Right-clicked {{target}}" },
+      "middle": { "now": "Middle-click {{target}}", "ok": "Middle-clicked {{target}}" }
+    },
+    "type": {
+      "plain": { "now": "Type “{{text}}”", "ok": "Typed “{{text}}”" },
+      "into": { "now": "Type “{{text}}” into {{target}}", "ok": "Typed “{{text}}” into {{target}}" }
+    },
+    "press": {
+      "key": { "now": "Press {{combo}}", "ok": "Pressed {{combo}}" },
+      "shortcut": { "now": "Press {{combo}}", "ok": "Pressed {{combo}}" }
+    },
+    "scroll": {
+      "plain": { "now": "Scroll {{direction}}", "ok": "Scrolled {{direction}}" },
+      "over": { "now": "Scroll {{direction}} over {{target}}", "ok": "Scrolled {{direction}} over {{target}}" }
+    },
+    "drag": { "now": "Drag {{from}} to {{to}}", "ok": "Dragged {{from}} to {{to}}" },
+    "move_mouse": { "now": "Point at {{target}}", "ok": "Pointed at {{target}}" },
+    "open_app": { "now": "Open {{name}}", "ok": "Opened {{name}}" },
+    "list_windows": { "now": "List open windows", "ok": "Listed open windows" },
+    "focus_window": { "now": "Switch to window {{id}}", "ok": "Switched to window {{id}}" },
+    "wait": {
+      "plain": { "now": "Wait {{s}} s", "ok": "Waited {{s}} s" },
+      "untilChange": { "now": "Wait up to {{s}} s for the screen to change", "ok": "Waited for the screen to change (up to {{s}} s)" }
+    },
+    "read_clipboard": { "now": "Read the clipboard", "ok": "Read the clipboard" },
+    "write_clipboard": { "now": "Copy “{{text}}” to the clipboard", "ok": "Copied “{{text}}” to the clipboard" },
+    "annotate": {
+      "now_one": "Show {{count}} annotation on screen",
+      "now_other": "Show {{count}} annotations on screen",
+      "ok_one": "Showed {{count}} annotation on screen",
+      "ok_other": "Showed {{count}} annotations on screen"
+    },
+    "clear_annotations": { "now": "Clear annotations", "ok": "Cleared annotations" },
+    "ask_user": { "now": "Ask: {{question}}", "ok": "Asked: {{question}}" },
+    "use_skill": { "now": "Use skill “{{id}}”", "ok": "Used skill “{{id}}”" },
+    "read_skill_resource": { "now": "Read skill file {{path}}", "ok": "Read skill file {{path}}" },
+    "done": { "now": "Done", "ok": "Done" },
+    "read_page": {
+      "all": { "now": "Read the page", "ok": "Read the page" },
+      "find": { "now": "Look for “{{text}}” in the page", "ok": "Looked for “{{text}}” in the page" }
+    },
+    "activate_item": {
+      "label": { "now": "Open “{{label}}”", "ok": "Opened “{{label}}”" },
+      "number": { "now": "Open page item #{{n}}", "ok": "Opened page item #{{n}}" }
+    },
+    "open_url": { "now": "Open the address {{url}}", "ok": "Opened the address {{url}}" },
+    "note": { "now": "Take a note", "ok": "Took a note" }
+  },
+  "frame": {
+    "note": "Screenshot ({{reason}}) · {{size}} · {{bytes}}",
+    "looked": "Looked at the screen",
+    "lookedMany": "Looked at the screen ×{{count}}",
+    "reason": {
+      "initial": "first look",
+      "changed": "screen changed",
+      "after-action": "after action",
+      "requested": "requested",
+      "interval": "refresh"
+    }
+  },
+  "skill": { "activated": "Skill: {{name}}" },
+  "confirmation": {
+    "title": "Approve this action?",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approved": "Approved: {{action}}",
+    "denied": "Denied: {{action}}",
+    "expired": "No answer: {{action}}",
+    "kinds": {
+      "send-message": "Sensitive action: sends a message",
+      "delete": "Sensitive action: deletes something",
+      "payment": "Sensitive action: payment or purchase",
+      "credentials": "Sensitive action: password or credentials",
+      "install": "Sensitive action: installs software",
+      "shell": "Sensitive action: shell command",
+      "publish": "Sensitive action: publishes or posts",
+      "system-settings": "Sensitive action: changes system settings"
+    }
+  },
+  "question": {
+    "title": "OpenDive needs a detail",
+    "choices": "Suggested answers",
+    "answerLabel": "Your answer",
+    "placeholder": "Type your answer",
+    "send": "Answer"
+  },
+  "takeover": {
+    "title": "Paused: you took control",
+    "byMouse": "You moved the mouse while the agent was using it, so it is waiting. Click Resume to let it continue, or Stop to end the task.",
+    "byKeyboard": "You typed while the agent was using the keyboard, so it is waiting. Click Resume to let it continue, or Stop to end the task.",
+    "resume": "Resume",
+    "stop": "Stop",
+    "autoResume": "Resuming by itself in {{s}} s…",
+    "stayPaused": "Stay paused",
+    "resolved": "You took control; the agent continued.",
+    "stopped": "You took control; the task was stopped.",
+    "ended": "You took control; the task ended."
+  },
+  "blocked": { "title": "Action blocked" },
+  "blockedReason": {
+    "blockList": "\"{{app}}\" is on your blocked apps list: the agent does not touch it. You can change the list in Settings → Safety.",
+    "allowList": "\"{{app}}\" is not on your allowed apps list (Settings → Safety): the agent does not touch it.",
+    "self": "The agent never acts in the OpenDive window.",
+    "unknownApp": "The target app could not be identified and only allowed apps may be controlled: action refused.",
+    "stepLimit": "Step limit of {{n}} reached: the task stops. You can raise the limit in Settings → Safety.",
+    "mode": "This action is not allowed in this mode.",
+    "sessionBudget": "Session spending cap reached (${{spent}} of ${{cap}}): the task stops. Raise or remove the cap in Settings → Safety → Budget to continue.",
+    "dailyBudget": "Daily spending cap reached (${{spent}} of ${{cap}}): the task stops. Raise or remove the cap in Settings → Safety → Budget to continue."
+  },
+  "error": { "title": "Something went wrong", "retry": "Try again", "openSettings": "Open settings" },
+  "usage": {
+    "line_one": "{{count}} model call · {{input}} in · {{output}} out",
+    "line_other": "{{count}} model calls · {{input}} in · {{output}} out"
+  },
+  "done": { "stats_one": "{{count}} step · {{duration}}", "stats_other": "{{count}} steps · {{duration}}" },
+  "errors": {
+    "loop": {
+      "failure": "The model kept repeating a failing action ({{what}}); the task was stopped. Rephrase the request or try a more capable model.",
+      "no-effect": "The model kept repeating an action that had no effect on the screen ({{what}}); the task was stopped. Rephrase the request or try a more capable model."
+    },
+    "capture": { "failed": "The screen capture failed: {{error}}" },
+    "theProvider": "The provider",
+    "detail": "(Provider message: {{detail}})",
+    "retryAfter": "Retry in about {{s}} s.",
+    "visionPrefix": "Vision model:",
+    "roles": { "orchestrator": "orchestrator", "vision": "vision", "fast": "fast" },
+    "reasons": {
+      "realtime-only": "is a realtime speech-to-speech model and cannot answer chat requests",
+      "stt-only": "is a speech-to-text model, not a chat model",
+      "tts-only": "is a text-to-speech model, not a chat model",
+      "audio-chat": "is an audio chat model that cannot read screenshots or call tools",
+      "search-no-tools": "is a web-search model that cannot call tools",
+      "image-model": "generates images and is not a chat model",
+      "embedding-model": "is an embedding model, not a chat model",
+      "moderation-model": "is a moderation model, not a chat model",
+      "no-tools": "cannot call tools, so it cannot click or type",
+      "no-vision": "cannot read images",
+      "not-chat": "is not a chat model"
+    },
+    "role": {
+      "incompatible": "The {{role}} model {{model}} ({{provider}}) {{reason}}. {{fix}}",
+      "refused": "Task not started: the {{role}} model {{model}} cannot be used here. See the notice above the message box to fix it in one click.",
+      "fix": "Use {{model}} instead: click “Fix” or go to Settings → Models.",
+      "fixManual": "Choose another model in Settings → Models.",
+      "missing-orchestrator": "No orchestrator model is set. Choose one in Settings → Models.",
+      "fixButton": "Fix: use {{model}}",
+      "openModels": "Open model settings"
+    },
+    "llm": {
+      "invalid-key": "{{provider}} rejected the API key (HTTP {{status}}). Check in Settings → Providers that the key is correct, active and allowed to use this model.",
+      "missing-key": "{{provider}} needs an API key. Add one in Settings → Providers.",
+      "model-not-found": "{{provider}} does not offer the model “{{model}}” to this account. Pick another model in Settings → Models.",
+      "quota": "{{provider}}: the account is out of credit or over its quota. Add credit or raise the limit on the provider's website, then try again.",
+      "rate-limit": "{{provider}} is receiving too many requests (rate limit). Wait a moment, then try again.",
+      "unreachable": "Cannot reach {{provider}}. Check your internet connection, the base URL, or a proxy/firewall.",
+      "timeout": "{{provider}} did not answer in time. Try again.",
+      "bad-base-url": "{{provider}} answered “not found”: the base URL in Settings → Providers is probably wrong.",
+      "server-error": "{{provider}} had an internal error (HTTP {{status}}). Try again in a moment.",
+      "content-filter": "{{provider}} blocked the request with its content filter.",
+      "bad-request": "{{provider}} refused the request (HTTP {{status}}).",
+      "provider-disabled": "The provider {{provider}} is disabled. Enable it in Settings → Providers or choose another model.",
+      "unknown-provider": "The provider of this model is not configured any more. Pick another model in Settings → Models."
+    }
+  }
+}

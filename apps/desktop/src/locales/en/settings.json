@@ -1,0 +1,24 @@
+{
+  "title": "OpenDive Settings",
+  "nav": "Settings sections",
+  "sidebarSubtitle": "Settings",
+  "versionAria": "OpenDive version {{version}}. Open About",
+  "language": "Language",
+  "theme": "Theme",
+  "system": "System",
+  "light": "Light",
+  "dark": "Dark",
+  "pages": {
+    "get-started": "Get started",
+    "providers": "Providers",
+    "models": "Models",
+    "capture": "Screen capture",
+    "voice": "Voice",
+    "shortcuts": "Shortcuts",
+    "safety": "Safety",
+    "skills": "Skills",
+    "instructions": "Instructions",
+    "history": "History",
+    "about": "About"
+  }
+}

@@ -1,0 +1,65 @@
+name: Feature request
+description: Suggest an idea or an improvement for OpenDive
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a feature. For open-ended questions, consider starting a Discussion instead.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and discussions for the same idea.
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Voice (push-to-talk, conversation mode, wake phrase, speech engines)
+        - Perception (screen capture, accessibility, marks, page reading)
+        - Agent behaviour (modes, safety, verification)
+        - Providers and models
+        - Skills
+        - Settings, history or audit log
+        - Platform support (Linux, macOS, Windows)
+        - Documentation or translations
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What are you trying to do, and why is the current behaviour not enough?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the behaviour you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to open a pull request for this feature.
+          required: false

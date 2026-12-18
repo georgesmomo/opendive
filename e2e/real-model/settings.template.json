@@ -1,0 +1,15 @@
+{
+  "settings": {
+    "general": { "language": "en" },
+    "onboardingDone": true,
+    "providers": [
+      { "id": "ollama", "kind": "ollama", "label": "Ollama", "enabled": true, "baseUrl": "http://127.0.0.1:11435/v1" }
+    ],
+    "roles": {
+      "orchestrator": { "providerId": "ollama", "model": "__MODEL__" }
+    },
+    "voice": { "enabled": false },
+    "speed": { "model": "default", "cursor": "fast" },
+    "safety": { "maxStepsPerTask": 20, "confirm": "sensitive" }
+  }
+}

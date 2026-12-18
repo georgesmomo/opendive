@@ -1,0 +1,475 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------ *
+ * OpenDive design tokens
+ *
+ *  - one accent ("brand"), used for focus, selection, primary actions
+ *  - semantic good / warn / danger, never reused as the accent
+ *  - neutral surfaces with a faint cool tint, tuned separately for dark
+ *  - everything below is plain CSS variables; Tailwind and shadcn read
+ *    them through the @theme block, so `bg-surface`, `text-dim`,
+ *    `border-line`, `text-good`, `bg-warn-soft` ... all work.
+ * ------------------------------------------------------------------ */
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* type scale. The root stays 14px (spacing unit), text is sized in px-equivalents:
+     2xs 12 · xs 13 · sm 14 · base 15 · lg 17 · xl 20 · 2xl 24 */
+  --text-2xs: 0.857rem;
+  --text-2xs--line-height: 1.143rem;
+  --text-xs: 0.929rem;
+  --text-xs--line-height: 1.286rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.429rem;
+  --text-base: 1.071rem;
+  --text-base--line-height: 1.571rem;
+  --text-lg: 1.214rem;
+  --text-lg--line-height: 1.714rem;
+  --text-xl: 1.429rem;
+  --text-xl--line-height: 1.857rem;
+  --text-2xl: 1.714rem;
+  --text-2xl--line-height: 2.143rem;
+
+  /* radii: derived from one base so the whole UI can be tightened at once */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* shadcn */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* OpenDive semantic tokens */
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-dim: var(--text-dim);
+  --color-faint: var(--text-faint);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-text: var(--brand-text);
+  --color-brand-strong: var(--brand-strong);
+  --color-ink: var(--ink);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --shadow-panel: var(--panel-shadow);
+  /* The panel card's own shadow must stay inside the window's 6 px transparent inset: a larger one
+     is cut by the window edge and shows as a hard-edged light (or dark) rectangle around the panel
+     under a compositor (seen under GNOME Mutter). */
+  --shadow-panel-window: var(--panel-window-shadow);
+}
+
+/* Palette derived from the logo: green #00C389, teal #0A8F6E, ink #1A1F24.
+   Text on a green fill is ink (white on #00C389 fails AA); green text uses the darker --brand-text. */
+:root {
+  --radius: 0.625rem;
+
+  --ink: oklch(0.232 0.012 245);
+  --surface: oklch(0.996 0.0015 220);
+  --surface-2: oklch(0.974 0.004 220);
+  --surface-sunken: oklch(0.958 0.005 225);
+  --line: oklch(0.912 0.006 230);
+  --line-strong: oklch(0.84 0.01 235);
+  --text: var(--ink);
+  --text-dim: oklch(0.44 0.014 245);
+  --text-faint: oklch(0.555 0.014 245);
+
+  --brand: oklch(0.725 0.165 163);
+  --brand-strong: oklch(0.575 0.115 166);
+  --brand-fg: oklch(0.2 0.035 165);
+  --brand-soft: oklch(0.725 0.165 163 / 0.12);
+  --brand-text: oklch(0.5 0.105 166);
+  --brand-gradient: linear-gradient(135deg, oklch(0.575 0.115 166), oklch(0.74 0.17 160));
+
+  --good: oklch(0.55 0.14 150);
+  --good-soft: oklch(0.55 0.14 150 / 0.12);
+  --warn: oklch(0.58 0.14 65);
+  --warn-soft: oklch(0.72 0.15 75 / 0.16);
+  --danger: oklch(0.55 0.2 27);
+  --danger-soft: oklch(0.55 0.2 27 / 0.1);
+
+  --panel-bg: oklch(0.996 0.0015 220 / 0.985);
+  --panel-border: oklch(0.232 0.012 245 / 0.13);
+  --panel-shadow: 0 1px 2px oklch(0.2 0.02 245 / 0.1), 0 10px 30px oklch(0.2 0.02 245 / 0.18);
+  --panel-window-shadow: 0 1px 2px oklch(0.2 0.02 245 / 0.12), 0 2px 4px -1px oklch(0.2 0.02 245 / 0.14);
+
+  --background: var(--surface);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: oklch(0.998 0.001 240);
+  --popover-foreground: var(--text);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-fg);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-dim);
+  --accent: var(--surface-sunken);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: oklch(0.6 0.13 165 / 0.7);
+  --chart-1: oklch(0.575 0.115 166);
+  --chart-2: oklch(0.55 0.13 150);
+  --chart-3: oklch(0.62 0.14 70);
+  --chart-4: oklch(0.55 0.2 27);
+  --chart-5: oklch(0.45 0.012 250);
+  --sidebar: oklch(0.975 0.004 220);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-fg);
+  --sidebar-accent: oklch(0.725 0.165 163 / 0.13);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  --surface: oklch(0.215 0.012 245);
+  --surface-2: oklch(0.255 0.013 245);
+  --surface-sunken: oklch(0.185 0.011 245);
+  --line: oklch(1 0 0 / 0.085);
+  --line-strong: oklch(1 0 0 / 0.16);
+  --text: oklch(0.965 0.004 245);
+  --text-dim: oklch(0.77 0.01 245);
+  --text-faint: oklch(0.64 0.012 245);
+
+  --brand: oklch(0.77 0.16 163);
+  --brand-strong: oklch(0.66 0.13 165);
+  --brand-fg: oklch(0.19 0.035 165);
+  --brand-soft: oklch(0.77 0.16 163 / 0.14);
+  --brand-text: oklch(0.83 0.13 163);
+  --brand-gradient: linear-gradient(135deg, oklch(0.62 0.12 166), oklch(0.8 0.16 160));
+
+  --good: oklch(0.76 0.15 152);
+  --good-soft: oklch(0.76 0.15 152 / 0.14);
+  --warn: oklch(0.81 0.14 80);
+  --warn-soft: oklch(0.81 0.14 80 / 0.14);
+  --danger: oklch(0.71 0.18 25);
+  --danger-soft: oklch(0.71 0.18 25 / 0.15);
+
+  --panel-bg: oklch(0.205 0.012 245 / 0.975);
+  --panel-border: oklch(1 0 0 / 0.12);
+  --panel-shadow: 0 1px 2px oklch(0 0 0 / 0.4), 0 12px 34px oklch(0 0 0 / 0.55);
+  --panel-window-shadow: 0 1px 2px oklch(0 0 0 / 0.4), 0 2px 4px -1px oklch(0 0 0 / 0.45);
+
+  --popover: oklch(0.25 0.013 245);
+  --ring: oklch(0.77 0.16 163 / 0.65);
+  --sidebar: oklch(0.19 0.011 245);
+  --sidebar-accent: oklch(0.77 0.16 163 / 0.13);
+  --chart-1: oklch(0.77 0.16 163);
+  --chart-2: oklch(0.75 0.15 152);
+  --chart-3: oklch(0.8 0.14 80);
+  --chart-4: oklch(0.7 0.18 25);
+  --chart-5: oklch(0.74 0.008 250);
+  --input: oklch(1 0 0 / 0.2);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+  }
+  button,
+  [role='button'] {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  ::selection {
+    background: var(--brand-soft);
+  }
+}
+
+/* Panel and overlay windows are transparent native windows: the page must
+   not paint an opaque background (see src/app/window-kind.ts). */
+html[data-window='panel'],
+html[data-window='panel'] body,
+html[data-window='overlay'],
+html[data-window='overlay'] body {
+  background: transparent;
+}
+html[data-window='panel'] body {
+  overflow: hidden;
+  user-select: none;
+}
+html[data-window='overlay'] body {
+  pointer-events: none;
+  overflow: hidden;
+}
+/* OPENDIVE_DEBUG_OVERLAY=1: visible frame to check geometry/transparency. */
+html[data-window='overlay'][data-debug='1'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  border: 6px dashed rgb(239 68 68 / 0.9);
+}
+
+/* Slim, quiet scrollbars for the transcript and settings content. */
+.od-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.od-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.od-scroll::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+@keyframes od-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+@keyframes od-ripple {
+  from {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes od-edge {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes od-ann-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes od-draw {
+  from {
+    stroke-dashoffset: var(--len, 400);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes od-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── liveliness (CSS only) ── */
+@keyframes od-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes od-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes od-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes od-wave {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes od-halo {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes od-dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  40% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@keyframes od-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes od-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Text that shimmers while the model thinks. */
+.od-shimmer-text {
+  background: linear-gradient(90deg, var(--text-dim) 0%, var(--text-dim) 35%, var(--brand-text) 50%, var(--text-dim) 65%, var(--text-dim) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: od-shimmer 1.8s linear infinite;
+}
+/* A thin indeterminate progress line (running task). */
+.od-progress {
+  position: relative;
+  overflow: hidden;
+}
+.od-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--brand), transparent);
+  animation: od-indeterminate 1.4s ease-in-out infinite;
+}
+.od-enter {
+  animation: od-card-in 0.22s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.od-brand-gradient {
+  background-image: var(--brand-gradient);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .od-shimmer-text {
+    animation: none;
+    color: var(--text-dim);
+  }
+  .od-progress::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

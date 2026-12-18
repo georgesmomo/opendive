@@ -1,0 +1,7 @@
+node_modules
+dist
+target
+package-lock.json
+apps/desktop/src-tauri/gen
+apps/desktop/src/components/ui
+docs

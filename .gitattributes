@@ -1,0 +1,33 @@
+# Normalise line endings: LF in the repository and in working trees (shell scripts break with CRLF,
+# and the Windows build reads the same files).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF if any are added.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: no diff, no line-ending conversion.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.webp binary
+*.wav binary
+*.mp3 binary
+*.mp4 binary
+*.webm binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.onnx binary
+*.zip binary
+
+# Language bar: lock files and generated data are not code; test fixtures are third-party-like content.
+package-lock.json linguist-generated
+Cargo.lock linguist-generated
+apps/desktop/src/assets/release-notes.json linguist-generated
+e2e/fixtures/** linguist-vendored
+docs/** linguist-documentation

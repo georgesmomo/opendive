@@ -1,0 +1,68 @@
+[package]
+name = "opendive"
+description = "OpenDive desktop app (Tauri shell)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+default-run = "opendive"
+
+[lib]
+# `_lib` suffix avoids a name clash with the bin on Windows (cargo#8519).
+name = "opendive_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+
+od-screen = { workspace = true }
+od-input = { workspace = true }
+od-a11y = { workspace = true }
+od-audio = { workspace = true }
+tauri-plugin-http = { version = "2", features = ["unsafe-headers"] }
+tauri-plugin-store = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-os = "2"
+tauri-plugin-process = "2"
+tauri-plugin-clipboard-manager = "2"
+thiserror = "2"
+rusqlite = { version = "0.37", features = ["bundled"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+url = "2"
+base64 = "0.22"
+tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Same gtk-rs version Tauri/tao use (needed to realize hidden windows).
+gtk = "0.19"
+keyring = { version = "3.6", default-features = false, features = ["async-secret-service", "async-io", "crypto-rust"] }
+# xdg-desktop-portal GlobalShortcuts (Wayland fallback for global hotkeys).
+ashpd = { version = "0.14", default-features = false, features = ["tokio", "global_shortcuts"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+x11rb = { version = "0.13", features = ["allow-unsafe-code"] }
+# X11 window id of our own windows (same crate version Tauri / tao use).
+raw-window-handle = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
+
+[dev-dependencies]
+tempfile = "3"

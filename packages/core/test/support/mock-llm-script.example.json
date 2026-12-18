@@ -1,0 +1,11 @@
+{
+  "apiKey": "sk-mock",
+  "models": ["mock-model", "mock-vision"],
+  "transcriptionText": "open the text editor",
+  "default": { "text": "Nothing scripted for this request." },
+  "turns": [
+    { "when": { "lastUserContains": "editor" }, "text": "Launching it.", "toolCalls": [{ "name": "launch_app", "arguments": { "name": "Text Editor" } }] },
+    { "when": { "lastToolResultContains": "launched" }, "text": "The editor is open." },
+    { "when": { "hasImage": true }, "text": "I can see the screen.", "repeat": true }
+  ]
+}

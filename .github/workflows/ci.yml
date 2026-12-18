@@ -1,0 +1,211 @@
+name: CI
+
+# Automatic jobs (push to main, pull requests) run only what is expected to pass on a GitHub-hosted Ubuntu runner:
+# the same commands pass on the maintainers' Ubuntu machine. The other jobs have never run anywhere and are manual
+# (Actions > CI > Run workflow): the macOS / Windows builds are expected to fail until docs/PORTING.md is worked
+# through, and the end-to-end smoke test needs a display server set up on the runner.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      cross_os:
+        description: "Also build and test on macOS and Windows (never validated, expected to fail)"
+        type: boolean
+        default: false
+      e2e_smoke:
+        description: "Also build the app and run the headless X11 smoke test"
+        type: boolean
+        default: false
+
+# Least privilege: CI only reads the repository.
+permissions:
+  contents: read
+
+# A new push to the same branch or pull request cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Same list as scripts/README.md ("Normal setup"). Keep the two in sync.
+  LINUX_DEPS: >-
+    build-essential curl wget file pkg-config cmake clang libclang-dev
+    libssl-dev libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+    librsvg2-dev libayatana-appindicator3-dev libxdo-dev
+    libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libdbus-1-dev libatspi2.0-dev
+    libx11-dev libxcb1-dev libxcb-randr0-dev libxcb-shm0-dev libxcb-xfixes0-dev libxcb-shape0-dev
+    libxcb-xtest0-dev libxcb-xkb-dev libxrandr-dev libxtst-dev libxi-dev libxfixes-dev
+    libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libegl-dev libgbm-dev libdrm-dev
+    xvfb xdotool openbox x11-apps x11-utils x11-xserver-utils xterm dbus at-spi2-core
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # TypeScript: agent core, desktop UI, version tooling
+  # ---------------------------------------------------------------------------
+  node:
+    name: TypeScript (typecheck, lint, tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # VERSION, every manifest, the changelogs and the bundled release notes must agree (docs/RELEASING.md)
+      - run: node scripts/version.mjs check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  # ---------------------------------------------------------------------------
+  # The `opendive` npm launcher (zero dependencies, built-in test runner)
+  # ---------------------------------------------------------------------------
+  npm-launcher:
+    name: npm launcher (node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    defaults:
+      run:
+        working-directory: npm/opendive
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - name: Package contents
+        if: matrix.node == 22
+        run: npm pack --dry-run
+
+  # ---------------------------------------------------------------------------
+  # Rust formatting (no system packages needed)
+  # ---------------------------------------------------------------------------
+  rust-fmt:
+    name: Rust formatting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  # ---------------------------------------------------------------------------
+  # Rust: native crates and the Tauri shell, Linux
+  # ---------------------------------------------------------------------------
+  rust-linux:
+    name: Rust tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_DEPS
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      # The Tauri crate embeds the built web UI (frontendDist), so it must exist before cargo runs.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @opendive/desktop
+
+      # Tests that need a display, a sandbox or downloaded speech models skip themselves or are #[ignore]d.
+      - name: cargo test
+        run: cargo test --workspace
+
+      # Informational until the warnings are cleared.
+      - name: cargo clippy
+        continue-on-error: true
+        run: cargo clippy --workspace --all-targets
+
+  # ---------------------------------------------------------------------------
+  # Manual: macOS and Windows (code written, never run; see docs/PORTING.md)
+  # ---------------------------------------------------------------------------
+  cross-os:
+    name: Rust and launcher (${{ matrix.os }}, manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.cross_os
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @opendive/desktop
+      - name: npm launcher tests
+        working-directory: npm/opendive
+        run: node --test
+      - name: cargo test
+        run: cargo test --workspace
+
+  # ---------------------------------------------------------------------------
+  # Manual: build the app and run the headless end-to-end smoke test under Xvfb
+  # ---------------------------------------------------------------------------
+  e2e-smoke:
+    name: Headless end-to-end smoke (Linux, Xvfb, manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.e2e_smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_DEPS
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the app (debug, no installer bundle)
+        run: |
+          npm ci
+          npm run tauri -w @opendive/desktop -- build --debug --no-bundle
+
+      - name: Smoke test in an X11 sandbox
+        env:
+          OPENDIVE_BIN: ${{ github.workspace }}/target/debug/opendive
+        run: bash scripts/e2e-smoke.sh "$RUNNER_TEMP/opendive-e2e"
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-smoke
+          path: ${{ runner.temp }}/opendive-e2e
+          if-no-files-found: ignore
+          retention-days: 7

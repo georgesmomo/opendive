@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# pkg-config wrapper used ONLY while bundling (scripts/bundle.sh) against the
+# no-sudo sysroot: `--variable` answers are mapped back to host paths when
+# the host path exists, because bundler plugins (linuxdeploy-plugin-gtk) use
+# them to locate *runtime* files (gtk-3.0 modules, gio modules, loaders…),
+# which live on the host, not in the headers-only sysroot.
+real="${PKG_CONFIG_REAL:-$OPENDIVE_SYSROOT/usr/bin/pkgconf}"
+case " $* " in
+  *" --variable"*)
+    out="$("$real" "$@")" || exit $?
+    if [[ -n "${OPENDIVE_SYSROOT:-}" && "$out" == "$OPENDIVE_SYSROOT"/* && -e "${out#"$OPENDIVE_SYSROOT"}" ]]; then
+      out="${out#"$OPENDIVE_SYSROOT"}"
+    fi
+    printf '%s\n' "$out" ;;
+  *) exec "$real" "$@" ;;
+esac

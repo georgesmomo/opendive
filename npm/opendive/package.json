@@ -1,0 +1,46 @@
+{
+  "name": "opendive",
+  "version": "0.2.0",
+  "description": "Launcher for OpenDive, the open-source voice-controlled computer-use agent for any LLM (open-source Skydive alternative). Downloads the desktop app for your OS on first run.",
+  "keywords": [
+    "opendive",
+    "skydive-alternative",
+    "computer-use",
+    "computer-use-agent",
+    "voice-agent",
+    "desktop-agent",
+    "ai-agent",
+    "llm",
+    "tauri",
+    "launcher"
+  ],
+  "homepage": "https://github.com/georgesmomo/opendive#readme",
+  "bugs": "https://github.com/georgesmomo/opendive/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/georgesmomo/opendive.git",
+    "directory": "npm/opendive"
+  },
+  "license": "MIT",
+  "author": "OpenDive contributors",
+  "type": "module",
+  "bin": {
+    "opendive": "bin/opendive.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
