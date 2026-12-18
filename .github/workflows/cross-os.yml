@@ -1,0 +1,49 @@
+name: Cross-OS validation
+
+# Builds, tests and runs OpenDive on GitHub-hosted Windows and macOS runners (docs/PORTING.md).
+# Manual (Actions > Cross-OS validation > Run workflow). On the porting branch, a push runs it only
+# when the commit message contains "[cross-os]", so runner time is not spent on every commit.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [porting/ci]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-os-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  check:
+    name: Compile and unit tests (${{ matrix.os }})
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[cross-os]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @opendive/desktop
+      - name: cargo check (all targets, keep going)
+        run: cargo check --workspace --all-targets --keep-going
+      - name: cargo test
+        run: cargo test --workspace --no-fail-fast
+      - name: npm test
+        if: always()
+        run: npm test
