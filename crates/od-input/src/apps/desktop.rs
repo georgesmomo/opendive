@@ -249,7 +249,13 @@ pub fn scan_dirs(dirs: &[PathBuf], locales: &[String]) -> Vec<DesktopEntry> {
                     continue;
                 }
                 let rel = p.strip_prefix(d).unwrap_or(&p);
-                let id = rel.to_string_lossy().replace('/', "-");
+                // Desktop file id: path components below the data dir joined with '-' (spec), whatever
+                // the host's separator is.
+                let id = rel
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join("-");
                 if by_id.contains_key(&id) {
                     continue;
                 }

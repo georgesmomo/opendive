@@ -1,8 +1,16 @@
 name: Cross-OS validation
 
-# Builds, tests and runs OpenDive on GitHub-hosted Windows and macOS runners (docs/PORTING.md).
-# Manual (Actions > Cross-OS validation > Run workflow). On the porting branch, a push runs it only
-# when the commit message contains "[cross-os]", so runner time is not spent on every commit.
+# Builds, tests and RUNS OpenDive on GitHub-hosted Windows and macOS runners (docs/PORTING.md):
+#   check    cargo check + cargo test + npm test
+#   app      release build with installers, then the native self-test (e2e/cross-os/selftest.py) and
+#            one end-to-end task with the mock model (e2e/cross-os/e2e_task.py) on the runner's desktop
+#   install  on a FRESH runner: install the installer built by `app`, run the self-test from the
+#            installed copy, uninstall
+# Evidence (self-test JSON, logs, screenshots, sizes and SHA-256 of the installers) is uploaded as
+# artifacts. A check that cannot run is reported "not run", never "pass".
+#
+# Manual: Actions > Cross-OS validation > Run workflow. On the porting branch a push runs it only when
+# the commit message contains "[cross-os]", so runner time is not spent on every commit.
 
 on:
   workflow_dispatch:
@@ -47,3 +55,203 @@ jobs:
       - name: npm test
         if: always()
         run: npm test
+
+  app:
+    name: Build, self-test and e2e (${{ matrix.name }})
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[cross-os]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-latest }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: macos-x64, os: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: app-release
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test tooling (outside the app)
+        shell: bash
+        run: |
+          python -m pip install --quiet pillow
+          if [ "$RUNNER_OS" = macOS ]; then python -m pip install --quiet pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+      - name: Runner facts
+        shell: bash
+        run: |
+          mkdir -p evidence
+          {
+            echo "runner: $RUNNER_OS $RUNNER_ARCH ($ImageOS $ImageVersion)"
+            if [ "$RUNNER_OS" = macOS ]; then sw_vers; csrutil status || true; system_profiler SPDisplaysDataType | grep -E "Resolution|Display Type|Main Display" || true; fi
+          } | tee evidence/runner.txt
+      - name: Runner facts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          $wv = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv
+          "windows: $($os.Caption) $($os.Version)", "webview2 runtime: $wv", "session: $([Environment]::UserInteractive) user=$env:USERNAME" | Tee-Object -FilePath evidence\runner.txt -Append
+      - run: npm ci
+      - name: Build the app and the installers (release)
+        run: npm run tauri -w @opendive/desktop -- build
+      - name: Installers, sizes and SHA-256
+        shell: bash
+        run: |
+          mkdir -p dist-installers
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp target/release/bundle/nsis/*.exe target/release/bundle/msi/*.msi dist-installers/
+            BIN="$PWD/target/release/opendive.exe"
+          else
+            cp target/release/bundle/dmg/*.dmg dist-installers/
+            (cd target/release/bundle/macos && ditto -c -k --keepParent OpenDive.app "$GITHUB_WORKSPACE/dist-installers/OpenDive.app.zip")
+            BIN="$PWD/target/release/bundle/macos/OpenDive.app/Contents/MacOS/opendive"
+            codesign -dv --verbose=2 target/release/bundle/macos/OpenDive.app > evidence/codesign.txt 2>&1 || true
+            spctl --assess --type execute -vv target/release/bundle/macos/OpenDive.app >> evidence/codesign.txt 2>&1 || true
+          fi
+          echo "BIN=$BIN" >> "$GITHUB_ENV"
+          (cd dist-installers && for f in *; do printf '%s  %s bytes  ' "$f" "$(wc -c < "$f" | tr -d ' ')"; (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | cut -d' ' -f1; done) | tee evidence/installers.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.name }}
+          path: dist-installers
+          retention-days: 14
+      - name: Native self-test on the runner desktop
+        id: selftest
+        continue-on-error: true
+        run: python e2e/cross-os/selftest.py "${{ env.BIN }}" evidence/selftest
+      - name: End-to-end task with the mock model
+        id: e2e
+        continue-on-error: true
+        run: python e2e/cross-os/e2e_task.py "${{ env.BIN }}" evidence/e2e
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: evidence-app-${{ matrix.name }}
+          path: evidence
+          retention-days: 14
+      - name: Verdict
+        if: always()
+        shell: bash
+        run: |
+          echo "self-test: ${{ steps.selftest.outcome }}, e2e task: ${{ steps.e2e.outcome }}"
+          [ "${{ steps.selftest.outcome }}" = success ] && [ "${{ steps.e2e.outcome }}" = success ]
+
+  install:
+    name: Install, run, uninstall (${{ matrix.name }})
+    needs: app
+    if: always() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[cross-os]'))
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-latest }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: macos-x64, os: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test tooling (mock model server, desktop driver)
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          python -m pip install --quiet pillow
+          if [ "$RUNNER_OS" = macOS ]; then python -m pip install --quiet pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          mkdir -p evidence
+      - uses: actions/download-artifact@v7
+        with:
+          name: installers-${{ matrix.name }}
+          path: installers
+      - name: Install (Windows, NSIS, silent, per user)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem installers\*-setup.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '/S' -Wait -PassThru
+          "nsis install exit code: $($p.ExitCode)" | Tee-Object -FilePath evidence\install.txt -Append
+          $bin = Join-Path $env:LOCALAPPDATA 'OpenDive\opendive.exe'
+          "installed binary present: $(Test-Path $bin)" | Tee-Object -FilePath evidence\install.txt -Append
+          Get-ChildItem (Join-Path $env:LOCALAPPDATA 'OpenDive') -Recurse | Select-Object -First 40 FullName, Length | Format-Table -AutoSize | Out-String | Add-Content evidence\install.txt
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'OpenDive*.lnk' -ErrorAction SilentlyContinue
+          "start menu shortcut: $($lnk.FullName)" | Tee-Object -FilePath evidence\install.txt -Append
+          "BIN=$bin" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Install (macOS, dmg, copy to /Applications)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -x
+          dmg="$(ls installers/*.dmg | head -1)"
+          hdiutil attach "$dmg" -nobrowse -mountpoint /Volumes/opendive-dmg | tee evidence/install.txt
+          ls -la /Volumes/opendive-dmg | tee -a evidence/install.txt
+          cp -R /Volumes/opendive-dmg/OpenDive.app /Applications/
+          hdiutil detach /Volumes/opendive-dmg
+          { echo "--- codesign"; codesign -dv --verbose=2 /Applications/OpenDive.app 2>&1; echo "--- Gatekeeper (spctl)"; spctl --assess --type execute -vv /Applications/OpenDive.app 2>&1; echo "--- xattr"; xattr -l /Applications/OpenDive.app; } >> evidence/install.txt || true
+          cat evidence/install.txt
+          echo "BIN=/Applications/OpenDive.app/Contents/MacOS/opendive" >> "$GITHUB_ENV"
+      - name: Self-test of the installed copy
+        id: selftest
+        continue-on-error: true
+        run: python e2e/cross-os/selftest.py "${{ env.BIN }}" evidence/selftest-installed
+      - name: macOS, launched by Launch Services (the way a user starts it)
+        id: lsopen
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: python e2e/cross-os/selftest.py /Applications/OpenDive.app evidence/launch-services
+      - name: Uninstall (Windows)
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-Process opendive -ErrorAction SilentlyContinue | Stop-Process -Force
+          $un = Join-Path $env:LOCALAPPDATA 'OpenDive\uninstall.exe'
+          $p = Start-Process -FilePath $un -ArgumentList '/S' -Wait -PassThru
+          Start-Sleep -Seconds 5
+          "nsis uninstall exit code: $($p.ExitCode); binary still present: $(Test-Path $env:BIN)" | Tee-Object -FilePath evidence\install.txt -Append
+          # MSI: per machine, silent install, launch, silent uninstall
+          $msi = Get-ChildItem installers\*.msi | Select-Object -First 1
+          $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v evidence\msi-install.log" -Wait -PassThru
+          "msi install exit code: $($p.ExitCode)" | Tee-Object -FilePath evidence\install.txt -Append
+          $mbin = Join-Path $env:ProgramFiles 'OpenDive\opendive.exe'
+          "msi binary present: $(Test-Path $mbin)" | Tee-Object -FilePath evidence\install.txt -Append
+          $app = Start-Process -FilePath $mbin -PassThru
+          Start-Sleep -Seconds 15
+          "msi copy alive after 15 s: $(-not $app.HasExited)" | Tee-Object -FilePath evidence\install.txt -Append
+          python e2e/cross-os/snap.py OpenDive evidence/msi-launched.png | Tee-Object -FilePath evidence\install.txt -Append
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn /l*v evidence\msi-uninstall.log" -Wait -PassThru
+          "msi uninstall exit code: $($p.ExitCode); binary still present: $(Test-Path $mbin)" | Tee-Object -FilePath evidence\install.txt -Append
+      - name: Uninstall (macOS)
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          pkill -x opendive || true
+          rm -rf /Applications/OpenDive.app
+          echo "removed: $([ -e /Applications/OpenDive.app ] && echo no || echo yes)" | tee -a evidence/install.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: evidence-install-${{ matrix.name }}
+          path: evidence
+          retention-days: 14
+      - name: Verdict
+        if: always()
+        shell: bash
+        run: |
+          echo "installed self-test: ${{ steps.selftest.outcome }}, launch services: ${{ steps.lsopen.outcome }}"
+          [ "${{ steps.selftest.outcome }}" = success ]

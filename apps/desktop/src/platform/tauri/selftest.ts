@@ -54,7 +54,33 @@ async function native<T>(p: Promise<T>): Promise<T> {
   }
 }
 
-async function decodeImage(mime: string, b64: string): Promise<{ width: number; height: number }> {
+/** Mean luma (0-255) and share of pixels brighter than 16: tells a real capture from a black frame. */
+function imageContent(img: HTMLImageElement): { meanLuma: number; nonBlackShare: number } | null {
+  try {
+    const w = Math.max(1, Math.round(img.naturalWidth / 4));
+    const h = Math.max(1, Math.round(img.naturalHeight / 4));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    let sum = 0;
+    let bright = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!;
+      sum += l;
+      if (l > 16) bright++;
+    }
+    const n = d.length / 4;
+    return { meanLuma: Math.round((sum / n) * 10) / 10, nonBlackShare: Math.round((bright / n) * 1000) / 1000 };
+  } catch {
+    return null;
+  }
+}
+
+async function decodeImage(mime: string, b64: string): Promise<{ width: number; height: number; content: ReturnType<typeof imageContent> }> {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -66,7 +92,7 @@ async function decodeImage(mime: string, b64: string): Promise<{ width: number; 
       img.onerror = () => rej(new Error(`cannot decode ${mime}`));
       img.src = url;
     });
-    return { width: img.naturalWidth, height: img.naturalHeight };
+    return { width: img.naturalWidth, height: img.naturalHeight, content: imageContent(img) };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -186,6 +212,16 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     assert(perms.length === 4, 'four permission kinds');
     return perms.map((x) => `${x.kind}:${x.state}`);
   });
+  await check('system.open-permission-settings', async () => {
+    // The "Open settings" button of the permissions step: must open the OS pane (the driving
+    // script screenshots it). Linux has no per-permission pane in the sandbox.
+    const os = await p.system.os();
+    if (os.platform === 'linux') skip('no per-permission settings pane in the Linux sandbox');
+    await p.system.openPermissionSettings('screen-capture');
+    void log('REQUEST settings-pane-opened');
+    await sleep(4000);
+    return { opened: 'screen-capture' };
+  });
   await check('system.clipboard', async () => {
     const text = `opendive selftest ${Date.now()} ✓`;
     await p.system.writeClipboard(text);
@@ -258,8 +294,15 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     assert(img.width === f.width && img.height === f.height, `decoded ${img.width}x${img.height} vs ${f.width}x${f.height}`);
     assert(f.width <= 960 && f.width >= 100 && f.height >= 50, 'plausible size');
     const png = await native(p.screen.capture({ target: 'all-screens', maxWidth: 640, format: 'png', quality: 100 }));
-    await decodeImage(png.mime, png.dataBase64);
-    return { jpeg: `${f.width}x${f.height} ${Math.round((f.dataBase64.length * 3) / 4 / 1024)} KB`, png: `${png.width}x${png.height}`, screenRect: f.screenRect, change: f.changeRatio };
+    const pngImg = await decodeImage(png.mime, png.dataBase64);
+    return {
+      jpeg: `${f.width}x${f.height} ${Math.round((f.dataBase64.length * 3) / 4 / 1024)} KB`,
+      png: `${png.width}x${png.height}`,
+      screenRect: f.screenRect,
+      change: f.changeRatio,
+      content: img.content,
+      pngContent: pngImg.content,
+    };
   });
   await check('screen.probeChange', async () => {
     const r = await native(p.screen.probeChange('primary-screen'));

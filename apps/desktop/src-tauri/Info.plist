@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged by the Tauri CLI into the macOS app bundle's Info.plist. Without a usage description macOS
+     terminates an app the moment it opens the microphone. -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>OpenDive listens to your voice commands when you use push-to-talk or the conversation mode.</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>OpenDive can control other apps to carry out the tasks you ask for.</string>
+</dict>
+</plist>
