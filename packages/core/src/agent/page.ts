@@ -38,10 +38,26 @@ export interface DescribeOptions {
 }
 
 /**
+ * The app exposes no document (no web page / text content in its accessibility tree): say so plainly
+ * so the model changes method instead of reading window buttons as if they were the page, or calling
+ * read_page again. The window's own labels are still given (they can help), clearly marked as such.
+ */
+export const NO_DOCUMENT_NOTE =
+  'NO PAGE TEXT: this app does not expose the content of its page or document to accessibility tools, so read_page cannot read it (calling it again will not help). What follows is only the text of the window frame (title, toolbar buttons), NOT the page. Read the content on the screenshot instead (scroll, zoom out with ctrl+minus, or search with ctrl+F), or open the address in a browser that read_page can read.';
+
+function describeNoDocument(page: PageText, o: DescribeOptions): string {
+  const meta = [`app: ${page.app}`, `title: ${page.title}`];
+  if (page.url) meta.push(`address: ${page.url}`);
+  const frame = clip(page.text.replace(/\s+\n/g, '\n').trim(), 1500);
+  return `${PAGE_TEXT_PREFIX}no document; ${page.items} window control${page.items === 1 ? '' : 's'}): ${NO_DOCUMENT_NOTE}\n${o.wrap('page-text', `${meta.join('\n')}\n\nWindow frame text:\n${frame || '(none)'}`)}`;
+}
+
+/**
  * The tool result. First line starts with `Page text (` (context pruning relies on it); the page's
  * own words (title, address, text) are inside the untrusted block.
  */
 export function describePageResult(page: PageText, o: DescribeOptions): string {
+  if (!page.document) return describeNoDocument(page, o);
   const lines = page.text.split('\n');
   const facts = [
     `${page.items} numbered item${page.items === 1 ? '' : 's'}`,

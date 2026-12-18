@@ -93,6 +93,29 @@ pub fn available() -> bool {
     available_with(true)
 }
 
+/// Linux: switch `org.a11y.Status.IsEnabled` back off if [`available`] turned it on (it is saved
+/// in the desktop settings and would outlive the app), unless a screen reader runs. Call when the
+/// app quits. Returns true when it was switched off. Other platforms: no-op.
+pub fn restore_platform_flag() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        linux::restore_enabled()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
+    }
+}
+
+/// Linux: file recording that the app turned the accessibility flag on, so the next run restores
+/// it after a crash. Other platforms: no-op.
+pub fn set_platform_flag_marker(path: std::path::PathBuf) {
+    #[cfg(target_os = "linux")]
+    linux::set_flag_marker(path);
+    #[cfg(not(target_os = "linux"))]
+    let _ = path;
+}
+
 /// [`available`], choosing whether to switch the platform's accessibility flag on.
 pub fn available_with(enable: bool) -> bool {
     #[cfg(target_os = "linux")]

@@ -11,6 +11,8 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 
 - The agent can read the whole text of a web page or document (`read_page`, with a search for a word or a site), follow a link or press a button by its number (`activate_item`), open an address (`open_url`) and keep notes across pages (`note`). Multi-page searches no longer depend on scrolling screenshots (Linux; not yet on macOS / Windows).
@@ -77,6 +79,7 @@ entries in French: the app shows these notes in Settings > About.
 - English and French interface, light and dark themes, no telemetry.
 - Linux packages: `.deb` and AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/georgesmomo/opendive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/georgesmomo/opendive/releases/tag/v0.1.0

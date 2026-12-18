@@ -19,6 +19,11 @@ export interface AppShell {
     hide(): Promise<void>;
     /** Give the panel the keyboard focus (confirmation cards are answered with Y / N). */
     focus?(): Promise<void>;
+    /**
+     * The user clicked the composer: make the panel focusable again and activate it like a pager
+     * would, so the click always gives it the keyboard.
+     */
+    claimKeyboard?(): Promise<void>;
     /** Logical px. */
     resize(width: number, height: number, anchor?: 'top' | 'bottom'): Promise<void>;
     onVisibility(cb: (visible: boolean) => void): Unsubscribe;
@@ -71,6 +76,7 @@ export async function createTauriShell(): Promise<AppShell> {
         const { getCurrentWindow } = await import('@tauri-apps/api/window');
         await swallow(getCurrentWindow().setFocus());
       },
+      claimKeyboard: () => swallow(m.panel.claimKeyboard()),
       resize: (w, h, a) => swallow(m.panel.resize(w, h, a)),
       onVisibility: (cb) => m.panel.onVisibility(cb),
     },

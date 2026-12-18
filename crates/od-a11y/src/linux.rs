@@ -178,8 +178,101 @@ pub fn set_enabled(enable: bool) -> Result<bool> {
         .await
         .ok_or_else(|| Error::Unavailable("IsEnabled set timeout".into()))?
         .map_err(|e| Error::Unavailable(e.to_string()))?;
+        // at-spi-bus-launcher saves it in GSettings (org.gnome.desktop.interface
+        // toolkit-accessibility): it would outlive OpenDive. Remember that we turned it on.
+        FLIPPED.store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Some(m) = MARKER.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            let _ = std::fs::write(m, b"org.a11y.Status.IsEnabled was turned on by OpenDive\n");
+        }
+        log::info!("od-a11y: desktop accessibility flag turned on (restored when OpenDive quits)");
         Ok(true)
     })
+}
+
+/// OpenDive turned `IsEnabled` on (this run, or a previous run that did not quit cleanly).
+static FLIPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static MARKER: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+/// File that records "OpenDive turned the flag on", so a run that crashed before restoring it is
+/// cleaned up by the next one. An existing marker adopts the flag.
+pub fn set_flag_marker(path: std::path::PathBuf) {
+    if path.exists() {
+        FLIPPED.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    *MARKER.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
+}
+
+/// A screen reader runs (Orca): it needs the flag, never switch it off under it.
+fn screen_reader_running() -> bool {
+    let me = own_uid();
+    std::fs::read_dir("/proc")
+        .map(|it| {
+            it.flatten().any(|e| {
+                let n = e.file_name();
+                let Some(n) = n.to_str() else { return false };
+                if !n.bytes().all(|b| b.is_ascii_digit()) {
+                    return false;
+                }
+                let owned = std::fs::metadata(e.path())
+                    .map(|m| std::os::unix::fs::MetadataExt::uid(&m) == me)
+                    .unwrap_or(false);
+                owned
+                    && std::fs::read_to_string(e.path().join("comm"))
+                        .is_ok_and(|c| c.trim() == "orca")
+            })
+        })
+        .unwrap_or(false)
+}
+
+/// The uid of this process, from `/proc/self` (no libc call).
+fn own_uid() -> u32 {
+    std::fs::metadata("/proc/self")
+        .map(|m| std::os::unix::fs::MetadataExt::uid(&m))
+        .unwrap_or(u32::MAX)
+}
+
+/// Put `IsEnabled` back to false if OpenDive turned it on and no screen reader runs. Returns true
+/// when it was switched off.
+pub fn restore_enabled() -> bool {
+    if !FLIPPED.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        return false;
+    }
+    let marker = MARKER.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if screen_reader_running() {
+        log::info!("od-a11y: a screen reader runs: the accessibility flag stays on");
+        if let Some(m) = marker {
+            let _ = std::fs::remove_file(m);
+        }
+        return false;
+    }
+    let ok = block_on(async {
+        let session = with_timeout(Duration::from_secs(2), Connection::session())
+            .await?
+            .ok()?;
+        let val = zbus::zvariant::Value::from(false);
+        with_timeout(
+            Duration::from_secs(2),
+            session.call_method(
+                Some("org.a11y.Bus"),
+                "/org/a11y/bus",
+                Some(PROPS),
+                "Set",
+                &("org.a11y.Status", "IsEnabled", val),
+            ),
+        )
+        .await?
+        .ok()
+    })
+    .is_some();
+    if ok {
+        log::info!("od-a11y: desktop accessibility flag restored (off)");
+        if let Some(m) = marker {
+            let _ = std::fs::remove_file(m);
+        }
+    } else {
+        log::warn!("od-a11y: could not switch the desktop accessibility flag back off");
+    }
+    ok
 }
 
 /// `available()`: the AT-SPI bus and registry answer. Also turns `IsEnabled` on.
@@ -500,6 +593,67 @@ fn pick_x11_active<'a>(tops: &'a [Top], xa: &crate::x11::ActiveWindow) -> Option
         .copied()
 }
 
+/// Rank of an ACTIVE candidate: real windows/dialogs first; a dialog over its parent wins (both may
+/// be ACTIVE).
+fn active_rank(t: &Top) -> u8 {
+    let r = atspi_role(t.info.role);
+    (role_class(r) == RoleClass::Window) as u8 * 2 + (r == "dialog") as u8
+}
+
+/// The active top-level window.
+///
+/// X11: the one whose state says ACTIVE, else the window manager's `_NET_ACTIVE_WINDOW`.
+/// Wayland: the compositor does not say which window has the focus; every toolkit reports its own
+/// ACTIVE state, and a stale one makes two apps "active" (an action of the agent was tagged
+/// `chrome` while Firefox had the focus). The X server of XWayland still knows the XWayland side:
+/// an XWayland app that is not `_NET_ACTIVE_WINDOW` does not have the focus. If several apps
+/// remain, nobody can tell: `None` (unknown) rather than a guess.
+fn pick_active(tops: &[Top]) -> Option<&Top> {
+    let cands: Vec<&Top> = tops.iter().filter(|t| t.active() && t.visible()).collect();
+    if !session_is_wayland() {
+        if let Some(t) = cands.iter().copied().max_by_key(|t| active_rank(t)) {
+            return Some(t);
+        }
+        // Some toolkits (Chromium) do not set ACTIVE: ask the X11 window manager.
+        return crate::x11::active_window().and_then(|xa| pick_x11_active(tops, &xa));
+    }
+    let x = crate::x11::focus_info();
+    let picked = disambiguate_wayland(
+        cands,
+        x.as_ref().map(|x| (x.active_pid, x.client_pids.as_slice())),
+    );
+    if picked.is_none() {
+        log::debug!("od-a11y: several applications claim the focus; active window unknown");
+    }
+    picked
+}
+
+/// [`pick_active`] on Wayland, given the XWayland focus facts `(active pid, XWayland client pids)`.
+fn disambiguate_wayland<'a>(
+    mut cands: Vec<&'a Top>,
+    x: Option<(Option<u32>, &[u32])>,
+) -> Option<&'a Top> {
+    let apps = |c: &[&Top]| {
+        let mut p: Vec<Option<u32>> = c.iter().map(|t| t.pid).collect();
+        p.sort_unstable();
+        p.dedup();
+        p.len()
+    };
+    if apps(&cands) > 1
+        && let Some((active_pid, clients)) = x
+    {
+        if let Some(ap) = active_pid.filter(|ap| cands.iter().any(|t| t.pid == Some(*ap))) {
+            cands.retain(|t| t.pid == Some(ap));
+        } else {
+            cands.retain(|t| !t.pid.is_some_and(|p| clients.contains(&p)));
+        }
+    }
+    if apps(&cands) > 1 {
+        return None;
+    }
+    cands.into_iter().max_by_key(|t| active_rank(t))
+}
+
 fn session_is_wayland() -> bool {
     std::env::var("XDG_SESSION_TYPE")
         .map(|s| s == "wayland")
@@ -753,20 +907,7 @@ async fn snapshot_async(
     let interactive = opts.interactive_only;
 
     let tops = discover(&w).await?;
-    let mut active: Option<&Top> = tops
-        .iter()
-        .filter(|t| t.active() && t.visible())
-        .max_by_key(|t| {
-            // Prefer real windows/dialogs; a dialog over its parent wins (both may be ACTIVE).
-            let r = atspi_role(t.info.role);
-            (role_class(r) == RoleClass::Window) as u8 * 2 + (r == "dialog") as u8
-        });
-    if active.is_none() && !session_is_wayland() {
-        // Some toolkits (Chromium) do not set ACTIVE: ask the X11 window manager.
-        if let Some(xa) = crate::x11::active_window() {
-            active = pick_x11_active(&tops, &xa);
-        }
-    }
+    let active: Option<&Top> = pick_active(&tops);
     let roots: Vec<&Top> = match opts.scope {
         A11yScope::ActiveWindow => match active {
             Some(a) => vec![a],
@@ -1084,6 +1225,68 @@ fn fmt_num(v: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn top(app: &str, pid: u32, active: bool) -> Top {
+        let mut states = AtspiStates(0).with(st::SHOWING).with(st::VISIBLE);
+        if active {
+            states = states.with(st::ACTIVE);
+        }
+        Top {
+            obj: (
+                format!(":1.{pid}"),
+                OwnedObjectPath::try_from("/org/a11y/atspi/accessible/1").unwrap(),
+            ),
+            app_name: app.into(),
+            pid: Some(pid),
+            info: Info {
+                role: 23, // frame
+                states,
+                name: format!("{app} window"),
+                description: String::new(),
+                ifaces: Vec::new(),
+                extents: Some(Rect::new(0, 0, 800, 600)),
+                children: None,
+            },
+        }
+    }
+
+    #[test]
+    fn wayland_active_window_is_unknown_rather_than_guessed() {
+        let ff = top("firefox", 10, true);
+        let chrome = top("chrome", 20, true);
+        let name = |t: Option<&Top>| t.map(|t| t.app_name.clone());
+        // one app claims the focus: it is the active window
+        assert_eq!(
+            name(disambiguate_wayland(vec![&ff], None)),
+            Some("firefox".into())
+        );
+        // two apps claim it and nothing else is known: unknown
+        assert_eq!(name(disambiguate_wayland(vec![&ff, &chrome], None)), None);
+        // Chrome runs through XWayland and is not the X active window: it does not have the focus
+        assert_eq!(
+            name(disambiguate_wayland(
+                vec![&ff, &chrome],
+                Some((None, &[20]))
+            )),
+            Some("firefox".into())
+        );
+        // the X active window is one of the candidates: that one
+        assert_eq!(
+            name(disambiguate_wayland(
+                vec![&ff, &chrome],
+                Some((Some(20), &[20]))
+            )),
+            Some("chrome".into())
+        );
+        // both native Wayland: X knows nothing about them
+        assert_eq!(
+            name(disambiguate_wayland(
+                vec![&ff, &chrome],
+                Some((None, &[99]))
+            )),
+            None
+        );
+    }
 
     #[test]
     fn coordinate_classification() {

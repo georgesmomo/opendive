@@ -1,6 +1,6 @@
 //! Print the page text of the active window (what the agent's `read_page` tool returns).
 //!
-//!     cargo run -p od-a11y --example page_text [--activate N] [--max-chars N]
+//!     cargo run -p od-a11y --example page_text [--activate N] [--max-chars N] [--no-enable]
 //!
 //! With `--activate N`, reads the page then activates item `#N` (follows the link / presses the button).
 fn main() {
@@ -15,7 +15,9 @@ fn main() {
         max_chars: val("--max-chars"),
         time_budget_ms: None,
     };
-    if !od_a11y::available() {
+    // `--no-enable`: do not switch `org.a11y.Status.IsEnabled` on (pure probe).
+    let enable = !args.iter().any(|a| a == "--no-enable");
+    if !od_a11y::available_with(enable) {
         eprintln!("accessibility unavailable");
         std::process::exit(2);
     }

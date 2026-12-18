@@ -11,6 +11,8 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Ajouté
 
 - L'agent sait lire tout le texte d'une page web ou d'un document (`read_page`, avec recherche d'un mot ou d'un site), suivre un lien ou appuyer sur un bouton par son numéro (`activate_item`), ouvrir une adresse (`open_url`) et garder des notes d'une page à l'autre (`note`). Une recherche sur plusieurs pages ne dépend plus du défilement de captures (Linux ; pas encore macOS ni Windows).
@@ -77,6 +79,7 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 - Interface en anglais et en français, thèmes clair et sombre, aucune télémétrie.
 - Paquets Linux : `.deb` et AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/georgesmomo/opendive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/georgesmomo/opendive/releases/tag/v0.1.0

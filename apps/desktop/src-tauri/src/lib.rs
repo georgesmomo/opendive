@@ -70,7 +70,8 @@ fn debug_input() -> bool {
 }
 
 const DEBUG_INPUT_JS: &str = r#"(() => {
-  const log = (m) => window.__TAURI_INTERNALS__.invoke('log_from_webview', { level: 'info', scope: 'input', message: m }).catch(() => {});
+  const win = new URLSearchParams(location.search).get('window') || '?';
+  const log = (m) => window.__TAURI_INTERNALS__.invoke('log_from_webview', { level: 'info', scope: `input:${win}`, message: m }).catch(() => {});
   for (const t of ['pointerdown', 'click']) {
     window.addEventListener(t, (e) => {
       const el = e.target instanceof Element ? e.target.closest('[aria-label],button,[role]') || e.target : null;
@@ -79,7 +80,38 @@ const DEBUG_INPUT_JS: &str = r#"(() => {
     }, true);
   }
   window.addEventListener('resize', () => log(`resize inner=${innerWidth}x${innerHeight}`));
+  // Keyboard focus (scripts/focus-stress.sh): who has it inside the page, and every key press.
+  const desc = (el) => !el ? 'none' : `${el.tagName}${el.getAttribute && el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label')}]` : ''}`;
+  let last = '';
+  const state = (why) => {
+    const s = `doc=${document.hasFocus() ? 1 : 0} active=${desc(document.activeElement)}`;
+    if (s !== last || why !== 'poll') { last = s; log(`focus-state ${why} ${s}`); }
+  };
+  for (const t of ['focus', 'blur']) window.addEventListener(t, () => state(`window-${t}`));
+  window.addEventListener('focusin', () => state('focusin'), true);
+  window.addEventListener('keydown', (e) => log(`keydown key=${e.key.length === 1 ? 'char' : e.key} on=${desc(e.target)} doc=${document.hasFocus() ? 1 : 0}`), true);
+  setInterval(() => state('poll'), 100);
+  state('load');
 })();"#;
+
+/// The panel has been shown once at start (or the app was started with `--hide`).
+static PANEL_STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// First show of the panel: when its page has loaded (or after the fallback delay), once.
+fn show_panel_at_start<R: tauri::Runtime>(app: &AppHandle<R>) {
+    if PANEL_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    if let Some(panel) = app.get_webview_window(PANEL) {
+        if panel.is_visible().unwrap_or(false) {
+            return; // already shown (`--show` on the command line)
+        }
+        let _ = windows::place_panel(&panel);
+        let _ = panel.show();
+        let _ = panel.set_focus();
+        log::debug!("panel shown (start)");
+    }
+}
 
 /// Built-in skills: bundled resource `skills/`, or the repo folder in dev builds.
 fn builtin_skills_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -109,6 +141,8 @@ fn init_state(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         Ok(p) => log::info!("log file: {}", p.display()),
         Err(e) => log::warn!("log file unavailable: {e}"),
     }
+    // "OpenDive turned the desktop accessibility flag on" survives a crash (see `RunEvent::Exit`).
+    od_a11y::set_platform_flag_marker(data.join("a11y-flag-turned-on"));
     app.manage::<secrets::SecretsState>(Arc::new(secrets::Secrets::new(config.clone())));
     app.manage::<history::HistoryState>(Arc::new(history::History::open(
         &data.join("history.sqlite3"),
@@ -208,6 +242,7 @@ pub fn run() {
             windows::panel_hide,
             windows::panel_toggle,
             windows::panel_is_visible,
+            windows::panel_claim_keyboard,
             windows::panel_is_minimized,
             windows::panel_minimize,
             windows::panel_set_always_on_top,
@@ -290,6 +325,7 @@ pub fn run() {
                 if w.is_visible().unwrap_or(false) {
                     let _ = windows::place_panel(&w);
                 }
+                show_panel_at_start(webview.app_handle());
             }
         })
         .setup(|app| {
@@ -297,15 +333,31 @@ pub fn run() {
             init_state(&handle)?;
             if let Some(panel) = handle.get_webview_window(PANEL) {
                 windows::place_panel(&panel)?;
-                // The panel is created hidden (tauri.conf.json) and shown here. tao maps a window
-                // created visible BEFORE it removes the decorations, so Mutter (GNOME, XWayland)
-                // first manages the frameless panel as decorated and asks its frames client for a
-                // title bar; the frame it then drops left the panel with a stale input region:
-                // visible, but every click went through it to the window below (seen in the
-                // GNOME sandbox, `MUTTER_DEBUG=x11,window-ops`). Mapped after the hints are set,
-                // Mutter never sees it decorated.
-                panel.show()?;
-                let _ = panel.set_focus();
+                // The panel is created hidden (tauri.conf.json) and shown once its page has loaded
+                // (`show_panel_at_start`). tao maps a window created visible BEFORE it removes the
+                // decorations, so Mutter (GNOME, XWayland) first manages the frameless panel as
+                // decorated and asks its frames client for a title bar; the frame it then drops
+                // left the panel with a stale input region: visible, but every click went through
+                // it to the window below (seen in the GNOME sandbox, `MUTTER_DEBUG=x11,window-ops`).
+                // Mapped after the hints are set, Mutter never sees it decorated. And mapped only
+                // when the page can take keys: a window shown before that dropped whatever the user
+                // typed at once (scripts/focus-stress.sh `cold`: 0/20 before); the page keeps the
+                // keys typed while it boots for the composer (index.html, typeahead.ts).
+                let start_hidden = cli::parse(&std::env::args().skip(1).collect::<Vec<_>>())
+                    .iter()
+                    .any(|a| matches!(a, cli::CliAction::Hide));
+                if start_hidden {
+                    PANEL_STARTED.store(true, std::sync::atomic::Ordering::SeqCst);
+                } else {
+                    // Never wait for ever: a page that does not finish loading still gets a window.
+                    let h = handle.clone();
+                    let _ = std::thread::Builder::new()
+                        .name("od-panel-first-show".into())
+                        .spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_secs(5));
+                            show_panel_at_start(&h);
+                        });
+                }
             }
             if let Some(overlay) = handle.get_webview_window(OVERLAY) {
                 windows::init_overlay(&overlay)?;
@@ -377,6 +429,15 @@ pub fn run() {
             }
             _ => {}
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                // The desktop accessibility flag OpenDive turned on is saved in the desktop
+                // settings: put it back (a crash leaves a marker the next run cleans up).
+                if od_a11y::restore_platform_flag() {
+                    log::info!("accessibility flag restored on exit");
+                }
+            }
+        });
 }

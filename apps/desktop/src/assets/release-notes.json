@@ -2,6 +2,60 @@
   "generatedBy": "scripts/version.mjs from CHANGELOG.md and CHANGELOG.fr.md: do not edit",
   "releases": [
     {
+      "version": "0.3.0",
+      "date": "2026-12-18",
+      "en": [
+        {
+          "kind": "added",
+          "items": [
+            "The agent can read the whole text of a web page or document (read_page, with a search for a word or a site), follow a link or press a button by its number (activate_item), open an address (open_url) and keep notes across pages (note). Multi-page searches no longer depend on scrolling screenshots (Linux; not yet on macOS / Windows).",
+            "Progress check: after an action that changed nothing the agent is told so; when the same screens keep coming back with nothing new for 6 steps it must change method, and after 12 it stops by itself and reports what it found and what blocked it. The step limit now ends with the same report.",
+            "The panel header shows \"Step N/max · cost · time\" while a task runs.",
+            "A log file is always written (opendive.log in the app's log folder, 5 MB × 3 rotation), with one line per agent step (action, app, whether the screen changed, duration) and never what you type or what the screen shows. Its path is in Settings → About.",
+            "After pausing because you took the mouse, the agent resumes by itself once you have been idle for 3 seconds (countdown and \"Stay paused\" in the card; Settings → Safety → \"Resume by itself when I stop\").",
+            "Voice isolation, on by default: on-device noise suppression (RNNoise) and a near-voice filter, so typing, music, a TV or people farther away than you do not start anything. Settings → Voice → \"Voice isolation\": five levels from Off to Maximum (default Strict), applied live, with a \"Test\" meter that shows in colour what is taken for your voice and in grey what is taken for noise; the voice strip of the panel shows the same.",
+            "Voice mode while a task runs: only \"stop\" / \"arrête\" / \"cancel\", \"wait\" / \"attends\" / \"pause\", \"resume\" / \"reprends\" and yes / no on a confirmation act on it; anything else heard is shown as ignored. Changing the task with a sentence is an option (Settings → Voice → \"While a task runs\")."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "A task on a web page could loop for minutes (scroll, back to top, find, scroll…) without ever reaching the next page or concluding.",
+            "The slightest mouse movement could pause a task: the agent now waits for a moving hand before acting, ignores brief incidental movements, and retries a click once when its pointer was bumped.",
+            "A tooltip left open over the message box swallowed the click on it, so the next request typed went nowhere.",
+            "GNOME Wayland: the panel could stay unable to take the keyboard after a task when two focus requests crossed.",
+            "Voice mode: a spoken \"stop\" could not stop a task started by voice (everything said during the task waited until its end, then became a new request), and noise heard during a task could change its course. Spelled-out noise transcripts such as \"L.O.U.T.E.S.\" are no longer taken as requests.",
+            "The microphone capture costs much less CPU (about 1–2 % of a core with the voice isolation, instead of about 9 % before in development builds)."
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "kind": "added",
+          "items": [
+            "L'agent sait lire tout le texte d'une page web ou d'un document (read_page, avec recherche d'un mot ou d'un site), suivre un lien ou appuyer sur un bouton par son numéro (activate_item), ouvrir une adresse (open_url) et garder des notes d'une page à l'autre (note). Une recherche sur plusieurs pages ne dépend plus du défilement de captures (Linux ; pas encore macOS ni Windows).",
+            "Contrôle de progression : après une action qui n'a rien changé, l'agent en est averti ; si les mêmes écrans reviennent sans rien de nouveau pendant 6 étapes, il doit changer de méthode, et au bout de 12 il s'arrête de lui-même en disant ce qu'il a trouvé et ce qui l'a bloqué. La limite d'étapes se termine par le même compte rendu.",
+            "L'en-tête du panneau affiche « Étape N/max · coût · durée » pendant une tâche.",
+            "Un fichier journal est toujours écrit (opendive.log dans le dossier de journaux de l'application, 3 fichiers de 5 Mo), avec une ligne par étape de l'agent (action, application, écran changé ou non, durée), jamais ce que vous tapez ni ce que l'écran affiche. Son chemin est dans Réglages → À propos.",
+            "Après une pause parce que vous avez pris la souris, l'agent reprend tout seul quand vous l'avez lâchée depuis 3 secondes (compte à rebours et « Rester en pause » dans la carte ; Réglages → Sécurité → « Reprendre tout seul quand j'arrête »).",
+            "Isolation de la voix, activée par défaut : réduction de bruit sur l'appareil (RNNoise) et filtre de voix proche ; clavier, musique, télé ou personnes plus loin que vous ne déclenchent rien. Réglages → Voix → « Isolation de la voix » : cinq crans d'Aucune à Maximale (Stricte par défaut), appliqués à chaud, avec une jauge « Tester » qui montre en couleur ce qui est pris pour votre voix et en gris ce qui est pris pour du bruit ; la bande vocale du panneau montre la même chose.",
+            "Mode vocal pendant une tâche : seuls « arrête » / « stop » / « annule », « attends » / « pause », « reprends » / « continue » et oui / non sur une confirmation agissent ; le reste est affiché comme ignoré. Changer la tâche par une phrase est une option (Réglages → Voix → « Pendant une tâche »)."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "Une tâche sur une page web pouvait tourner en rond pendant des minutes (défiler, revenir en haut, chercher, défiler…) sans jamais atteindre la page suivante ni conclure.",
+            "Le moindre mouvement de souris pouvait mettre une tâche en pause : l'agent attend désormais qu'une main en mouvement s'arrête avant d'agir, ignore les petits gestes, et refait une fois un clic quand son pointeur a été bousculé.",
+            "Une infobulle restée ouverte au-dessus du champ de message en absorbait le clic : la demande tapée ensuite partait dans le vide.",
+            "GNOME Wayland : le panneau pouvait rester incapable de prendre le clavier après une tâche quand deux demandes de focus se croisaient.",
+            "Mode vocal : un « arrête » dit à voix haute ne pouvait pas arrêter une tâche lancée à la voix (tout ce qui était dit pendant la tâche attendait sa fin, puis devenait une nouvelle demande), et un bruit entendu pendant une tâche pouvait en changer le cours. Les transcriptions-bruit en lettres épelées (« L.O.U.T.E.S. ») ne deviennent plus des demandes.",
+            "La capture du micro coûte beaucoup moins de processeur (environ 1 à 2 % d'un cœur avec l'isolation de la voix, contre environ 9 % avant dans les builds de développement)."
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.2.0",
       "date": "2026-12-18",
       "en": [

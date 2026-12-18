@@ -673,6 +673,43 @@ pub fn panel_set_visible<R: Runtime>(app: &AppHandle<R>, visible: bool) {
     }
 }
 
+/// The user clicked the composer (the page saw the press but the window has no keyboard focus): the
+/// window manager did not focus the panel for that click (GNOME: it was mapped "needing attention",
+/// or a task keeps it non-focusable, see focus.rs). Make it focusable and activate it like a pager.
+pub fn panel_claim_keyboard_impl<R: Runtime>(app: &AppHandle<R>) {
+    if crate::focus::wayland::active() {
+        // The latest wish wins: the panel stays focusable until the next request hands the focus
+        // back (sending a request or a reply does).
+        let ticket = crate::focus::wayland::wish(false);
+        crate::focus::wayland::apply(app, ticket);
+    }
+    let Some(w) = app.get_webview_window(PANEL) else {
+        return;
+    };
+    if !panel_on_screen(&w) {
+        return;
+    }
+    let _ = w.set_focusable(true);
+    if w.is_focused().unwrap_or(false) {
+        return;
+    }
+    log::debug!("panel clicked without the keyboard focus: activating it");
+    let _ = w.set_focus();
+    #[cfg(target_os = "linux")]
+    if let Some(id) = panel_x11_id(&w) {
+        crate::focus::activate_own_x11_window(id);
+    }
+}
+
+#[tauri::command]
+pub async fn panel_claim_keyboard<R: Runtime>(app: AppHandle<R>) -> crate::error::CmdResult<()> {
+    crate::error::blocking(move || {
+        panel_claim_keyboard_impl(&app);
+        Ok(())
+    })
+    .await
+}
+
 /// Toggle the panel (shortcut, tray, `--toggle`): a minimised panel is restored; a panel that is
 /// visible but buried under other windows (not always on top) is raised instead of hidden;
 /// otherwise show <-> hide. Returns the new "shown" state.

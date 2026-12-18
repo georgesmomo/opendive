@@ -94,6 +94,40 @@ pub fn client_rect(pid: Option<u32>, title: &str) -> Option<(Rect, Rect)> {
     Some((surface, visible))
 }
 
+/// What the X server knows about the focus, for a Wayland session where OpenDive runs through
+/// XWayland: the pid of `_NET_ACTIVE_WINDOW` (Mutter sets it to None while a native Wayland window
+/// has the focus) and the pids of every XWayland client window. `None` without `DISPLAY`.
+pub struct XFocus {
+    pub active_pid: Option<u32>,
+    pub client_pids: Vec<u32>,
+}
+
+pub fn focus_info() -> Option<XFocus> {
+    std::env::var_os("DISPLAY")?;
+    let (c, screen) = x11rb::connect(None).ok()?;
+    let root = c.setup().roots.get(screen)?.root;
+    let active = atom(&c, b"_NET_ACTIVE_WINDOW")?;
+    let client_list = atom(&c, b"_NET_CLIENT_LIST")?;
+    let wm_pid = atom(&c, b"_NET_WM_PID")?;
+    let win = prop32(&c, root, active, AtomEnum::WINDOW)
+        .first()
+        .copied()
+        .unwrap_or(0);
+    let active_pid = (win != 0)
+        .then(|| prop32(&c, win, wm_pid, AtomEnum::CARDINAL).first().copied())
+        .flatten();
+    let mut client_pids: Vec<u32> = prop32(&c, root, client_list, AtomEnum::WINDOW)
+        .into_iter()
+        .filter_map(|w| prop32(&c, w, wm_pid, AtomEnum::CARDINAL).first().copied())
+        .collect();
+    client_pids.sort_unstable();
+    client_pids.dedup();
+    Some(XFocus {
+        active_pid,
+        client_pids,
+    })
+}
+
 /// The window manager's active window (`_NET_ACTIVE_WINDOW`).
 #[derive(Debug, Clone)]
 pub struct ActiveWindow {

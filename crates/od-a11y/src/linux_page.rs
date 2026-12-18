@@ -52,19 +52,7 @@ impl PNode {
 
 /// The active top-level, as in `snapshot_async`.
 fn choose_active(tops: &[Top]) -> Option<&Top> {
-    let active = tops
-        .iter()
-        .filter(|t| t.active() && t.visible())
-        .max_by_key(|t| {
-            let r = atspi_role(t.info.role);
-            (role_class(r) == RoleClass::Window) as u8 * 2 + (r == "dialog") as u8
-        });
-    if active.is_none() && !session_is_wayland() {
-        if let Some(xa) = crate::x11::active_window() {
-            return pick_x11_active(tops, &xa);
-        }
-    }
-    active
+    pick_active(tops)
 }
 
 pub fn page_text(opts: &PageTextOptions) -> Result<PageText> {
@@ -77,11 +65,32 @@ pub fn page_text(opts: &PageTextOptions) -> Result<PageText> {
         .max_chars
         .map(|m| m.max(200) as usize)
         .unwrap_or(DEFAULT_MAX_CHARS);
-    let conn = connection()?;
-    let res = block_on(page_text_async(conn, started + budget, max_chars));
-    if let Err(Error::Unavailable(_)) = &res {
-        drop_connection();
+    // Chromium-based apps (Chrome, Brave, Edge, Electron) build the accessibility tree of the web
+    // content only once an AT-SPI client walks them, asynchronously: the first read can find the
+    // window frame and no document (measured 18 Dec 2026: Brave 1.101 without a document on the
+    // first read, complete 3 s later; `e2e/lib/chrome-a11y-probe.sh`). Read again for a while
+    // instead of reporting "no page" (no global accessibility flag needed for this).
+    let retry_until = started + CHROMIUM_WAKE;
+    let mut res;
+    loop {
+        let conn = connection()?;
+        let attempt_deadline = (Instant::now() + budget).min(started + budget + CHROMIUM_WAKE);
+        res = block_on(page_text_async(conn, attempt_deadline, max_chars));
+        if let Err(Error::Unavailable(_)) = &res {
+            drop_connection();
+        }
+        match &res {
+            Ok((p, true)) if (!p.document || p.nodes <= 1) && Instant::now() < retry_until => {
+                log::debug!(
+                    "od-a11y: {} exposes no page content yet, reading again",
+                    p.app
+                );
+                std::thread::sleep(Duration::from_millis(350));
+            }
+            _ => break,
+        }
     }
+    let res = res.map(|(p, _)| p);
     if let Ok(p) = &res {
         log::debug!(
             "od-a11y: page text app={} document={} nodes={} items={} chars={} truncated={} in {:?}",
@@ -101,11 +110,13 @@ async fn page_text_async(
     conn: Connection,
     deadline: Instant,
     max_chars: usize,
-) -> Result<PageText> {
+) -> Result<(PageText, bool)> {
     let w = Walker::new(conn, deadline);
     let tops = discover(&w).await?;
     let top = choose_active(&tops).ok_or_else(|| Error::NoActiveWindow(String::new()))?;
-    let app = match w.pid_of(&top.obj.0).await.and_then(exe_name) {
+    let pid = w.pid_of(&top.obj.0).await;
+    let chromium = pid.is_some_and(chromium_family);
+    let app = match pid.and_then(exe_name) {
         Some(a) => a,
         None => top.app_name.to_lowercase(),
     };
@@ -270,16 +281,44 @@ async fn page_text_async(
         .collect();
     let n_items = items.len() as u32;
     *ITEMS.lock().unwrap_or_else(|e| e.into_inner()) = items;
-    Ok(PageText {
-        app,
-        title: top.info.name.clone(),
-        url,
-        text,
-        items: n_items,
-        truncated,
-        nodes: nodes.len() as u32,
-        document: is_doc,
-    })
+    Ok((
+        PageText {
+            app,
+            title: top.info.name.clone(),
+            url,
+            text,
+            items: n_items,
+            truncated,
+            nodes: nodes.len() as u32,
+            document: is_doc,
+        },
+        chromium,
+    ))
+}
+
+/// How long a Chromium-based app gets to expose its web content after the first read.
+const CHROMIUM_WAKE: Duration = Duration::from_millis(3000);
+
+/// The process runs a Chromium engine (Chrome, Chromium, Brave, Edge, Vivaldi, Opera, Electron
+/// apps): files every Chromium build ships next to its executable.
+fn chromium_family(pid: u32) -> bool {
+    let Ok(exe) = std::fs::read_link(format!("/proc/{pid}/exe")) else {
+        return false;
+    };
+    let Some(dir) = exe.parent() else {
+        return false;
+    };
+    is_chromium_dir(dir)
+}
+
+pub(crate) fn is_chromium_dir(dir: &std::path::Path) -> bool {
+    [
+        "v8_context_snapshot.bin",
+        "chrome-sandbox",
+        "chrome_100_percent.pak",
+    ]
+    .iter()
+    .any(|f| dir.join(f).exists())
 }
 
 struct Renderer<'a> {
@@ -531,7 +570,23 @@ pub fn activate_item(n: u32) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::tidy;
+    use super::{is_chromium_dir, tidy};
+
+    #[test]
+    fn chromium_builds_are_recognised_by_their_files() {
+        let dir = std::env::temp_dir().join(format!("od-a11y-chromium-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(
+            !is_chromium_dir(&dir),
+            "an empty folder is not a Chromium build"
+        );
+        std::fs::write(dir.join("v8_context_snapshot.bin"), b"").unwrap();
+        assert!(
+            is_chromium_dir(&dir),
+            "Chrome / Electron ship a V8 snapshot"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn tidy_collapses_and_cuts() {

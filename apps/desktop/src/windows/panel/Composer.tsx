@@ -10,6 +10,9 @@ import { isTaskStatus, MODES, type VoiceUiState } from './controller';
 import { usePanel, usePanelState } from './context';
 import { Waveform, type WaveMode } from './LevelMeter';
 import { applySuggestion, formatParam, historyStep, paramHint, suggestSkills, userHistory } from './slash';
+import { insertIntoField, registerTypeAheadSink } from './typeahead';
+import { useWindowFocused } from './window-focus';
+import { pendingInterruption } from '@/app/transcript';
 
 const MODE_ICON: Record<AgentMode, LucideIcon> = { act: MousePointer2, guide: Compass, ask: MessageCircleQuestion };
 
@@ -269,6 +272,22 @@ export function Composer() {
   useEffect(() => {
     if (inputMode === 'text') ref.current?.focus();
   }, [focusNonce, inputMode]);
+  // Keys typed in the panel outside a text field (a header button just clicked, the page right after
+  // the panel was shown or while it boots) go to the composer instead of being lost.
+  useEffect(() => {
+    if (inputMode !== 'text') return;
+    return registerTypeAheadSink((s) => {
+      const el = ref.current;
+      if (!el) return false;
+      // Y / N answer a pending confirmation card (PanelView).
+      if (/^[yn]$/i.test(s) && pendingInterruption(panel.store.getState().transcript.items)?.kind === 'confirmation') return false;
+      insertIntoField(el, s);
+      return true;
+    });
+  }, [inputMode, panel]);
+  // The keyboard really is here only when the window has it too: never show a focused composer that
+  // would not receive the keys (another app has the keyboard focus).
+  const windowFocused = useWindowFocused();
   // A skill hotkey fills the composer: adjust state while rendering (no effect needed).
   const [seenPrefill, setSeenPrefill] = useState(prefill?.nonce);
   if (prefill && prefill.nonce !== seenPrefill) {
@@ -410,8 +429,16 @@ export function Composer() {
       <div
         className={cn(
           'flex items-end gap-1 rounded-2xl border bg-surface p-1.5 shadow-sm transition-[border-color,box-shadow] duration-200',
-          'border-line-strong focus-within:border-brand/70 focus-within:shadow-[0_0_0_3px_var(--brand-soft)]',
+          'border-line-strong',
+          windowFocused && 'focus-within:border-brand/70 focus-within:shadow-[0_0_0_3px_var(--brand-soft)]',
         )}
+        data-keyboard={windowFocused ? 'window' : 'elsewhere'}
+        onPointerDown={(e) => {
+          // A click on the composer always gives it the keyboard, also when the window manager did not
+          // focus the panel for that click (GNOME: panel shown "needing attention", or kept
+          // non-focusable while the agent acts).
+          if (e.button === 0 && !(e.target as HTMLElement).closest('button')) panel.claimKeyboard();
+        }}
         onMouseDown={(e) => {
           // The whole box is the input: a click on its padding focuses the text field.
           if ((e.target as HTMLElement).closest('button, textarea')) return;

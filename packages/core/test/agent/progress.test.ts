@@ -94,6 +94,16 @@ describe('read_page formatting', () => {
     expect(out).toContain('Text cut at 1000 of 20000 characters');
     expect(out.split('<data>')[0]).not.toContain('randonnée'); // the title is page content
   });
+
+  it('no document: an explicit "no page text" result, the window frame marked as such', () => {
+    const frame = { ...PAGE, document: false, items: 2, text: '[#1 button "Minimise"] [#2 button "Close"] lac – Brave' };
+    const out = describePageResult(frame, { wrap });
+    expect(out).toMatch(/^Page text \(no document; 2 window controls\): NO PAGE TEXT/);
+    expect(out).toContain('Window frame text:\n[#1 button "Minimise"]');
+    expect(out.split('<data>')[0]).not.toContain('Brave');
+    // find on such a window gives the same answer (there is nothing to search)
+    expect(describePageResult(frame, { find: 'lac', wrap })).toContain('NO PAGE TEXT');
+  });
 });
 
 describe('context pruning', () => {
@@ -195,6 +205,40 @@ describe('agent session: stagnation and page tools', () => {
     await h.session.send('wait for me');
     expect(h.of('done').at(-1)).toMatchObject({ summary: 'the user did it' });
     expect(h.of('done').at(-1)!.reason).toBeUndefined();
+  });
+
+  it('an app without a document says plainly that read_page cannot read it, and is never progress', async () => {
+    const prompts: LanguageModelV4CallOptions[] = [];
+    const rec = (s: object) => (call: LanguageModelV4CallOptions) => { prompts.push(call); return s; };
+    const h = setup({
+      steps: [
+        rec({ toolCalls: [{ name: 'read_page', input: {} }] }),
+        rec({ toolCalls: [{ name: 'read_page', input: {} }] }),
+        rec({ toolCalls: [{ name: 'read_page', input: {} }] }),
+        rec({ toolCalls: [{ name: 'done', input: { summary: 'x' } }] }),
+      ],
+    });
+    h.platform.a11y.pageText = async () => ({ app: 'electron-app', title: 'Some app', document: false, truncated: false, nodes: 9, items: 2, text: '[#1 button "Minimise"] [#2 button "Close"] Some app' });
+    h.platform.a11y.activateItem = async () => 'x';
+    await h.session.send('read it');
+    const second = promptTexts(prompts[1]!).join('\n');
+    expect(second).toContain('NO PAGE TEXT');
+    expect(second).toContain('calling it again will not help');
+    expect(second).toContain('Window frame text');
+    const third = promptTexts(prompts[2]!).join('\n');
+    expect(third).not.toContain('Same text as your previous read');
+  });
+
+  it('a window that cannot be read gives an explicit "no page text" result, not a bare error', async () => {
+    const prompts: LanguageModelV4CallOptions[] = [];
+    const rec = (s: object) => (call: LanguageModelV4CallOptions) => { prompts.push(call); return s; };
+    const h = setup({ steps: [rec({ toolCalls: [{ name: 'read_page', input: {} }] }), rec({ toolCalls: [{ name: 'done', input: { summary: 'x' } }] })] });
+    h.platform.a11y.pageText = async () => { throw new Error('no active window'); };
+    h.platform.a11y.activateItem = async () => 'x';
+    await h.session.send('read it');
+    const second = promptTexts(prompts[1]!).join('\n');
+    expect(second).toContain('NO PAGE TEXT: read_page could not read the active window (no active window)');
+    expect(h.of('done')).toHaveLength(1);
   });
 
   it('page tools are not offered without the platform support', async () => {

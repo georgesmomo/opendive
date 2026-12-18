@@ -181,6 +181,12 @@ export interface PanelController {
   handleShortcut(id: string, phase: 'pressed' | 'released'): void;
   /** Called by the UI on Escape; true when this press stopped the task. */
   escape(now?: number): boolean;
+  /**
+   * The user clicked the composer: make sure the panel window really has the keyboard (the window
+   * manager may not have focused it for that click; GNOME Wayland keeps it non-focusable while the
+   * agent acts). No-op when the window already has the focus.
+   */
+  claimKeyboard(): void;
   dismissNotice(): void;
   /** Rebinds every chat role that cannot work to its recommended model (see `PanelState.modelIssue`). */
   fixModels(): void;
@@ -739,6 +745,11 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
           api.openSettings();
           break;
       }
+    },
+
+    claimKeyboard() {
+      if (typeof document !== 'undefined' && document.hasFocus()) return;
+      void shell.panel.claimKeyboard?.();
     },
 
     escape(now = Date.now()) {

@@ -97,6 +97,10 @@ fi
 # Mid-grey root so transparent windows are distinguishable from "black".
 command -v xsetroot >/dev/null && xsetroot -solid '#4a4f57' 2>/dev/null || true
 
+# GSettings in memory: the services the private bus starts (at-spi-bus-launcher saves
+# org.a11y.Status.IsEnabled as org.gnome.desktop.interface toolkit-accessibility) must never write
+# the user's real dconf database (OPENDIVE_SANDBOX_GSETTINGS=dconf to keep the old behaviour).
+[[ "${OPENDIVE_SANDBOX_GSETTINGS:-memory}" == memory ]] && export GSETTINGS_BACKEND=memory
 # Private session bus for the command; the AT-SPI bus is started on it so
 # accessibility tests see the apps launched in the sandbox.
 # (dbus-daemon / xdg-desktop-portal chatter goes to $WORK/dbus.log)

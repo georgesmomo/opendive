@@ -364,17 +364,13 @@ function IsolationSection() {
             className="w-full accent-[var(--brand)]"
             onChange={(e) => choose(ISOLATION_LEVELS[Number(e.target.value)] ?? DEFAULT_ISOLATION)}
           />
-          <div className="grid grid-cols-5 text-2xs text-faint">
-            {ISOLATION_LEVELS.map((l, i) => (
+          <div className="flex justify-between gap-x-1 text-[10px] leading-4 text-faint">
+            {ISOLATION_LEVELS.map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => choose(l)}
-                className={cn(
-                  'truncate rounded',
-                  i === 0 ? 'text-left' : i === ISOLATION_LEVELS.length - 1 ? 'text-right' : 'text-center',
-                  l === level ? 'font-semibold text-brand-text' : 'hover:text-foreground',
-                )}
+                className={cn('whitespace-nowrap rounded', l === level ? 'font-semibold text-brand-text' : 'hover:text-foreground')}
                 aria-pressed={l === level}
               >
                 {t(`voice.isolation.levels.${l}`)}

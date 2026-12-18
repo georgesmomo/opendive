@@ -463,7 +463,7 @@
     "perceptionTitle": "Perception",
     "perceptionDescription": "En plus des pixels, l'agent peut lire la structure de vos applications.",
     "a11y": "Arbre d'accessibilité",
-    "a11yHint": "Envoie les noms et positions des boutons et champs. Précis et économique, mais toutes les applications ne l'exposent pas.",
+    "a11yHint": "Envoie les noms et positions des boutons et champs, et permet à l'agent de lire des pages web entières. Précis et économique, mais toutes les applications ne l'exposent pas. Sous Linux, active l'indicateur d'accessibilité du bureau (comme un lecteur d'écran : les applications lancées ensuite exposent leur contenu) et le désactive quand OpenDive quitte, si c'est OpenDive qui l'avait activé.",
     "som": "Set-of-marks",
     "somHint": "Dessine des étiquettes numérotées sur la capture pour que le modèle puisse dire « clique 12 ». Clics plus fiables, un peu plus de jetons.",
     "somNeedsA11y": "Nécessite l'arbre d'accessibilité : les étiquettes numérotent ses éléments.",

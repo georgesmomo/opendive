@@ -50,10 +50,12 @@ export interface GateParams {
 }
 
 export const GATE: Record<Exclude<VoiceIsolation, 'off'>, GateParams> = {
-  light: { minVoicedMs: 180, minCommandVoicedMs: 120, minSnrDb: 6, belowUserDb: 18, minVoiceDbfs: -62, minVoiceProb: 0.45 },
-  standard: { minVoicedMs: 270, minCommandVoicedMs: 150, minSnrDb: 9, belowUserDb: 12, minVoiceDbfs: -55, minVoiceProb: 0.6 },
-  strict: { minVoicedMs: 360, minCommandVoicedMs: 180, minSnrDb: 12, belowUserDb: 9, minVoiceDbfs: -48, minVoiceProb: 0.75 },
-  max: { minVoicedMs: 450, minCommandVoicedMs: 210, minSnrDb: 15, belowUserDb: 6, minVoiceDbfs: -42, minVoiceProb: 0.85 },
+  // belowUserDb is a few dB tighter than the native window gate (below_near_db 20/14/11/8): the
+  // native side already dropped the quietest windows, so the mean of what is left sits ~3 dB higher.
+  light: { minVoicedMs: 180, minCommandVoicedMs: 120, minSnrDb: 6, belowUserDb: 16, minVoiceDbfs: -62, minVoiceProb: 0.45 },
+  standard: { minVoicedMs: 270, minCommandVoicedMs: 150, minSnrDb: 9, belowUserDb: 11, minVoiceDbfs: -55, minVoiceProb: 0.6 },
+  strict: { minVoicedMs: 360, minCommandVoicedMs: 180, minSnrDb: 12, belowUserDb: 8, minVoiceDbfs: -48, minVoiceProb: 0.75 },
+  max: { minVoicedMs: 450, minCommandVoicedMs: 210, minSnrDb: 15, belowUserDb: 5, minVoiceDbfs: -42, minVoiceProb: 0.85 },
 };
 
 /**

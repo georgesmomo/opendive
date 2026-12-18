@@ -1177,7 +1177,10 @@ class Session implements OpenDiveAgentSession {
     const geometry: FrameGeometry | null = frame ?? (snapshot?.window && !windowRelative ? identityGeometry(snapshot.window.bounds) : null);
     const marks = windowRelative ? [] : buildMarks(snapshot, geometry ?? undefined, s.perception.maxNodes);
     this.snapshot = windowRelative ? null : snapshot;
-    if (snapshot?.window) this.lastSnapshotWindow = snapshot.window;
+    // The active window as the accessibility tree saw it at THIS observation: when it could not tell
+    // (GNOME Wayland: several apps claim to be active, or no tree), the target app is unknown rather
+    // than the one of an older observation (an action was once tagged `chrome` while Firefox had it).
+    if (s.perception.accessibilityTree) this.lastSnapshotWindow = snapshot?.window ?? null;
     this.marks = marks;
     if (geometry) this.geometry = { width: geometry.width, height: geometry.height, screenRect: { ...geometry.screenRect } };
 
@@ -1857,10 +1860,19 @@ class Session implements OpenDiveAgentSession {
       case 'read_page': {
         if (!this.p.a11y.pageText) return { output: fail('read_page is not available on this desktop: read the screenshot instead.') };
         const started = this.now();
-        const page = await abortable(this.p.a11y.pageText({ maxChars: 60000 }), signal);
+        let page: Awaited<ReturnType<NonNullable<typeof this.p.a11y.pageText>>>;
+        try {
+          page = await abortable(this.p.a11y.pageText({ maxChars: 60000 }), signal);
+        } catch (e) {
+          if (signal.aborted) throw e;
+          const why = e instanceof Error ? e.message : String(e);
+          this.stepLog(`step ${t.steps} tool=read_page failed ms=${this.now() - started}`);
+          return { output: fail(`NO PAGE TEXT: read_page could not read the active window (${why.slice(0, 200)}). Read the content on the screenshot instead (scroll, zoom out with ctrl+minus, or ctrl+F), or make sure the window you want is the active one.`) };
+        }
         t.pageItems = parsePageItems(page.text);
-        // New text = progress (a new page, more results loaded…); the same text again is not.
-        const fresh = t.progress.info(`page:${hashText(page.text)}`);
+        // New text = progress (a new page, more results loaded…); the same text again is not. A window
+        // without a document (the app exposes no page text) is never progress: the result says so.
+        const fresh = page.document ? t.progress.info(`page:${hashText(page.text)}`) : false;
         const find = typeof input.find === 'string' ? input.find : undefined;
         const maxChars = typeof input.max_chars === 'number' ? input.max_chars : undefined;
         const out = describePageResult(page, {
@@ -1869,7 +1881,7 @@ class Session implements OpenDiveAgentSession {
           wrap: (label, body) => this.wrapper.wrap(label, body),
         });
         this.stepLog(`step ${t.steps} tool=read_page app=${page.app} document=${page.document} nodes=${page.nodes} items=${page.items} chars=${page.text.length} truncated=${page.truncated} find=${find ? 'yes' : 'no'} new=${fresh} ms=${this.now() - started}`);
-        return { output: text(fresh ? out : `${out}\n(Same text as your previous read of this page: nothing changed.)`) };
+        return { output: text(fresh || !page.document ? out : `${out}\n(Same text as your previous read of this page: nothing changed.)`) };
       }
       case 'note': {
         const note = String(input.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);

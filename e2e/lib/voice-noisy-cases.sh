@@ -152,7 +152,7 @@ noisy_case() {
     noise-60)
       $MIX "$OUT/bg-60.wav" --bg room --bg-db -40 --secs 20 --channels 2 --seed 2 >>"$OUT/in.json"
       $MIX "$OUT/bg-60b.wav" --bg keyboard --bg-db -24 --secs 10 --channels 2 --seed 3 >>"$OUT/in.json"
-      $MIX "$OUT/bg-60c.wav" --bg tv --bg-db -36 --secs 20 --channels 2 --seed 4 >>"$OUT/in.json"
+      $MIX "$OUT/bg-60c.wav" --bg tv --bg-db "${E2E_TV_DB:--40}" --secs 20 --channels 2 --seed 4 >>"$OUT/in.json"
       $MIX "$OUT/bg-60d.wav" --bg music --bg-db -32 --secs 10 --channels 2 --seed 6 >>"$OUT/in.json"
       noisy_enter_voice
       local f

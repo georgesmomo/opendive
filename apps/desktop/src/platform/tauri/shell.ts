@@ -40,6 +40,8 @@ export const panel = {
   /** Resolves to the new visibility. */
   toggle: () => invoke<boolean>('panel_toggle'),
   isVisible: () => invoke<boolean>('panel_is_visible'),
+  /** Focusable again + activated like a pager would (the user clicked the composer). */
+  claimKeyboard: () => invoke<void>('panel_claim_keyboard'),
   /** Logical px; `anchor: 'bottom'` grows upwards. Always kept on screen. */
   resize: (width: number, height: number, anchor?: 'top' | 'bottom') => invoke<void>('panel_resize', { width, height, anchor }),
   /** Physical px; no args = back to the default spot (top-center) and forget the remembered one. */

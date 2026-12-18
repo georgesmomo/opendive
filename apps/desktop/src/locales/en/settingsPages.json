@@ -463,7 +463,7 @@
     "perceptionTitle": "Perception",
     "perceptionDescription": "Besides pixels, the agent can read the structure of your apps.",
     "a11y": "Accessibility tree",
-    "a11yHint": "Sends the names and positions of buttons and fields. Precise and cheap, but not every app exposes it.",
+    "a11yHint": "Sends the names and positions of buttons and fields, and lets the agent read whole web pages. Precise and cheap, but not every app exposes it. On Linux it switches the desktop's accessibility flag on (as a screen reader does; apps started afterwards expose their content) and switches it back off when OpenDive quits, if OpenDive was the one that turned it on.",
     "som": "Set-of-marks",
     "somHint": "Draws numbered labels on the screenshot so the model can say \"click 12\". More reliable clicks, slightly more tokens.",
     "somNeedsA11y": "Needs the accessibility tree: the labels number its elements.",

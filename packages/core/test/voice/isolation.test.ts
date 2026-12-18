@@ -115,9 +115,9 @@ describe('near-voice gate', () => {
     expect(gateUtterance(near({ snrDb: 7 }), 'standard', null)).toMatchObject({ ok: false, why: 'snr' });
     expect(gateUtterance(near({ snrDb: 7 }), 'light', null)).toEqual({ ok: true });
     expect(gateUtterance(near({ voiceDbfs: -58 }), 'standard', null)).toMatchObject({ ok: false, why: 'quiet' });
-    // a TV across the room, 12+ dB below the user's voice
-    expect(gateUtterance(near({ voiceDbfs: -33.5 }), 'standard', -22)).toEqual({ ok: true });
-    expect(gateUtterance(near({ voiceDbfs: -34.5 }), 'standard', -22)).toMatchObject({ ok: false, why: 'far' });
+    // a TV across the room, 11+ dB below the user's voice
+    expect(gateUtterance(near({ voiceDbfs: -32.5 }), 'standard', -22)).toEqual({ ok: true });
+    expect(gateUtterance(near({ voiceDbfs: -33.5 }), 'standard', -22)).toMatchObject({ ok: false, why: 'far' });
     expect(gateUtterance(near({ voiceDbfs: -30 }), 'max', -22)).toMatchObject({ ok: false, why: 'far' });
     expect(gateUtterance(near({ voiceDbfs: -36 }), 'off', -22)).toEqual({ ok: true });
   });

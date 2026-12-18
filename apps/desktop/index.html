@@ -7,6 +7,24 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/brand/192x192.png" />
     <link rel="apple-touch-icon" href="/brand/192x192.png" />
+    <script>
+      // Panel: keys typed before the interface is up are kept for the composer
+      // (src/windows/panel/typeahead.ts takes them over).
+      (function () {
+        if (!/[?&]window=panel(&|$)/.test(location.search)) return;
+        var q = { text: '', on: true };
+        window.__odEarlyKeys = q;
+        window.addEventListener('keydown', function (e) {
+          if (!q.on || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+          var el = e.target, tag = el && el.tagName;
+          if (tag === 'TEXTAREA' || tag === 'INPUT' || (el && el.isContentEditable)) return;
+          if (e.key === 'Backspace') { q.text = q.text.slice(0, -1); e.preventDefault(); return; }
+          if (e.key.length !== 1) return;
+          q.text += e.key;
+          e.preventDefault();
+        }, true);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
