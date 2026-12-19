@@ -24,7 +24,8 @@ with your own API key (OpenAI, Claude, Gemini, OpenRouter…) or a local model (
 
 OpenDive is an independent, open-source alternative to **ChatGPT Skydive** and other computer-use agents. It is
 **not affiliated with or endorsed by OpenAI, Anthropic, Google or Microsoft** ([trademarks](#trademarks-and-affiliation)).
-It runs on **Linux today** (X11, and GNOME on Wayland); the Windows and macOS code exists but has never been run.
+It runs on **Linux today** (X11, and GNOME on Wayland). Windows and macOS builds pass their tests on CI virtual
+machines but have not been used on a real computer yet.
 
 ## Contents
 
@@ -91,7 +92,7 @@ version history in [CHANGELOG.md](CHANGELOG.md).
 | Linux, X11 | **Works.** Reference platform. |
 | Linux, GNOME on Wayland | **Works, with limits.** The app runs through XWayland and acts through GNOME's own remote-desktop interface, with no permission dialog. Primary monitor only, see [docs/WAYLAND.md](docs/WAYLAND.md). Developed on Ubuntu with GNOME on Wayland. |
 | Other Wayland desktops (KDE Plasma, Sway, Hyprland…) | **Not supported yet.** Use an X11 session. |
-| Windows, macOS | **Not run yet.** Capture and input code is written and compiles for both; it has never been executed. Help wanted: [docs/PORTING.md](docs/PORTING.md). |
+| Windows, macOS | **Experimental, tested on CI virtual machines only.** On GitHub-hosted Windows, macOS (Apple silicon) and macOS (Intel) runners the app builds, installs (NSIS / MSI, dmg), passes its native self-test (capture, input, window list, accessibility tree, keychain, shortcuts) and completes a scripted task that clicks and types into another window. Not yet used on a real PC or Mac: microphones, Retina and multi-monitor setups and the real permission flow are untested, and builds are unsigned. Details and open issues: [docs/PORTING.md](docs/PORTING.md). Reports welcome. |
 | OpenAI (chat, vision, speech) | **Tested with a real key.** |
 | Anthropic, Google, OpenRouter, Mistral, DeepSeek, Groq and the other presets | **Built, not tried with a real key yet** (tested against a mock OpenAI-compatible server). Reports welcome. |
 | Local models (Ollama, LM Studio) | **Connect and call tools.** A small model (4B, on CPU) answered questions in Ask mode but did not complete action tasks; larger local models are untested. |
@@ -245,7 +246,7 @@ have changed since.
 | | OpenDive | ChatGPT Skydive |
 |---|---|---|
 | Source | Open source (MIT) | Closed |
-| Platforms | Linux (X11, GNOME on Wayland). Windows and macOS: written, not yet run | macOS; Windows announced as "soon" |
+| Platforms | Linux (X11, GNOME on Wayland). Windows and macOS: experimental, tested on CI virtual machines only | macOS; Windows announced as "soon" |
 | Who can use it | Anyone | ChatGPT Pro (outside the EEA, UK and Switzerland at launch) and Business Premium |
 | Price and limits | Free software; you pay your model provider, or nothing with local models. Optional budget caps | Included in those plans, drawing on weekly ChatGPT and Codex limits (from about 3 to 25 hours a week, depending on plan and speed) |
 | Model | Your choice per role: any provider or a local model | OpenAI's GPT-6 family |
@@ -262,7 +263,7 @@ a region Skydive does not cover, or read and change the code.
 
 ## Roadmap
 
-Next: Windows and macOS validation, the first published release (Linux first), other Wayland desktops through
+Next: Windows and macOS validation on real computers, the first published release (Linux first), other Wayland desktops through
 xdg-desktop-portal, real tests with more providers and local models, then MCP tools, blackout zones and PII masking,
 multi-monitor, auto-update, and a real-time voice engine. Checklists: [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -279,8 +280,10 @@ shows its screen-sharing indicator, global shortcuts go through GNOME). KDE Plas
 not supported yet. [docs/WAYLAND.md](docs/WAYLAND.md)
 
 **Does it work on Windows or macOS?**
-Not yet. The code is written but has never run on those systems. If you can test, [docs/PORTING.md](docs/PORTING.md)
-has the checklist.
+Not officially yet. Every change is built, installed and tested on GitHub's Windows and macOS virtual machines, where
+the app captures the screen, clicks and types into other windows and completes a scripted task. Nobody has used it on
+a real PC or Mac yet, and the builds are unsigned (Windows SmartScreen and macOS Gatekeeper warn). If you can test,
+[docs/PORTING.md](docs/PORTING.md) has the checklist and what is already proven.
 
 **Can I use my own OpenAI, Claude, Gemini or OpenRouter API key?**
 Yes. Add the provider in the first-run wizard and paste your key; it is kept in your system keychain. Only OpenAI has

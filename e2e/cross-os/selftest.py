@@ -132,13 +132,15 @@ def main() -> int:
                     shot("10-panel-clicked")
                 elif req == "settings-pane-opened":
                     pane, names = [], []
-                    for _ in range(20):  # System Settings can take several seconds to appear
+                    # System Settings can take seconds to appear; the app waits 8 s before its next
+                    # check (a global shortcut press this script must answer in time).
+                    for _ in range(10):
                         time.sleep(0.5)
                         names = sorted({f"{w.owner}:{w.title}" if w.owner else w.title for w in desk.windows()})
                         pane = [n for n in names if "Settings" in n or "Privacy" in n]
                         if pane:
                             break
-                    time.sleep(1.0)
+                    time.sleep(0.5)
                     shot("04-permission-settings-pane")
                     summary["windowsAfterOpenSettings"] = names
                     step("permission-settings-pane.window", bool(pane), pane or names[:30])

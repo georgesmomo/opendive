@@ -2,7 +2,7 @@
 
 > **Early preview.** No release has been published yet (no GitHub release, no npm package), so **[building from source](#building-from-source) is the only install path today**. The download, `.deb`, AppImage and npm sections describe how installation is meant to work once the first release is out. The app works end to end on Linux, tested with a scripted model and with the real OpenAI API; other cloud providers have not been tried with a real key yet (see the [status table](../README.md#status-early-preview)).
 >
-> macOS and Windows builds have never been run. Linux X11 is the reference platform; GNOME Wayland works with limits ([WAYLAND.md](WAYLAND.md)). A hand-testing guide in French: [TESTING.fr.md](TESTING.fr.md).
+> macOS and Windows builds are experimental: they are built, installed and tested on GitHub's virtual machines ([PORTING.md](PORTING.md)) but have not been used on a real Mac or PC yet. Linux X11 is the reference platform; GNOME Wayland works with limits ([WAYLAND.md](WAYLAND.md)). A hand-testing guide in French: [TESTING.fr.md](TESTING.fr.md).
 
 Contents: [Linux](#linux) · [macOS](#macos) · [Windows](#windows) · [npx opendive](#npx-opendive) · [package managers](#package-managers-planned) · [first run](#first-run) · [fully local](#running-fully-local) · [building from source](#building-from-source) · [uninstall and data](#uninstall-and-where-data-lives)
 
@@ -66,9 +66,9 @@ If the icon is still generic: check `xprop WM_CLASS` on the window (click it; ex
 
 ## macOS
 
-Download `OpenDive_<version>_aarch64.dmg` (Apple Silicon) or `OpenDive_<version>_x64.dmg` (Intel), open it, and drag OpenDive to Applications. Use a recent macOS; the minimum supported version is not fixed yet.
+Download `OpenDive_<version>_aarch64.dmg` (Apple Silicon) or `OpenDive_<version>_x64.dmg` (Intel), open it, and drag OpenDive to Applications. The bundle declares macOS 12 or later; it has been tested only on macOS 15 (Intel) and macOS 26 (Apple silicon) virtual machines.
 
-Release builds are signed and notarised only when the maintainers have configured an Apple Developer certificate. If macOS says the app "cannot be opened because the developer cannot be verified" or "is damaged": right-click the app, choose **Open**, confirm once; or from a terminal:
+Release builds are signed and notarised only when the maintainers have configured an Apple Developer certificate; otherwise they carry an ad-hoc signature, which macOS does not trust. The first time, macOS says it cannot verify the app: open **System Settings > Privacy & Security**, scroll down and choose **Open Anyway** next to the OpenDive message, then confirm (since macOS 15 the old right-click > Open shortcut no longer bypasses this). If macOS says the app "is damaged", or as an alternative, from a terminal:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/OpenDive.app
@@ -80,15 +80,15 @@ macOS asks the first time each capability is used. All three are required for fu
 
 | Permission | Why | If missing |
 |------------|-----|------------|
-| **Screen Recording** | See the screen | Screenshots come back blank or only show OpenDive's own windows. |
-| **Accessibility** | Move the mouse, click, type, and read the accessibility tree | Actions silently do nothing. |
-| **Microphone** | Voice input | Voice does not work; text still does. |
+| **Screen Recording** | See the screen | The task stops with "Screen Recording permission missing" and the path of the setting. |
+| **Accessibility** | Move the mouse, click, type, and read the accessibility tree | Clicks and typing fail with "Accessibility permission missing"; macOS also shows its own "would like to control this computer" dialog with an **Open System Settings** button. |
+| **Microphone** | Voice input | macOS asks with OpenDive's explanation; if refused, voice does not work; text still does. |
 
-After you enable Screen Recording or Accessibility, macOS may require you to **quit and reopen** OpenDive. The first-run wizard checks these and links to the right pane.
+After you enable Screen Recording or Accessibility, macOS may require you to **quit and reopen** OpenDive. Settings > Get started > Permissions shows the state of each one and opens the right pane. With an unsigned (ad-hoc) build, macOS may forget these permissions after an update: enable them again if OpenDive reports them missing.
 
 ## Windows
 
-Download `OpenDive_<version>_x64-setup.exe` (installer) or the `.msi` (for managed deployment). Windows 10 or 11 with the WebView2 runtime (included in Windows 11 and up-to-date Windows 10; the installer fetches it if missing).
+Download `OpenDive_<version>_x64-setup.exe` (installer) or the `.msi` (for managed deployment). Windows 10 or 11 with the WebView2 runtime (included in Windows 11 and up-to-date Windows 10; the installer fetches it if missing). The `.exe` installs for the current user in `%LOCALAPPDATA%\OpenDive` with a Start menu shortcut, no administrator rights needed; silent install: `OpenDive_<version>_x64-setup.exe /S`, silent uninstall: `%LOCALAPPDATA%\OpenDive\uninstall.exe /S`. The MSI supports `msiexec /i <file> /qn` and `msiexec /x <file> /qn`.
 
 Release builds are signed only when the maintainers have configured a code-signing certificate. Unsigned installers trigger **Windows SmartScreen** ("Windows protected your PC"): choose **More info > Run anyway** after verifying the checksum.
 
@@ -139,7 +139,7 @@ On the very first launch the panel says "Connect a model to get started"; click 
 2. **Paste an API key.** It is stored in your operating system's keychain, never in the settings file. If no keychain is reachable, it goes to an owner-only file instead (see [where data lives](#uninstall-and-where-data-lives)). Local providers need no key.
 3. **Test the connection.** OpenDive checks that the endpoint answers and the key works, and lists the models the provider offers.
 4. **Choose models per role.** Orchestrator first (needs tool calling). Add a vision model if your orchestrator cannot read images (a text-only model such as DeepSeek needs one). Or apply a ready-made profile (economy, quality, fast, local) and adjust.
-5. **Permissions.** On macOS, grant Screen Recording, Accessibility and Microphone when asked (see above; never run by the maintainers). On GNOME Wayland no dialog is needed; on X11 nothing is needed.
+5. **Permissions.** On macOS, grant Screen Recording, Accessibility and Microphone when asked (see above; seen on CI virtual machines, not yet on a real Mac). On GNOME Wayland no dialog is needed; on X11 nothing is needed.
 6. **Set your shortcut.** Defaults: `Ctrl+Space` toggles the panel, `Ctrl+Shift+Space` is push-to-talk, `Ctrl+Shift+Escape` stops. Double `Esc` also stops a running task. On GNOME Wayland, bind custom shortcuts to `opendive --toggle` and `opendive --stop` ([WAYLAND.md](WAYLAND.md#keyboard-shortcuts-on-gnome-wayland)).
 7. **Speech (optional).** In Settings → Voice choose speech-to-text and text-to-speech, cloud or on-device (download the local models there), and a trigger: push-to-talk (default), hands-free, or a wake phrase you can edit (default "hey dive"). Check the microphone level meter first.
 8. **Try Ask or Guide mode first.** They never act on their own, so they are a safe way to see how OpenDive reads your screen.
@@ -169,7 +169,7 @@ npm run dev                                                       # or: developm
 scripts/bundle.sh                                                 # or: release build + .deb + AppImage (about 8 minutes cold)
 ```
 
-`scripts/bundle.sh` writes to `$CARGO_TARGET_DIR/release/bundle/{deb,appimage}/`. The AppImage is about 90 MB and the `.deb` about 6 MB. On macOS and Windows, `npm run tauri -- build` is the equivalent; those builds have never been run.
+`scripts/bundle.sh` writes to `$CARGO_TARGET_DIR/release/bundle/{deb,appimage}/`. The AppImage is about 90 MB and the `.deb` about 6 MB. On macOS and Windows, `npm run tauri -w @opendive/desktop -- build` is the equivalent (dmg and app; NSIS `.exe` and MSI); the [Cross-OS validation](../.github/workflows/cross-os.yml) workflow builds and tests them on GitHub's runners (about 17 MB for the dmg, 12 MB for the `.exe`, 17 MB for the MSI).
 
 Test suites: `npm test`, `npm run typecheck`, `cargo test --workspace`, and the end-to-end suites `scripts/e2e.sh` (real app, headless X11), `scripts/wayland-e2e.sh` (real app, headless GNOME Wayland) and `scripts/selftest.sh` (native bridge self-test). See [CONTRIBUTING.md](../CONTRIBUTING.md) and [e2e/README.md](../e2e/README.md).
 
@@ -191,6 +191,6 @@ The app folders are named after the app identifier, `dev.opendive.app`. On Linux
 | Window position | `~/.config/dev.opendive.app/window-state.json` |
 | Logs | `~/.local/share/dev.opendive.app/logs/opendive.log` (5 MB, 3 rotated files; path shown in Settings → About), also on standard error. More detail with `OPENDIVE_LOG=debug` (`error`, `warn`, `info` (default), `debug`). |
 
-Elsewhere (expected from the same identifier, never checked by the maintainers): `~/Library/Application Support/dev.opendive.app` on macOS, `%APPDATA%\dev.opendive.app` on Windows. `OPENDIVE_SECRETS=file` or `keychain` forces the key storage backend.
+Elsewhere (seen on the CI virtual machines): `~/Library/Application Support/dev.opendive.app` on macOS, `%APPDATA%\dev.opendive.app` on Windows (the log file in `%LOCALAPPDATA%\dev.opendive.app\logs`). `OPENDIVE_SECRETS=file` or `keychain` forces the key storage backend.
 
 Uninstalling does not delete these. To remove everything, delete those folders and the `OpenDive` entries from your keychain. To get a clean first run, delete the two folders (see [TESTING.fr.md](TESTING.fr.md#repartir-dun-premier-lancement-propre)).

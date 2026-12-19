@@ -9,8 +9,10 @@ name: Cross-OS validation
 # Evidence (self-test JSON, logs, screenshots, sizes and SHA-256 of the installers) is uploaded as
 # artifacts. A check that cannot run is reported "not run", never "pass".
 #
-# Manual: Actions > Cross-OS validation > Run workflow. On the porting branch a push runs it only when
-# the commit message contains "[cross-os]", so runner time is not spent on every commit.
+# Manual: Actions > Cross-OS validation > Run workflow. Not run on every push to main on purpose: it takes
+# about an hour (the Intel macOS release build alone ~40 min) and some macOS checks are still intermittent
+# (docs/PORTING.md, open issues). On the porting branch a push runs it only when the commit message contains
+# "[cross-os]"; that trigger can be dropped once the branch is merged.
 
 on:
   workflow_dispatch:

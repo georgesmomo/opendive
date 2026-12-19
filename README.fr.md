@@ -25,7 +25,8 @@ avec votre propre clé d'API (OpenAI, Claude, Gemini, OpenRouter…) ou un modè
 OpenDive est une alternative indépendante et open source à **ChatGPT Skydive** et aux autres agents d'utilisation
 de l'ordinateur (*computer use*). Il n'est **ni affilié à OpenAI, Anthropic, Google ou Microsoft, ni approuvé par
 eux** ([marques](#marques-et-affiliation)). Il fonctionne **aujourd'hui sous Linux** (X11, et GNOME sous Wayland) ;
-le code Windows et macOS existe mais n'a jamais été exécuté.
+les versions Windows et macOS passent leurs tests sur des machines virtuelles d'intégration continue, mais n'ont
+encore été utilisées sur aucun vrai ordinateur.
 
 ## Sommaire
 
@@ -94,7 +95,7 @@ sans écran (X11 avec Xvfb, ou GNOME Shell sous Wayland sans écran), face à un
 | Linux, X11 | **Fonctionne.** Plateforme de référence. |
 | Linux, GNOME sous Wayland | **Fonctionne, avec des limites.** L'application tourne via XWayland et agit par l'interface de bureau à distance de GNOME, sans fenêtre d'autorisation. Écran principal seulement, voir [docs/WAYLAND.md](docs/WAYLAND.md). Développé sous Ubuntu avec GNOME sous Wayland. |
 | Autres bureaux Wayland (KDE Plasma, Sway, Hyprland…) | **Pas encore pris en charge.** Utilisez une session X11. |
-| Windows, macOS | **Jamais exécuté.** Le code de capture et de souris/clavier est écrit et compile pour les deux ; il n'a jamais tourné. Aide bienvenue : [docs/PORTING.md](docs/PORTING.md). |
+| Windows, macOS | **Expérimental, testé uniquement sur des machines virtuelles d'intégration continue.** Sur les machines Windows, macOS (Apple silicon) et macOS (Intel) de GitHub, l'application se compile, s'installe (NSIS / MSI, dmg), réussit son autotest natif (capture, souris et clavier, liste des fenêtres, arbre d'accessibilité, trousseau, raccourcis) et mène à bien une tâche scriptée qui clique et tape dans une autre fenêtre. Jamais utilisée sur un vrai PC ou Mac : micros, écrans Retina et multi-écrans et vraies demandes d'autorisation non testés ; versions non signées. Détails et problèmes ouverts : [docs/PORTING.md](docs/PORTING.md). Retours bienvenus. |
 | OpenAI (discussion, vision, voix) | **Testé avec une vraie clé.** |
 | Anthropic, Google, OpenRouter, Mistral, DeepSeek, Groq et les autres préréglages | **Construits, pas encore essayés avec une vraie clé** (testés contre un faux serveur compatible OpenAI). Vos retours sont bienvenus. |
 | Modèles locaux (Ollama, LM Studio) | **Se connectent et appellent les outils.** Un petit modèle (4B, sur processeur) a répondu en mode Demander mais n'a réussi aucune tâche d'action ; les modèles locaux plus gros n'ont pas été essayés. |
@@ -257,7 +258,7 @@ lancée le 14 décembre 2026. La colonne Skydive reprend [l'annonce d'OpenAI](ht
 | | OpenDive | ChatGPT Skydive |
 |---|---|---|
 | Code source | Open source (MIT) | Fermé |
-| Systèmes | Linux (X11, GNOME sous Wayland). Windows et macOS : écrits, jamais exécutés | macOS ; Windows annoncé « bientôt » |
+| Systèmes | Linux (X11, GNOME sous Wayland). Windows et macOS : expérimentaux, testés uniquement sur machines virtuelles | macOS ; Windows annoncé « bientôt » |
 | Qui peut l'utiliser | Tout le monde | ChatGPT Pro (hors EEE, Royaume-Uni et Suisse au lancement) et Business Premium |
 | Prix et limites | Logiciel libre ; vous payez votre fournisseur de modèles, ou rien avec un modèle local. Plafonds de budget facultatifs | Inclus dans ces offres, sur les quotas hebdomadaires de ChatGPT et Codex (d'environ 3 à 25 heures par semaine selon l'offre et la vitesse) |
 | Modèle | À votre choix, par rôle : n'importe quel fournisseur ou un modèle local | La famille GPT-6 d'OpenAI |
@@ -293,8 +294,11 @@ seulement, GNOME affiche son indicateur de partage d'écran, les raccourcis glob
 Sway et Hyprland sous Wayland ne sont pas encore pris en charge. [docs/WAYLAND.md](docs/WAYLAND.md)
 
 **Fonctionne-t-il sous Windows ou macOS ?**
-Pas encore. Le code est écrit mais n'a jamais tourné sur ces systèmes. Si vous pouvez tester,
-[docs/PORTING.md](docs/PORTING.md) donne la liste de vérification.
+Pas encore officiellement. Chaque modification est compilée, installée et testée sur les machines virtuelles Windows
+et macOS de GitHub, où l'application capture l'écran, clique et tape dans d'autres fenêtres et mène à bien une tâche
+scriptée. Personne ne l'a encore utilisée sur un vrai PC ou Mac, et les versions ne sont pas signées (SmartScreen sous
+Windows et Gatekeeper sous macOS avertissent). Si vous pouvez tester, [docs/PORTING.md](docs/PORTING.md) donne la
+liste de vérification et ce qui est déjà prouvé.
 
 **Puis-je utiliser ma propre clé d'API OpenAI, Claude, Gemini ou OpenRouter ?**
 Oui. Ajoutez le fournisseur dans l'assistant de premier lancement et collez votre clé ; elle est rangée dans le

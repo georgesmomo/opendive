@@ -62,6 +62,9 @@ notes. Passing `--date 2026-12-18` fixes the date.
    builds, and lists the installers with their SHA-256). Output in `$CARGO_TARGET_DIR/release/bundle/`:
    `deb/opendive_X.Y.Z_amd64.deb` and `appimage/opendive_X.Y.Z_amd64.AppImage`. Install one and look at the panel
    label, Settings → About and `opendive --version`: they must read the new version, channel `stable`, a commit hash.
+   For Windows and macOS, run **Actions > Cross-OS validation** on the release commit (about an hour): it builds the
+   installers, installs them on fresh runners and runs the self-test and an end-to-end task. Read the failed checks
+   in its artifacts against the open issues of [PORTING.md](PORTING.md) before tagging.
 5. **Commit** the bump (`Release X.Y.Z`) and **tag** it: `git tag -a vX.Y.Z -m "OpenDive X.Y.Z"`, then push the
    branch and the tag. (Not done by the tools: committing and tagging are your decision.)
 6. **CI does the rest.** The `Release` workflow (on the `v*` tag) runs `version.sh check --tag`, creates a draft

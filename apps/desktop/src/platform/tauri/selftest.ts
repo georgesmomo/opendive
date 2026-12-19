@@ -219,7 +219,7 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     if (os.platform === 'linux') skip('no per-permission settings pane in the Linux sandbox');
     await p.system.openPermissionSettings('screen-capture');
     void log('REQUEST settings-pane-opened');
-    await sleep(4000);
+    await sleep(8000); // the driving script looks for the pane, screenshots it and closes it
     return { opened: 'screen-capture' };
   });
   await check('system.clipboard', async () => {

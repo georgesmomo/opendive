@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-> **Early preview.** The app works end to end on Linux, tested with a scripted model and with the real OpenAI API. Other cloud providers have not been tried with a real key, and it has never run on macOS or Windows. The [status table](../README.md#status-early-preview) is the source of truth.
+> **Early preview.** The app works end to end on Linux, tested with a scripted model and with the real OpenAI API. Other cloud providers have not been tried with a real key, and on macOS and Windows it has only run on CI virtual machines. The [status table](../README.md#status-early-preview) is the source of truth.
 
 **General**: [What is it?](#what-is-opendive) · [Affiliation](#is-opendive-affiliated-with-openai) · [vs Skydive](#how-does-it-compare-with-chatgpt-skydive) · [Cost](#is-it-free) · [Name](#why-the-name-and-why-mention-skydive)
 **Using it**: [Models](#which-models-can-i-use) · [ChatGPT subscription](#can-i-use-my-chatgpt-plus-or-pro-subscription-or-claude-pro) · [Speed](#how-fast-is-it) · [Cost control](#how-do-i-keep-the-bill-under-control) · [Offline](#can-it-work-offline) · [Languages](#which-languages-does-it-support)
@@ -20,7 +20,7 @@ No. It is an independent project, not endorsed or sponsored by OpenAI. "Skydive"
 
 ### How does it compare with ChatGPT Skydive?
 
-Skydive is OpenAI's voice and text computer-control interface in the ChatGPT desktop app, launched on 2026-12-14. At launch it is macOS only (Windows announced as "soon"), available to ChatGPT Pro (outside the EEA, UK and Switzerland) and Business Premium users with weekly hour quotas, and uses OpenAI's own models. OpenDive is open source, runs on Linux today (Windows and macOS code exists but has never run), lets you pick the model for each role (including local ones) and runs where you can reach your provider. **Skydive is faster**: it uses an end-to-end model built for this task, while OpenDive runs a screenshot, model call, action loop over general models. See the full [comparison table](../README.md#opendive-vs-chatgpt-skydive). Skydive details are as announced at launch and may have changed.
+Skydive is OpenAI's voice and text computer-control interface in the ChatGPT desktop app, launched on 2026-12-14. At launch it is macOS only (Windows announced as "soon"), available to ChatGPT Pro (outside the EEA, UK and Switzerland) and Business Premium users with weekly hour quotas, and uses OpenAI's own models. OpenDive is open source, runs on Linux today (Windows and macOS builds are experimental, tested on CI virtual machines only), lets you pick the model for each role (including local ones) and runs where you can reach your provider. **Skydive is faster**: it uses an end-to-end model built for this task, while OpenDive runs a screenshot, model call, action loop over general models. See the full [comparison table](../README.md#opendive-vs-chatgpt-skydive). Skydive details are as announced at launch and may have changed.
 
 ### Is it free?
 
@@ -73,10 +73,12 @@ No: there is no shell tool yet. A setting to allow shell commands (opt-in, with 
 | Linux X11 | Reference platform, tested headlessly by the maintainers |
 | Linux, GNOME Wayland | Works with limits (primary monitor only, no window list, sharing indicator, manual shortcuts) |
 | Linux, other Wayland compositors | Not supported yet |
-| macOS | Code written and type-checked, never run |
-| Windows | Code written and type-checked, never run |
+| macOS (Apple silicon, Intel) | Experimental: builds, installs from the dmg, passes its self-test and a scripted click-and-type task on GitHub's macOS virtual machines. Never used on a real Mac; unsigned (Gatekeeper asks you to confirm in System Settings > Privacy & Security) |
+| Windows (x64) | Experimental: builds, installs (NSIS or MSI), passes its self-test and a scripted click-and-type task on GitHub's Windows virtual machines. Never used on a real PC; unsigned (SmartScreen warns) |
 
-Help with macOS and Windows testing is the most valuable contribution right now.
+What the virtual machines prove and what they cannot (microphone, Retina and multi-monitor, the real permission
+dialogs) is listed in [PORTING.md](PORTING.md). Help with testing on a real Mac or PC is the most valuable
+contribution right now.
 
 ### What about Wayland?
 
