@@ -19,6 +19,8 @@
           var el = e.target, tag = el && el.tagName;
           if (tag === 'TEXTAREA' || tag === 'INPUT' || (el && el.isContentEditable)) return;
           if (e.key === 'Backspace') { q.text = q.text.slice(0, -1); e.preventDefault(); return; }
+          // Enter typed during the boot sends what was typed before it, once the composer is up.
+          if (e.key === 'Enter' && !e.shiftKey) { if (q.text) q.text += '\n'; e.preventDefault(); return; }
           if (e.key.length !== 1) return;
           q.text += e.key;
           e.preventDefault();

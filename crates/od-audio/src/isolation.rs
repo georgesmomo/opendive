@@ -84,10 +84,16 @@ impl IsolationLevel {
         };
         match self {
             IsolationLevel::Off => None,
-            IsolationLevel::Light => p(0.45, 6.0, -62.0, 20.0, -100.0),
-            IsolationLevel::Standard => p(0.6, 9.0, -55.0, 14.0, -100.0),
-            IsolationLevel::Strict => p(0.75, 12.0, -48.0, 11.0, -24.0),
-            IsolationLevel::Max => p(0.85, 15.0, -42.0, 8.0, -23.0),
+            // 0.3.1 (Lot V3): `below_near_db` widened (was 20 / 14 / 11 / 8) and the near-voice
+            // level follows the user's typical level, not their loudest take: the same person
+            // varies by 15 dB and more between takes, the old window rule cut their quiet takes
+            // into pieces ("near voice 240 ms < 360 ms"). The far decision is the app's
+            // (packages/core/src/voice/judge.ts); the window rule only keeps far voices from
+            // starting / prolonging an utterance.
+            IsolationLevel::Light => p(0.45, 6.0, -62.0, 26.0, -100.0),
+            IsolationLevel::Standard => p(0.6, 9.0, -56.0, 20.0, -100.0),
+            IsolationLevel::Strict => p(0.7, 12.0, -50.0, 16.0, -24.0),
+            IsolationLevel::Max => p(0.8, 15.0, -44.0, 12.0, -23.0),
         }
     }
     pub fn as_str(self) -> &'static str {
@@ -265,6 +271,29 @@ pub struct IsoWindow {
     pub floor_db: f32,
     /// Tracked background of the denoised signal.
     pub clean_floor_db: f32,
+    /// Brightness of the plain window: energy of its first difference over its energy, dB (a
+    /// rising spectral tilt is higher). A voice across the room reaches the microphone darker
+    /// (air absorption, reverberation) than the same voice close to it.
+    pub hf_db: f32,
+    /// Clear voice, but taken for a far voice (quieter than the tracked near voice).
+    pub far: bool,
+}
+
+/// First-difference energy over energy, dB (−100 for silence).
+pub fn brightness_db(x: &[f32]) -> f32 {
+    let mut e = 0.0f64;
+    let mut d = 0.0f64;
+    let mut prev = x.first().copied().unwrap_or(0.0);
+    for &v in x {
+        e += (v as f64) * (v as f64);
+        let dv = (v - prev) as f64;
+        d += dv * dv;
+        prev = v;
+    }
+    if e <= 1e-12 {
+        return -100.0;
+    }
+    (10.0 * (d.max(1e-20) / e).log10()) as f32
 }
 
 /// Running minimum-based background estimate (fast down, slow up, pulled to the recent minimum).
@@ -405,22 +434,27 @@ impl Isolator {
         let voice = prob >= p.voice_prob
             && clean_db >= self.clean_floor.db + p.snr_db
             && level_db >= p.min_dbfs;
-        // Near-voice level: the loudest clear voice heard lately (rises within ~0.3 s of speech,
-        // relaxes by 0.15 dB/s). A voice far below it is someone else, farther away.
+        // Near-voice level: the typical level of the clear voice heard lately. Rises slowly
+        // towards louder speech (≈ 0.6 s of it for two thirds of the way: one loud word does not
+        // make every later, softer take "far"), relaxes by 0.5 dB/s. A voice far below it is
+        // someone else, farther away.
         if voice && prob >= 0.8 && level_db > self.near_db {
-            self.near_db = if self.near_db < -90.0 || self.near_db <= p.assumed_near_dbfs {
+            self.near_db = if self.near_db < -90.0 {
                 level_db
             } else {
-                self.near_db + 0.1 * (level_db - self.near_db)
+                self.near_db + 0.05 * (level_db - self.near_db)
             };
         } else {
             // never relaxes below the level's assumed near voice (strict / max)
-            self.near_db = (self.near_db - 0.0045).max(p.assumed_near_dbfs);
+            self.near_db = (self.near_db - 0.015).max(p.assumed_near_dbfs);
         }
         let speech = voice && level_db >= self.near_db - p.below_near_db;
         self.floor.update(level_db, speech || prob >= 0.5);
         self.clean_floor.update(clean_db, speech || prob >= 0.5);
+        let hf_db = brightness_db(&light);
+        let far = voice && !speech;
         IsoWindow {
+            far,
             light,
             clean,
             prob,
@@ -429,6 +463,7 @@ impl Isolator {
             clean_db,
             floor_db: self.floor.db,
             clean_floor_db: self.clean_floor.db,
+            hf_db,
         }
     }
 }
@@ -500,28 +535,69 @@ pub struct SegmentStats {
     pub voice_prob: f32,
     /// The audio of the segment is the denoised stream (else the conditioned one).
     pub denoised: bool,
+    /// Brightness of the voiced windows (energy-weighted [`IsoWindow::hf_db`]), dB; a voice far
+    /// away is darker. Absent from older natives (the app then ignores this cue).
+    #[serde(default)]
+    pub brightness_db: Option<f32>,
+    /// Windows that were clear voice but quieter than the near-voice level the native tracks
+    /// ("far" windows, not counted in `voiced_ms`), ms.
+    #[serde(default)]
+    pub far_ms: Option<u32>,
+    /// Depth of the gaps between syllables: loudest windows (85th percentile) minus quietest
+    /// (15th percentile) between the first and the last voiced window, plain / denoised, dB.
+    /// Reverberation (a voice across the room) fills the gaps: a far voice is shallower.
+    #[serde(default)]
+    pub dip_db: Option<f32>,
+    #[serde(default)]
+    pub clean_dip_db: Option<f32>,
 }
 
 /// Accumulates [`SegmentStats`] over the windows of an utterance.
 #[derive(Clone, Debug, Default)]
 pub struct StatsAcc {
     voiced: u32,
+    far: u32,
     energy: f64,
     clean_energy: f64,
+    hf_energy: f64,
     prob: f64,
     floor: f32,
     clean_floor: f32,
+    /// (plain, denoised) level of every window since the first voiced one, and the count kept
+    /// up to the last voiced one.
+    levels: Vec<(f32, f32)>,
+    span: usize,
+}
+
+fn dip(mut v: Vec<f32>) -> Option<f32> {
+    if v.len() < 6 {
+        return None;
+    }
+    v.sort_by(|a, b| a.total_cmp(b));
+    let q = |p: f32| v[((v.len() - 1) as f32 * p).round() as usize];
+    Some(((q(0.85) - q(0.15)) * 10.0).round() / 10.0)
 }
 
 impl StatsAcc {
     pub fn push(&mut self, w: &IsoWindow, counted: bool) {
         self.floor = w.floor_db;
         self.clean_floor = w.clean_floor_db;
+        if counted || !self.levels.is_empty() {
+            self.levels.push((w.level_db, w.clean_db));
+            if counted {
+                self.span = self.levels.len();
+            }
+        }
         if !counted {
+            if w.far {
+                self.far += 1;
+            }
             return;
         }
         self.voiced += 1;
-        self.energy += 10f64.powf(w.level_db as f64 / 10.0);
+        let e = 10f64.powf(w.level_db as f64 / 10.0);
+        self.energy += e;
+        self.hf_energy += e * 10f64.powf(w.hf_db as f64 / 10.0);
         self.clean_energy += 10f64.powf(w.clean_db as f64 / 10.0);
         self.prob += w.prob as f64;
     }
@@ -544,6 +620,11 @@ impl StatsAcc {
             snr_db: r1(clean - self.clean_floor as f64) as f32,
             voice_prob: ((self.prob / n) * 100.0).round() as f32 / 100.0,
             denoised,
+            brightness_db: (self.voiced > 0 && self.energy > 0.0)
+                .then(|| r1(10.0 * (self.hf_energy / self.energy).log10()) as f32),
+            far_ms: Some(self.far * (WINDOW as u32 * 1000 / SPEECH_RATE)),
+            dip_db: dip(self.levels[..self.span].iter().map(|l| l.0).collect()),
+            clean_dip_db: dip(self.levels[..self.span].iter().map(|l| l.1).collect()),
         }
     }
 }
@@ -618,6 +699,46 @@ mod tests {
             serde_json::to_string(&IsolationLevel::Max).unwrap(),
             "\"max\""
         );
+    }
+
+    #[test]
+    fn far_window_rule_is_ordered_and_wider_than_in_0_3_0() {
+        let b: Vec<f32> = [
+            IsolationLevel::Light,
+            IsolationLevel::Standard,
+            IsolationLevel::Strict,
+            IsolationLevel::Max,
+        ]
+        .iter()
+        .map(|l| l.params().unwrap().below_near_db)
+        .collect();
+        assert!(b.windows(2).all(|w| w[0] > w[1]), "{b:?}");
+        // 0.3.0: 20 / 14 / 11 / 8 cut the user's own softer takes into pieces
+        assert!(b[2] >= 16.0 && b[3] >= 12.0, "{b:?}");
+    }
+
+    #[test]
+    fn a_softer_take_after_a_loud_one_keeps_its_voiced_windows() {
+        // the same voice, loud (-15 dBFS-ish) then 14 dB softer two seconds later: the soft take
+        // must still be near speech (the user's own variation, 18/12 log), not "far"
+        let mut seed = 5;
+        let mut x = noise(500, 0.001, R, &mut seed);
+        x.extend(voice(1500, 0.5, R));
+        x.extend(noise(2000, 0.001, R, &mut seed));
+        let soft_from = x.len();
+        x.extend(voice(1500, 0.1, R));
+        x.extend(noise(500, 0.001, R, &mut seed));
+        let w = run(IsolationLevel::Strict, &x);
+        let start = soft_from / (R as usize / SPEECH_RATE as usize) / WINDOW;
+        let soft = &w[start..(start + 50).min(w.len())];
+        let voiced = soft.iter().filter(|w| w.speech).count();
+        let far = soft.iter().filter(|w| w.far).count();
+        assert!(
+            voiced >= 2 * far && voiced >= 10,
+            "{voiced} near / {far} far windows"
+        );
+        let br = brightness_db(&soft[10].light);
+        assert!(br > -40.0 && br < 3.0, "brightness {br}");
     }
 
     #[test]

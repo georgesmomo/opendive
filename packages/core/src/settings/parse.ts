@@ -174,6 +174,9 @@ function normalise(s: Settings, issues: string[]): void {
   // Barge-in (interrupt the spoken answer by speaking) was on by default until Dec 2026: with laptop
   // speakers and no echo cancellation the answer interrupts itself. Never chosen → off (headset only).
   if (s.voice.bargeIn && s.voice.bargeInSet !== true) s.voice.bargeIn = false;
+  // 0.3.0 saved `duringTask: 'commands'` as its default (only "arrête" / "attends" acted during a
+  // task; the user found it rigid). Never chosen → the 0.3.1 default, a fluid conversation.
+  if (s.voice.duringTask === 'commands' && s.voice.duringTaskSet !== true) s.voice.duringTask = 'steer';
   // The old "language hint" of the STT role (roles.stt.language) was sent verbatim ("ui" reached the
   // API) or overrode voice.language. Once: a real language code becomes voice.language unless the
   // user already chose one; the field is dropped in every case (same rule as Settings → Models).

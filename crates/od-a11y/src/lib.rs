@@ -11,6 +11,7 @@
 //!         max_nodes: 150,
 //!         interactive_only: true,
 //!         time_budget_ms: None,
+//!         target: None,
 //!     })?;
 //!     println!("{}", serde_json::to_string(&snap).unwrap());
 //! }
@@ -48,7 +49,7 @@ mod x11;
 pub use error::{Error, Result};
 pub use types::{
     A11yNode, A11yOptions, A11yScope, A11ySnapshot, CoordSpace, DEFAULT_TIME_BUDGET_MS, PageText,
-    PageTextOptions, Rect, WindowInfo,
+    PageTextOptions, Rect, TargetWindow, WindowInfo,
 };
 
 /// Text of the document in the active window, in reading order, its interactive items numbered
@@ -181,8 +182,28 @@ mod tests {
                 scope: A11yScope::ActiveWindow,
                 max_nodes: 150,
                 interactive_only: true,
-                time_budget_ms: None
+                time_budget_ms: None,
+                target: None,
             }
+        );
+        let o: A11yOptions = serde_json::from_value(json!({
+            "scope":"active-window","maxNodes":150,"interactiveOnly":true,
+            "target":{"id":"atspi::1.5/org/a11y/atspi/accessible/3","pid":42,"title":"Calculator"}
+        }))
+        .unwrap();
+        assert_eq!(
+            o.target,
+            Some(TargetWindow {
+                id: Some("atspi::1.5/org/a11y/atspi/accessible/3".into()),
+                pid: Some(42),
+                title: "Calculator".into(),
+            })
+        );
+        let p: PageTextOptions =
+            serde_json::from_value(json!({"maxChars":500,"target":{"title":"Inbox"}})).unwrap();
+        assert_eq!(
+            p.target.map(|t| (t.pid, t.title)),
+            Some((None, "Inbox".into()))
         );
         let o: A11yOptions = serde_json::from_value(
             json!({"scope":"screen","maxNodes":5,"interactiveOnly":false,"timeBudgetMs":300}),

@@ -3,11 +3,12 @@
 # Needs OPENAI_API_KEY (key wrapper). Takes the shared sandbox lock for each run.
 #   <with-openai-key.sh> scripts/e2e-voice-isolation.sh x11 "task-noise task-noise noisy-conv" [suffix]
 #   <with-openai-key.sh> scripts/e2e-voice-isolation.sh wayland "task-noise noisy-conv conversation"
-# One line per run in ~/.cache/opendive/lotI/summary.txt (PASS/FAIL, assertion counts, artefacts).
+# One line per run in ~/.cache/opendive/lotV3/summary.txt (E2E_SUMMARY: another file), with the
+# PASS/FAIL, assertion counts and artefacts. Cases: see e2e/lib/voice-noisy-cases.sh.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-SUM="$HOME/.cache/opendive/lotI/summary.txt"
+SUM="${E2E_SUMMARY:-$HOME/.cache/opendive/lotV3/summary.txt}"
 mkdir -p "$(dirname "$SUM")"
 platform="${1:-x11}"
 cases="${2:-task-noise}"

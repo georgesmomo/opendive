@@ -42,7 +42,9 @@ use crate::model::{RawNode, clip_text, finalize, is_interesting};
 use crate::roles::{
     AtspiStates, RoleClass, atspi_role, atspi_state as st, atspi_states, role_class,
 };
-use crate::types::{A11yOptions, A11yScope, A11ySnapshot, CoordSpace, Rect, WindowInfo, now_ms};
+use crate::types::{
+    A11yOptions, A11yScope, A11ySnapshot, CoordSpace, Rect, TargetWindow, WindowInfo, now_ms,
+};
 
 const REGISTRY: &str = "org.a11y.atspi.Registry";
 const ROOT_PATH: &str = "/org/a11y/atspi/accessible/root";
@@ -618,14 +620,130 @@ fn pick_active(tops: &[Top]) -> Option<&Top> {
         return crate::x11::active_window().and_then(|xa| pick_x11_active(tops, &xa));
     }
     let x = crate::x11::focus_info();
-    let picked = disambiguate_wayland(
-        cands,
-        x.as_ref().map(|x| (x.active_pid, x.client_pids.as_slice())),
-    );
+    let xf = x.as_ref().map(|x| (x.active_pid, x.client_pids.as_slice()));
+    if !cands.is_empty() {
+        let picked = disambiguate_wayland(cands, xf);
+        if picked.is_none() {
+            log::debug!("od-a11y: several applications claim the focus; active window unknown");
+        }
+        return picked;
+    }
+    // Nobody claims the focus. An XWayland app that is the X active window has it.
+    if let Some(ap) = x.as_ref().and_then(|x| x.active_pid)
+        && tops.iter().any(|t| t.pid == Some(ap))
+        && let Some(xa) = crate::x11::active_window()
+    {
+        return pick_x11_active(tops, &xa);
+    }
+    // Chromium-based apps (Chrome, Brave, Edge, Electron) never report ACTIVE on Wayland (measured
+    // 18 Dec 2026, Chrome 156 native Wayland): when no app claims the focus and exactly one such
+    // app shows a window, it is the one in use (the others track their activation and would say).
+    let me = std::process::id();
+    let shown: Vec<&Top> = tops
+        .iter()
+        .filter(|t| {
+            t.visible()
+                && role_class(atspi_role(t.info.role)) == RoleClass::Window
+                && t.pid.is_some_and(|p| p != me)
+                && !xf.is_some_and(|(_, clients)| t.pid.is_some_and(|p| clients.contains(&p)))
+        })
+        .collect();
+    let picked = pick_unclaimed(shown, page::chromium_family);
     if picked.is_none() {
-        log::debug!("od-a11y: several applications claim the focus; active window unknown");
+        log::debug!("od-a11y: no application claims the focus; active window unknown");
     }
     picked
+}
+
+/// Backend id of a top-level (`WindowInfo::id`).
+fn top_id(t: &Top) -> String {
+    format!("atspi:{}{}", t.obj.0, t.obj.1.as_str())
+}
+
+/// The window to read and whether it is the focused one.
+///
+/// The active window, unless it is unknown or one of this process's own windows (`me`: OpenDive's
+/// panel, which has the focus whenever the user touches it — pause, resume, a steering message):
+/// then the caller's target window (the one the agent works in) if it still shows, with
+/// `focused = false` so the caller never takes it for the active app. Without a usable target, the
+/// active window as before (or nothing).
+fn choose_window<'a>(
+    tops: &'a [Top],
+    active: Option<&'a Top>,
+    target: Option<&TargetWindow>,
+    me: u32,
+) -> Option<(&'a Top, bool)> {
+    if let Some(a) = active
+        && a.pid != Some(me)
+    {
+        return Some((a, true));
+    }
+    if let Some(t) = target.and_then(|t| find_target(tops, t, me)) {
+        return Some((t, false));
+    }
+    active.map(|a| (a, true))
+}
+
+/// The top-level described by `target` among the windows that still show (never one of `me`):
+/// same id; else same pid and title; else the largest window of that pid (a browser's title
+/// follows its page); without a pid, the only window with that title.
+fn find_target<'a>(tops: &'a [Top], target: &TargetWindow, me: u32) -> Option<&'a Top> {
+    let shown: Vec<&'a Top> = tops
+        .iter()
+        .filter(|t| t.visible() && t.pid != Some(me))
+        .collect();
+    if let Some(id) = target.id.as_deref()
+        && let Some(t) = shown.iter().copied().find(|t| top_id(t) == id)
+    {
+        return Some(t);
+    }
+    let titled = |t: &&'a Top| !target.title.is_empty() && t.info.name == target.title;
+    let Some(pid) = target.pid else {
+        let mut same = shown.iter().copied().filter(titled);
+        return match (same.next(), same.next()) {
+            (Some(t), None) => Some(t),
+            _ => None,
+        };
+    };
+    let of_pid: Vec<&'a Top> = shown.into_iter().filter(|t| t.pid == Some(pid)).collect();
+    if let Some(t) = of_pid.iter().copied().find(titled) {
+        return Some(t);
+    }
+    let area = |t: &&Top| {
+        t.info
+            .extents
+            .map(|r| r.width as i64 * r.height as i64)
+            .unwrap_or(0)
+    };
+    of_pid
+        .into_iter()
+        .filter(|t| role_class(atspi_role(t.info.role)) == RoleClass::Window)
+        .max_by_key(|t| (!t.info.name.is_empty(), area(t)))
+}
+
+/// [`pick_active`] when no app claims the focus: the largest named window of the only
+/// Chromium-based app among the windows shown, else unknown.
+fn pick_unclaimed<'a>(shown: Vec<&'a Top>, chromium: impl Fn(u32) -> bool) -> Option<&'a Top> {
+    let mut pids: Vec<u32> = shown
+        .iter()
+        .filter_map(|t| t.pid)
+        .filter(|p| chromium(*p))
+        .collect();
+    pids.sort_unstable();
+    pids.dedup();
+    let [pid] = pids[..] else {
+        return None;
+    };
+    let area = |t: &&Top| {
+        t.info
+            .extents
+            .map(|r| r.width as i64 * r.height as i64)
+            .unwrap_or(0)
+    };
+    shown
+        .into_iter()
+        .filter(|t| t.pid == Some(pid))
+        .max_by_key(|t| (!t.info.name.is_empty(), area(t)))
 }
 
 /// [`pick_active`] on Wayland, given the XWayland focus facts `(active pid, XWayland client pids)`.
@@ -907,7 +1025,21 @@ async fn snapshot_async(
     let interactive = opts.interactive_only;
 
     let tops = discover(&w).await?;
-    let active: Option<&Top> = pick_active(&tops);
+    let chosen = choose_window(
+        &tops,
+        pick_active(&tops),
+        opts.target.as_ref(),
+        std::process::id(),
+    );
+    if let Some((t, false)) = chosen {
+        log::debug!(
+            "od-a11y: active window unknown or our own; reading the target window {:?} ({})",
+            t.info.name,
+            t.app_name
+        );
+    }
+    let active: Option<&Top> = chosen.map(|c| c.0);
+    let focused = chosen.is_some_and(|c| c.1);
     let roots: Vec<&Top> = match opts.scope {
         A11yScope::ActiveWindow => match active {
             Some(a) => vec![a],
@@ -935,12 +1067,12 @@ async fn snapshot_async(
                 .and_then(exe_name)
                 .unwrap_or_else(|| a.app_name.to_lowercase());
             Some(WindowInfo {
-                id: format!("atspi:{}{}", a.obj.0, a.obj.1.as_str()),
+                id: top_id(a),
                 title: a.info.name.clone(),
                 app,
                 pid,
                 bounds: a.info.extents.unwrap_or_default(),
-                focused: true,
+                focused,
             })
         }
         None => None,
@@ -1251,6 +1383,27 @@ mod tests {
     }
 
     #[test]
+    fn wayland_chromium_window_is_the_active_one_only_when_alone() {
+        let chrome = top("chrome", 20, false);
+        let mut popup = top("chrome", 20, false);
+        popup.info.name.clear();
+        popup.info.extents = Some(Rect::new(0, 0, 808, 88));
+        let editor = top("editor", 30, false);
+        let brave = top("brave", 40, false);
+        let is_chromium = |p: u32| p == 20 || p == 40;
+        let name = |t: Option<&Top>| t.map(|t| (t.app_name.clone(), t.info.name.clone()));
+        assert_eq!(
+            name(pick_unclaimed(vec![&popup, &chrome, &editor], is_chromium)),
+            Some(("chrome".into(), "chrome window".into()))
+        );
+        assert_eq!(
+            name(pick_unclaimed(vec![&chrome, &brave], is_chromium)),
+            None
+        );
+        assert_eq!(name(pick_unclaimed(vec![&editor], is_chromium)), None);
+    }
+
+    #[test]
     fn wayland_active_window_is_unknown_rather_than_guessed() {
         let ff = top("firefox", 10, true);
         let chrome = top("chrome", 20, true);
@@ -1285,6 +1438,111 @@ mod tests {
                 Some((None, &[99]))
             )),
             None
+        );
+    }
+
+    #[test]
+    fn target_window_stands_in_for_an_unknown_or_own_active_window() {
+        const ME: u32 = 7;
+        let calc = top("gnome-calculator", 30, false);
+        let panel = top("opendive", ME, true);
+        let editor = top("editor", 40, true);
+        let tops = vec![calc.clone(), panel.clone(), editor.clone()];
+        let target = TargetWindow {
+            id: None,
+            pid: Some(30),
+            title: "gnome-calculator window".into(),
+        };
+        let pick = |active: Option<&Top>, target: Option<&TargetWindow>| {
+            choose_window(&tops, active, target, ME).map(|(t, f)| (t.app_name.clone(), f))
+        };
+        // a known active window of another app: that one, focused (the target is not used)
+        assert_eq!(
+            pick(Some(&editor), Some(&target)),
+            Some(("editor".into(), true))
+        );
+        // active window unknown (focus nowhere after a takeover): the target, NOT focused
+        assert_eq!(
+            pick(None, Some(&target)),
+            Some(("gnome-calculator".into(), false))
+        );
+        // the active window is OpenDive's own panel: the target, not focused
+        assert_eq!(
+            pick(Some(&panel), Some(&target)),
+            Some(("gnome-calculator".into(), false))
+        );
+        // no target: as before (the panel, or nothing)
+        assert_eq!(pick(Some(&panel), None), Some(("opendive".into(), true)));
+        assert_eq!(pick(None, None), None);
+        // the target window is gone or minimised: nothing is guessed
+        let mut hidden = calc.clone();
+        hidden.info.states = hidden.info.states.with(st::ICONIFIED);
+        let gone = vec![hidden, panel.clone()];
+        assert!(choose_window(&gone, None, Some(&target), ME).is_none());
+        // a target that names our own process is never used
+        let own = TargetWindow {
+            id: None,
+            pid: Some(ME),
+            title: "opendive window".into(),
+        };
+        assert_eq!(pick(None, Some(&own)), None);
+    }
+
+    #[test]
+    fn target_window_matching() {
+        let mut ff_a = top("firefox", 10, false);
+        ff_a.obj.1 = OwnedObjectPath::try_from("/org/a11y/atspi/accessible/2").unwrap();
+        ff_a.info.name = "Results - Firefox".into();
+        let mut ff_b = top("firefox", 10, false);
+        ff_b.info.name = "Mail - Firefox".into();
+        ff_b.info.extents = Some(Rect::new(0, 0, 1200, 900));
+        let chrome = top("chrome", 20, false);
+        let tops = vec![ff_a.clone(), ff_b.clone(), chrome.clone()];
+        let find = |t: TargetWindow| find_target(&tops, &t, 1).map(|t| t.info.name.clone());
+        // by id first, whatever the title says now
+        assert_eq!(
+            find(TargetWindow {
+                id: Some(top_id(&ff_a)),
+                pid: Some(10),
+                title: "old title".into()
+            }),
+            Some("Results - Firefox".into())
+        );
+        // same pid and title
+        assert_eq!(
+            find(TargetWindow {
+                id: Some("atspi:gone".into()),
+                pid: Some(10),
+                title: "Results - Firefox".into()
+            }),
+            Some("Results - Firefox".into())
+        );
+        // the title changed (a browser follows its page): the largest window of that pid
+        assert_eq!(
+            find(TargetWindow {
+                id: None,
+                pid: Some(10),
+                title: "Next page - Firefox".into()
+            }),
+            Some("Mail - Firefox".into())
+        );
+        // never another application's window
+        assert_eq!(
+            find(TargetWindow {
+                id: None,
+                pid: Some(99),
+                title: "chrome window".into()
+            }),
+            None
+        );
+        // no pid: only a unique title
+        assert_eq!(
+            find(TargetWindow {
+                id: None,
+                pid: None,
+                title: "chrome window".into()
+            }),
+            Some("chrome window".into())
         );
     }
 

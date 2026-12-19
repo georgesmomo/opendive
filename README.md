@@ -191,8 +191,11 @@ screen shows. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Tap to talk** on the microphone button, **push-to-talk** with `Ctrl+Shift+Space`, and a **conversation mode** ("Switch to voice"):
   listen, transcribe, act, answer aloud, listen again. Half-duplex by default, so the speakers are not taken for you.
 - **Voice isolation** on the device (RNNoise noise suppression plus a near-voice filter): typing, music, a TV or
-  people farther away do not start requests. While a task runs, only short commands act on it: "stop", "pause",
-  "resume", and yes or no on a confirmation.
+  people farther away do not start requests; your own voice is judged against its usual level, learnt over your
+  turns, also when you speak more softly. Talk whenever you want: a sentence said during a task becomes a new
+  instruction for it, while "stop", "pause", "resume", yes and no stay commands (or, as an option, commands only).
+- In the voice strip, **mute the microphone** (the task goes on) and **turn spoken answers off** (the agent answers in
+  text while you keep talking), both remembered.
 - **Speech engines**: any OpenAI-compatible transcription and speech endpoint, Groq, Deepgram, ElevenLabs, or fully
   on-device (Whisper, Supertonic 3, Silero voice detection; downloaded on demand). English and French interface.
 - **Not there yet**: a real-time speech-to-speech model (the kind Skydive uses), and a reliable wake phrase

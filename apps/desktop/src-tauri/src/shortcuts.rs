@@ -41,8 +41,7 @@ pub struct ShortcutState {
     requested: Mutex<BTreeMap<String, String>>,
     last: Mutex<HashMap<(String, Phase), Instant>>,
     /// Events produced before the webview listens (CLI flags on first launch).
-    pending: Mutex<Vec<ShortcutPayload>>,
-    ready: std::sync::atomic::AtomicBool,
+    early: ReplayQueue<ShortcutPayload>,
     #[cfg(target_os = "linux")]
     pub portal: Mutex<PortalStatus>,
 }
@@ -87,13 +86,50 @@ pub fn emit<R: Runtime>(app: &AppHandle<R>, id: &str, phase: Phase) {
         id: id.to_string(),
         phase,
     };
-    if !st.ready.load(std::sync::atomic::Ordering::SeqCst) {
-        st.pending
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .push(payload.clone());
+    // Before the webview says it listens, the event is only queued (replayed once by
+    // `system_shortcuts_ready`). It used to be queued AND emitted: when the panel's listener was
+    // already registered but its "ready" call not yet handled, the event arrived twice — an early
+    // `opendive --shortcut voiceToggle` then started a turn and stopped it ~150 ms later.
+    if let Some(p) = st.early.pass(payload) {
+        let _ = app.emit(SHORTCUT_EVENT, p);
     }
-    let _ = app.emit(SHORTCUT_EVENT, payload);
+}
+
+/// Holds events until the consumer is ready, then lets them through. Each event is delivered
+/// exactly once: queued (before `open`) or passed (after), never both.
+pub struct ReplayQueue<T> {
+    inner: Mutex<(bool, Vec<T>)>,
+}
+
+impl<T> Default for ReplayQueue<T> {
+    fn default() -> Self {
+        Self {
+            inner: Mutex::new((false, Vec::new())),
+        }
+    }
+}
+
+impl<T> ReplayQueue<T> {
+    /// `Some(item)`: deliver it now. `None`: queued until `open`.
+    pub fn pass(&self, item: T) -> Option<T> {
+        let mut g = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+        if g.0 {
+            Some(item)
+        } else {
+            g.1.push(item);
+            None
+        }
+    }
+
+    /// Marks the consumer ready and replays the queue, in order, through `deliver` — under the
+    /// lock, so an event passed concurrently cannot overtake the replayed ones. Idempotent.
+    pub fn open(&self, mut deliver: impl FnMut(T)) {
+        let mut g = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+        g.0 = true;
+        for item in std::mem::take(&mut g.1) {
+            deliver(item);
+        }
+    }
 }
 
 /// Normalise accelerator spelling the plugin does not accept.
@@ -395,12 +431,9 @@ pub fn requested_accelerator<R: Runtime>(app: &AppHandle<R>, id: &str) -> Option
 #[tauri::command]
 pub fn system_shortcuts_ready<R: Runtime>(app: AppHandle<R>) {
     let st = app.state::<ShortcutState>();
-    st.ready.store(true, std::sync::atomic::Ordering::SeqCst);
-    let pending: Vec<_> =
-        std::mem::take(&mut *st.pending.lock().unwrap_or_else(|p| p.into_inner()));
-    for p in pending {
+    st.early.open(|p| {
         let _ = app.emit(SHORTCUT_EVENT, p);
-    }
+    });
 }
 
 #[cfg(test)]
@@ -428,6 +461,27 @@ mod tests {
                 "{a}"
             );
         }
+    }
+
+    /// The failing sequence of the release regression: `--shortcut voiceToggle` (pressed +
+    /// released) arrives while the panel listens but has not said "ready" yet. Each phase must be
+    /// delivered once (replayed), not live and then replayed (= two mic clicks).
+    #[test]
+    fn early_shortcut_is_delivered_once() {
+        let q = ReplayQueue::<&str>::default();
+        let mut live = Vec::new();
+        for e in ["voiceToggle:pressed", "voiceToggle:released"] {
+            live.extend(q.pass(e));
+        }
+        assert!(live.is_empty(), "nothing goes out before ready: {live:?}");
+        let mut replayed = Vec::new();
+        q.open(|e| replayed.push(e));
+        assert_eq!(replayed, ["voiceToggle:pressed", "voiceToggle:released"]);
+        // a second "ready" (another listener) replays nothing again
+        q.open(|e| replayed.push(e));
+        assert_eq!(replayed.len(), 2);
+        // after ready: delivered live, once
+        assert_eq!(q.pass("voiceToggle:pressed"), Some("voiceToggle:pressed"));
     }
 
     #[cfg(target_os = "linux")]

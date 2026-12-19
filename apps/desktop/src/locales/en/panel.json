@@ -50,6 +50,13 @@
       "interrupt": "Interrupt the answer and talk",
       "pausedSpoken": "The task is paused because you used the mouse. Say “resume” or click Resume.",
       "pausedByVoiceSpoken": "Paused. Say “resume” to continue, or “stop” to end the task.",
+      "autoMuted": "Mic muted (I am working)",
+      "textOnlyHint": "Answers in text",
+      "replyAloudOff": "Turn spoken answers off (answer in text)",
+      "replyAloudOn": "Turn spoken answers on",
+      "doneSpoken": "Done.",
+      "errorSpoken": "I could not finish: {{message}}",
+      "confirmSpoken": "I need your go-ahead before this step: say yes or no.",
       "stt": "speech recognition",
       "tts": "speech synthesis",
       "and": " and ",
@@ -60,19 +67,23 @@
       "voice": "voice",
       "noise": "noise",
       "meterHint": "Voice isolation: coloured bars = what is taken for your voice, grey = noise and far voices (Settings → Voice → Voice isolation)",
-      "duringTask": "Say “stop” or “wait” · anything else is ignored",
+      "duringTask": "Talk any time",
+      "duringTaskCommands": "Only “stop”, “wait”… now",
+      "adapted": "Soft voice recognised",
       "ignored": {
-        "far-voice": "Ignored: noise or a voice too far away",
-        "noise-transcript": "Ignored: background noise",
-        "busy": "Ignored during the task (say “stop”)",
-        "unclear": "Ignored: not clear enough to change the task"
+        "far-voice": "Not taken: far voice",
+        "noise-transcript": "Not taken: noise",
+        "busy": "Not taken: commands only",
+        "unclear": "Not taken: too short"
       },
       "command": {
         "stop": "Stopped by voice",
         "pause": "Paused by voice · say “resume”",
         "resume": "Resumed",
         "confirm": "Confirmed by voice",
-        "deny": "Refused by voice"
+        "deny": "Refused by voice",
+        "steer": "Heard, adapting",
+        "mute": "Mic muted by voice"
       }
     },
     "notices": {

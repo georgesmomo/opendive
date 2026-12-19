@@ -142,6 +142,8 @@ export class FakeDesktop {
   readonly annotations = new Map<string, Annotation>();
   readonly captures: Array<CaptureOptions & { frameId: string }> = [];
   readonly probes: CaptureTarget[] = [];
+  /** Every `a11y.snapshot` options object, in order. */
+  readonly snapshotRequests: A11yOptions[] = [];
   readonly launched: Array<{ nameOrPath: string; args?: string[] }> = [];
   readonly focusCalls: string[] = [];
   readonly notifications: Array<{ title: string; body: string }> = [];
@@ -326,14 +328,17 @@ export class FakeDesktop {
   capture(opts: CaptureOptions): Frame {
     const err = this.captureErrors.shift();
     if (err) throw err;
-    const rect = this.targetRect(opts.target);
+    // `hideSelf` with OpenDive's own window active: the window under it, as the X11 backend does.
+    const self = opts.hideSelf && this.activeWindow()?.app === 'opendive';
+    const under = self ? this.windows.find((w) => w.app !== 'opendive') : undefined;
+    const rect = under && opts.target === 'active-window' ? { ...under.bounds } : this.targetRect(opts.target);
     const width = Math.max(1, Math.min(rect.width, opts.maxWidth));
     const height = Math.max(1, Math.round((rect.height * width) / rect.width));
     const changeRatio = this.changeRatioFor(opts.target);
     this.lastCaptureVersion.set(this.targetKey(opts.target), this.version);
     const id = this.nextId('f');
     this.captures.push({ ...opts, frameId: id });
-    const active = this.activeWindow();
+    const active = self ? under : this.activeWindow();
     const frame: Frame = {
       id,
       takenAt: this.now(),
@@ -348,14 +353,30 @@ export class FakeDesktop {
     return frame;
   }
 
+  /** The window a snapshot reads, as the native backends choose it: the active one, unless it is
+   *  unknown or OpenDive's own (app "opendive"); then `o.target` if it still exists (not focused). */
+  a11yWindow(target?: A11yOptions['target']): { win: FakeWindow; focused: boolean } | undefined {
+    const active = this.activeWindow();
+    if (active && active.app !== 'opendive') return { win: active, focused: true };
+    const others = this.windows.filter((w) => w.app !== 'opendive');
+    const found = target && (
+      (target.id !== undefined ? others.find((w) => w.id === target.id) : undefined)
+      ?? (target.pid !== undefined ? others.find((w) => w.pid === target.pid && w.title === target.title) ?? others.find((w) => w.pid === target.pid) : undefined)
+      ?? (target.pid === undefined ? others.find((w) => w.title === target.title) : undefined)
+    );
+    if (found) return { win: found, focused: false };
+    return active ? { win: active, focused: true } : undefined;
+  }
+
   snapshot(o: A11yOptions): A11ySnapshot {
-    const wins = o.scope === 'active-window' ? [this.activeWindow()].filter((w): w is FakeWindow => !!w) : this.windows;
+    this.snapshotRequests.push(clone(o));
+    const chosen = this.a11yWindow(o.target);
+    const wins = o.scope === 'active-window' ? (chosen ? [chosen.win] : []) : this.windows;
     let nodes = wins.flatMap((w) => w.nodes.map((n) => clone(n)));
     if (o.interactiveOnly) nodes = nodes.filter((n) => !n.states.includes('offscreen'));
     const truncated = nodes.length > o.maxNodes;
     const snap: A11ySnapshot = { takenAt: this.now(), nodes: nodes.slice(0, o.maxNodes), truncated };
-    const active = this.activeWindow();
-    if (o.scope === 'active-window' && active) snap.window = this.windowInfo(active);
+    if (o.scope === 'active-window' && chosen) snap.window = { ...this.windowInfo(chosen.win), focused: chosen.focused };
     return snap;
   }
 

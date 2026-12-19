@@ -121,6 +121,26 @@ pub struct A11yOptions {
     /// with `truncated: true`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_budget_ms: Option<u64>,
+    /// Additive optional contract field: the window the caller is working in. Read instead of the
+    /// active window when that one is unknown or belongs to this process (OpenDive's own panel);
+    /// the snapshot's `window.focused` is then false.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<TargetWindow>,
+}
+
+/// The window an agent is working in (the last one it acted in or saw focused), matched by
+/// backend id, else pid + title, else the largest window of that pid. Only a window that still
+/// exists and shows is used.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TargetWindow {
+    /// [`WindowInfo::id`] from an earlier snapshot (`atspi:…`); ids of other backends never match.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u32>,
+    #[serde(default)]
+    pub title: String,
 }
 
 /// Default wall-clock budget of a snapshot.
@@ -133,6 +153,7 @@ impl Default for A11yOptions {
             max_nodes: 300,
             interactive_only: true,
             time_budget_ms: None,
+            target: None,
         }
     }
 }
@@ -157,6 +178,9 @@ pub struct PageTextOptions {
     /// Wall-clock budget (default 4 000 ms).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_budget_ms: Option<u64>,
+    /// Same rule as [`A11yOptions::target`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<TargetWindow>,
 }
 
 /// Reading-order text of the document shown in the active window (a web page, a document…), with
@@ -181,6 +205,14 @@ pub struct PageText {
     pub nodes: u32,
     /// False when the window has no document node: `text` is then the text of the whole window.
     pub document: bool,
+    /// False when the window read is the caller's target window, not the active one (see
+    /// [`PageTextOptions::target`]).
+    #[serde(default = "yes")]
+    pub focused: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// `A11ySnapshot` of the contract.

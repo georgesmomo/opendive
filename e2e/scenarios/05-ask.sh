@@ -12,10 +12,11 @@ sleep 1
 e2e_start text-only
 xdotool windowactivate "$CALC" 2>/dev/null; sleep 0.5
 
-# Mode switcher: bottom-left of the card; labelled Act, Guide, Ask segments (Ask = third, ~150-208 px).
-panel_geom
-xdotool mousemove $((X + 180)) $((Y + HEIGHT - 30)) click 1
-sleep 0.8
+# Mode switcher: the "Ask" segment, found by its name once the interface is drawn (the panel is
+# mapped as soon as its page has loaded, before the interface has booted: a click at fixed
+# coordinates could land before the switcher exists).
+source "$E2E_ROOT/e2e/lib/ui.sh"
+ui_tap --role radio --exact Ask || fail "mode switcher not found"
 shot 1-ask-selected
 panel_send "what is on screen?"
 wait_audit assistant-message "calculator" 60 && pass "assistant answered in text" || fail "no assistant answer"

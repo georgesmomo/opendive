@@ -214,6 +214,19 @@ describe('panel controller', () => {
       expect(voice!.calls.indexOf('pttDown')).toBeLessThan(voice!.calls.indexOf('pttUp'));
     });
 
+    it('`--shortcut voiceToggle` (pressed + released) is ONE mic click: one tap, never a hold-and-release', async () => {
+      const { platform, voice } = await setup({ voice: true }, SPEECH_ROLES);
+      const toggles: number[] = [];
+      (voice as unknown as { toggleListen: () => void }).toggleListen = () => toggles.push(1);
+      platform.fireShortcut('voiceToggle', 'pressed');
+      platform.fireShortcut('voiceToggle', 'released');
+      await tick();
+      await tick();
+      expect(toggles).toHaveLength(1);
+      expect(voice!.calls).not.toContain('pttDown');
+      expect(voice!.calls).not.toContain('pttUp');
+    });
+
     it('a skill hotkey shows the panel and prefills the composer', async () => {
       const { platform, shell, controller } = await setup({ skills: [makeSkill({ id: 'weekly' })] }, { skills: { hotkeys: { weekly: 'Ctrl+Alt+R' } } });
       platform.fireShortcut('skill:weekly');
@@ -287,13 +300,48 @@ describe('panel controller', () => {
       const before = voice!.calls.length;
       await controller.micClick();
       expect(voice!.calls.slice(before)).toContain('startConversation');
-      // in the mode, the mic button is the mode's own (mute / interrupt) → toggleListen
+      // in the mode, the mic button mutes / unmutes (a setting, the task goes on)…
+      await controller.micClick();
+      expect(toggles).toHaveLength(2);
+      expect(settings.getState().settings.voice.micMuted).toBe(true);
+      voice!.emit({ type: 'conversation', active: true, muted: true });
+      await controller.micClick();
+      expect(settings.getState().settings.voice.micMuted).toBe(false);
+      voice!.emit({ type: 'conversation', active: true, muted: false });
+      // …and interrupts the answer while it plays (toggleListen)
+      (voice as unknown as { state: string }).state = 'speaking';
       await controller.micClick();
       expect(toggles).toHaveLength(3);
       settings.getState().update({ voice: { enabled: false } });
       await tick();
       await controller.micClick();
       expect(shell.calls.join(' ')).toMatch(/settings.*voice|voice.*settings|openSettings/);
+    });
+
+    it('voice mode: a task that ends without a word, an error, a confirmation are said aloud; spoken answers off → silent', async () => {
+      const { voice, controller, session, settings } = await setup({ voice: true }, SPEECH_ROLES);
+      controller.toggleInputMode();
+      await vi.waitFor(() => expect(controller.store.getState().voice.conversation).toBe(true));
+      session.emit({ type: 'user-message', id: 'u1', text: 'ferme la fenêtre', via: 'voice' });
+      session.emit({ type: 'done', summary: '', steps: 3, durationMs: 1000 });
+      session.emit({ type: 'user-message', id: 'u2', text: 'ouvre le site', via: 'voice' });
+      session.emit({ type: 'assistant-message', id: 'a', text: 'Voilà le site.' });
+      session.emit({ type: 'done', summary: 'Voilà le site.', steps: 2, durationMs: 1000 });
+      session.emit({ type: 'error', message: 'The model provider refused the request.', recoverable: true });
+      session.emit({ type: 'confirmation-request', id: 'c1', call: { id: 'x', name: 'click', input: {}, summary: 'Click Send' } });
+      expect(voice!.said).toHaveLength(3); // done (no text of its own), error, confirmation — not the summary twice
+      controller.setReplyAloud(false);
+      expect(settings.getState().settings.voice.replyAloud).toBe(false);
+      session.emit({ type: 'error', message: 'Again.', recoverable: true });
+      expect(voice!.said).toHaveLength(3);
+      // mute: a setting, the task is untouched; the push-to-talk key unmutes in the mode
+      controller.setMicMuted(true);
+      expect(voice!.calls).toContain('mute');
+      expect(settings.getState().settings.voice.micMuted).toBe(true);
+      voice!.emit({ type: 'conversation', active: true, muted: true });
+      controller.handleShortcut('pushToTalk', 'pressed');
+      expect(voice!.calls).toContain('unmute');
+      expect(settings.getState().settings.voice.micMuted).toBe(false);
     });
 
     it('mic click without toggleListen (demo voice) emulates the tap with press / release', async () => {

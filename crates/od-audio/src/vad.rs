@@ -692,6 +692,8 @@ mod tests {
             clean_db: dbfs(v * 0.5),
             floor_db: -50.0,
             clean_floor_db: -60.0,
+            hf_db: -10.0,
+            far: false,
         }
     }
 

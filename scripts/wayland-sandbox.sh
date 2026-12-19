@@ -40,6 +40,10 @@ unset DISPLAY WAYLAND_DISPLAY
 export XDG_SESSION_TYPE=wayland
 # keep the private shell quiet and light: no a11y bus spam, no animations
 export NO_AT_BRIDGE=1
+# Services the private bus activates (at-spi-bus-launcher saves org.a11y.Status.IsEnabled as
+# org.gnome.desktop.interface toolkit-accessibility) keep their settings in memory: they must never
+# write the user's real dconf. The shell itself still reads the user's settings (keyboard layout).
+dbus-update-activation-environment GSETTINGS_BACKEND=memory >/dev/null 2>&1 || true
 MARK="$(mktemp "${TMPDIR:-/tmp}/opendive-wl-mark.XXXXXX")"
 X11_FLAG=--no-x11
 [[ "${OPENDIVE_WL_SANDBOX_X11:-0}" == 1 ]] && X11_FLAG=

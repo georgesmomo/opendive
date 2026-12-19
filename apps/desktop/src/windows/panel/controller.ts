@@ -69,8 +69,12 @@ export interface VoiceUiState {
   voiced?: boolean;
   /** Something heard was deliberately not acted on (shown discreetly for a few seconds). */
   ignored?: { reason: IgnoredReason; at: number };
-  /** A spoken command acted on the task (shown for a few seconds). */
-  command?: { command: 'stop' | 'pause' | 'resume' | 'confirm' | 'deny'; at: number };
+  /** A spoken command acted on the task, or a sentence was taken as a new instruction (shown for a few seconds). */
+  command?: { command: 'stop' | 'pause' | 'resume' | 'confirm' | 'deny' | 'steer' | 'mute'; at: number };
+  /** The microphone is muted by "mute while the agent works" (unmuted when the task ends). */
+  autoMuted?: boolean;
+  /** A soft take was accepted as the user's voice below the usual level (shown for a few seconds). */
+  adapted?: number;
   /** Last voice failure (cleared by the next voice action). Kept as text for older consumers. */
   error?: string;
   lastError?: VoiceUiError;
@@ -176,6 +180,10 @@ export interface PanelController {
    * wake-word → start, then a click skips the wake phrase.
    */
   micClick(): Promise<void>;
+  /** Conversation mode: mute / unmute the microphone (a setting; the task is never stopped). */
+  setMicMuted(muted: boolean): void;
+  /** Conversation mode: spoken answers on / off (a setting; off stops the answer playing). */
+  setReplyAloud(on: boolean): void;
   openSettings(page?: SettingsPageId): void;
   /** Same handler as the native shortcut event (exposed for tests and the browser debug handle). */
   handleShortcut(id: string, phase: 'pressed' | 'released'): void;
@@ -187,6 +195,12 @@ export interface PanelController {
    * agent acts). No-op when the window already has the focus.
    */
   claimKeyboard(): void;
+  /**
+   * The mouse was pressed on the panel. While a task runs, the agent holds its next input action
+   * for a moment, and if the panel had (or was asked for, `claim`) the keyboard, it takes it back
+   * should an agent action already in flight pull it away.
+   */
+  pointerDownOnPanel(claim: boolean): void;
   dismissNotice(): void;
   /** Rebinds every chat role that cannot work to its recommended model (see `PanelState.modelIssue`). */
   fixModels(): void;
@@ -331,10 +345,38 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     prevStatus = status;
   };
 
+  // When the agent's latest action finished (see `pointerDownOnPanel`).
+  let lastAgentActionAt = 0;
+  // Bumped whenever the panel hands the keyboard back on purpose (send, Resume, an answer): the
+  // "take the keyboard back" loop of `pointerDownOnPanel` must not fight that.
+  let reclaimEpoch = 0;
+  const handBack = () => {
+    reclaimEpoch++;
+    return shell.restoreFocus();
+  };
+  // Conversation mode: every turn is answered aloud. Answers, questions and final summaries are
+  // spoken by the voice controller; what has no text of its own is said here, translated: a task
+  // that ended without a word, an error, a confirmation card waiting for "oui" / "non".
+  let spokeSinceUser = true;
+  const sayInConversation = (text: string) => {
+    if (!get().voice.conversation || getSettings().voice.replyAloud === false || !text) return;
+    void runtime.voice?.say(text).catch(() => undefined);
+  };
   const onEvent = (e: AgentEvent) => {
-    apply(localizeAgentError(e));
+    const shown = localizeAgentError(e);
+    apply(shown);
+    if (e.type === 'tool-result') lastAgentActionAt = Date.now();
     if (e.type === 'status') onStatus(e.status);
     if (e.type === 'user-message' && !get().expanded) api.setExpanded(true);
+    if (e.type === 'user-message') spokeSinceUser = false;
+    else if (e.type === 'assistant-message' || e.type === 'question') spokeSinceUser = true;
+    else if (e.type === 'done') {
+      if (!spokeSinceUser) sayInConversation(i18n.t('panel:voice.conversation.doneSpoken'));
+      spokeSinceUser = true;
+    } else if (e.type === 'error') {
+      sayInConversation(i18n.t('panel:voice.conversation.errorSpoken', { message: shown.type === 'error' ? shown.message : e.message }));
+      spokeSinceUser = true;
+    } else if (e.type === 'confirmation-request') sayInConversation(i18n.t('panel:voice.conversation.confirmSpoken'));
   };
 
   // "Very low input" hint while a tap-to-talk turn listens: ~4 s with the meter at the bottom.
@@ -349,6 +391,11 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
       case 'notice':
         if (e.code === 'low-input') lowInputNotice();
         else if (e.code === 'quiet-voice') notice(i18n.t('panel:voice.notices.quiet-voice'), 12_000, { page: 'voice' as const, label: i18n.t('panel:voice.openSettings') });
+        else if (e.code === 'adapted') {
+          // discreet: the strip says it for a few seconds, nothing to do for the user
+          set((s) => ({ voice: { ...s.voice, adapted: Date.now() } }));
+          setTimeout(() => set((s) => (s.voice.adapted && Date.now() - s.voice.adapted >= 3900 ? { voice: { ...s.voice, adapted: undefined } } : s)), 4000);
+        }
         break;
       case 'state': {
         if (quietTimer) clearTimeout(quietTimer);
@@ -401,10 +448,12 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
         // The composer shows the voice strip exactly while the conversation mode is on.
         set((s) => ({
           inputMode: e.active ? 'voice' : 'text',
-          voice: { ...s.voice, conversation: e.active, muted: e.active && e.muted, level: e.active && !e.muted ? s.voice.level : 0 },
+          voice: { ...s.voice, conversation: e.active, muted: e.active && e.muted, autoMuted: e.active && e.muted && e.autoMuted === true, level: e.active && !e.muted ? s.voice.level : 0 },
           focusNonce: e.active ? s.focusNonce : s.focusNonce + 1,
         }));
         if (e.active && !get().expanded) api.setExpanded(true);
+        // "Coupe le micro" said aloud: the mute is the user's choice, kept as a setting.
+        if (e.active && !e.autoMuted && getSettings().voice.micMuted !== e.muted) settings.getState().update({ voice: { micMuted: e.muted } });
         break;
       case 'error': {
         const err = describeVoiceError(e.code, e.message);
@@ -598,6 +647,7 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
       if (!get().expanded) api.setExpanded(true);
       void (async () => {
         // Keyboard actions are blocked while an OpenDive window is active: hand focus back first.
+        reclaimEpoch++;
         await runtime.beforeTask().catch(() => undefined);
         try {
           await session.send(t, { via });
@@ -622,13 +672,13 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     stayPaused: () => session.stayPaused?.(),
     // Resuming from the panel / tray: the panel has the focus (the user clicked it), so give it back to
     // the app the agent works in first, otherwise the next observation (and keyboard actions) hit the panel.
-    resume: () => void Promise.resolve(shell.restoreFocus()).catch(() => undefined).finally(() => session.resume()),
+    resume: () => void Promise.resolve(handBack()).catch(() => undefined).finally(() => session.resume()),
 
     confirm(id, approved) {
       set((s) => ({ transcript: markConfirmationResolved(s.transcript, id, approved) }));
       session.confirm(id, approved);
       // The panel took the focus to receive Y / N: hand it back so the next action types in the right app.
-      void shell.restoreFocus();
+      void handBack();
     },
     answer(id, text) {
       const a = text.trim();
@@ -686,8 +736,11 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
       if (!v || !getSettings().voice.enabled) return api.openSettings('voice');
       clearVoiceError();
       if (get().notice && get().noticeAction?.page === 'voice') notice(null);
-      // Conversation mode: mute / unmute, or interrupt the answer while it plays.
-      if (get().voice.conversation && v.toggleListen) return v.toggleListen();
+      // Conversation mode: mute / unmute (kept as a setting), or interrupt the answer while it plays.
+      if (get().voice.conversation && v.toggleListen) {
+        if (get().voice.muted || v.state !== 'speaking') return api.setMicMuted(!get().voice.muted);
+        return v.toggleListen();
+      }
       const trigger = getSettings().voice.trigger;
       // Hands-free trigger: the mic button (re)enters the conversation mode.
       if (trigger === 'hands-free' && v.startConversation) return enterConversation();
@@ -698,6 +751,17 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
       // Minimal controllers (demo): emulate the tap with press / release.
       if (v.state === 'listening') v.pttUp();
       else v.pttDown();
+    },
+
+    setMicMuted(m) {
+      // Muting never stops or pauses the task; the choice is a setting (kept for the next time).
+      if (getSettings().voice.micMuted !== m) settings.getState().update({ voice: { micMuted: m } });
+      void runtime.voice?.setMuted?.(m).catch(() => undefined);
+    },
+    setReplyAloud(on) {
+      // The controller stops the answer playing at once when this turns off (refresh).
+      if (getSettings().voice.replyAloud !== on) settings.getState().update({ voice: { replyAloud: on } });
+      if (!on && get().voice.state === 'speaking') void runtime.voice?.interrupt().catch(() => undefined);
     },
 
     openSettings(page) {
@@ -714,6 +778,11 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
         return;
       }
       if (id === 'pushToTalk') {
+        // Conversation mode: the push-to-talk key unmutes a muted microphone (it listens hands-free anyway).
+        if (get().voice.conversation) {
+          if (phase === 'pressed' && get().voice.muted) api.setMicMuted(false);
+          return;
+        }
         if (phase === 'pressed') api.pttDown();
         else api.pttUp();
         return;
@@ -750,6 +819,24 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     claimKeyboard() {
       if (typeof document !== 'undefined' && document.hasFocus()) return;
       void shell.panel.claimKeyboard?.();
+    },
+
+    pointerDownOnPanel(claim) {
+      if (!isTaskStatus(get().transcript.status) || typeof document === 'undefined') return;
+      session.userAtPanel?.();
+      let wanted = claim || document.hasFocus();
+      const down = Date.now();
+      const until = down + 1500;
+      const epoch = reclaimEpoch;
+      const tick = () => {
+        if (Date.now() > until || epoch !== reclaimEpoch || !isTaskStatus(get().transcript.status)) return;
+        if (document.hasFocus()) wanted = true;
+        // only when an agent action finished since the press (it is what moved the keyboard; a
+        // click of the user elsewhere is left alone)
+        else if (wanted && lastAgentActionAt > down) void shell.panel.claimKeyboard?.();
+        setTimeout(tick, 60);
+      };
+      setTimeout(tick, 60);
     },
 
     escape(now = Date.now()) {
@@ -794,7 +881,7 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
       set({ confirmNew: false });
       // The task goes on: the panel took the keyboard focus for the question, hand it back to the app the
       // agent works in (the agent refuses to act while an OpenDive window has the focus), like Resume does.
-      void Promise.resolve(shell.restoreFocus()).catch(() => undefined);
+      void Promise.resolve(handBack()).catch(() => undefined);
     },
 
     fixModels() {

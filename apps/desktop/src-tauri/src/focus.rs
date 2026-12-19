@@ -234,6 +234,17 @@ pub fn activate_own_x11_window(id: u32) {
     }
 }
 
+/// The X server's `_NET_ACTIVE_WINDOW` (X11 / XWayland), read on its own connection.
+#[cfg(target_os = "linux")]
+pub fn active_x11_window() -> Option<u32> {
+    use x11rb::connection::Connection;
+    std::env::var_os("DISPLAY")?;
+    let (c, screen) = x11rb::connect(None).ok()?;
+    let root = c.setup().roots.get(screen)?.root;
+    let at = x11::atoms(&c)?;
+    x11::active_window(&c, root, &at)
+}
+
 /// Wayland sessions (GNOME): the panel gives the keyboard focus away by itself.
 pub mod wayland {
     use crate::windows::PANEL;

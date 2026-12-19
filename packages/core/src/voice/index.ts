@@ -31,6 +31,8 @@ export {
   GATE,
   gateUtterance,
   isClearSentence,
+  isMuteCommand,
+  isSteerSentence,
   isNoiseTranscript,
   ISOLATION_LEVELS,
   NearVoiceTracker,
@@ -39,6 +41,8 @@ export {
   taskCommandIn,
 } from './isolation';
 export type { GateParams, GateResult, TaskCommand } from './isolation';
+export { JUDGE, judgeUtterance, UserVoiceRange } from './judge';
+export type { JudgeContext, JudgeParams, JudgeResult, VoiceRangeInfo } from './judge';
 export { captureErrorCode, VoiceError, voiceErrorCode } from './errors';
 export { matchesSttSample, sttTestSample, testSpeechRole, TTS_TEST_PHRASE } from './role-test';
 export type { SpeechRole, SpeechRoleTestOptions } from './role-test';

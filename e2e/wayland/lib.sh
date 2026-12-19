@@ -79,7 +79,8 @@ app_start() {
   "$BIN" "$@" >"$OUT/app.log" 2>&1 &
   APP_PID=$!; PIDS+=("$APP_PID")
   wait_window '^OpenDive$' 60 || return 1
-  PANEL="$WIN_ID"; sleep 3
+  # no wait for the interface (see e2e/lib/common.sh e2e_start)
+  PANEL="$WIN_ID"; sleep "${E2E_BOOT_WAIT:-0}"
 }
 audit() { python3 -I "$E2E_ROOT/e2e/lib/audit.py" "$XDG_DATA_HOME" "$@"; }
 wait_audit() { local t=${3:-60} i; for ((i = 0; i < t * 4; i++)); do audit "$1" | grep -qF -- "$2" && return 0; sleep 0.25; done; return 1; }

@@ -156,6 +156,19 @@ export interface A11yOptions {
   maxNodes: number;
   /** Keep only actionable / text-bearing nodes that are on screen. */
   interactiveOnly: boolean;
+  /**
+   * Additive, optional: the window the agent is working in. When the active window is unknown or
+   * is one of OpenDive's own windows, this one is read instead (if it still shows) and the
+   * snapshot's `window.focused` is false.
+   */
+  target?: A11yTargetWindow;
+}
+
+/** The agent's target window: matched by `id` (an earlier snapshot's), else `pid` + `title`, else the largest window of `pid`. */
+export interface A11yTargetWindow {
+  id?: string;
+  pid?: number;
+  title: string;
 }
 
 /** Additive, optional (lot "agent loop"): options of `A11yApi.pageText`. */
@@ -163,6 +176,8 @@ export interface PageTextOptions {
   /** Cut the text at this many characters (native default 60 000). */
   maxChars?: number;
   timeBudgetMs?: number;
+  /** Same rule as `A11yOptions.target`. */
+  target?: A11yTargetWindow;
 }
 
 /**
@@ -182,6 +197,8 @@ export interface PageText {
   nodes: number;
   /** False when the window has no document node (then the text of the whole window). */
   document: boolean;
+  /** False when the window read is the target window (`PageTextOptions.target`), not the active one. */
+  focused?: boolean;
 }
 
 export interface A11yApi {
@@ -264,6 +281,13 @@ export interface SegmentStats {
   voiceProb: number;
   /** The audio is the denoised stream (else only conditioned). */
   denoised: boolean;
+  /** Brightness of the voiced windows (first-difference energy over energy), dB; a far voice is darker. Additive (0.3.1). */
+  brightnessDb?: number | null;
+  /** Clear-voice windows the native took for a far voice (not in `voicedMs`), ms. Additive (0.3.1). */
+  farMs?: number | null;
+  /** Gap depth between syllables (85th − 15th percentile of the window levels), plain / denoised, dB; reverberation fills the gaps of a far voice. Additive (0.3.1). */
+  dipDb?: number | null;
+  cleanDipDb?: number | null;
 }
 
 /** Live meter (~10 Hz): what the voice isolation takes for the user's voice right now. */

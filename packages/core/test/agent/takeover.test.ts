@@ -45,6 +45,27 @@ describe('takeover rules (robust, not timing-dependent)', () => {
     expect(Date.now() - t0).toBeGreaterThanOrEqual(800); // it waited for the hand to be still
   });
 
+  it('a press on the panel holds the next input action for a moment (the keyboard stays on the panel)', async () => {
+    const h = setup({
+      takeover: { interactionGraceMs: 0 },
+      steps: [
+        { toolCalls: [{ name: 'click', input: { element: 1, ...act } }] },
+        { toolCalls: [{ name: 'done', input: { summary: 'done' } }] },
+      ],
+    });
+    const perform = h.platform.input.perform.bind(h.platform.input);
+    let performedAt = 0;
+    h.platform.input.perform = async (a, o) => { performedAt = Date.now(); return perform(a, o); };
+    const t0 = Date.now();
+    const sent = h.session.send('do it');
+    h.session.userAtPanel?.(); // the user presses the panel while the model thinks
+    await sent;
+    expect(h.of('done')).toHaveLength(1);
+    expect(performedAt - t0).toBeGreaterThanOrEqual(1400);
+    // no task: nothing to hold
+    h.session.userAtPanel?.();
+  });
+
   it('a collision reported by the native side is retried once after the pointer is idle, without pausing', async () => {
     const h = setup({
       takeover: { interactionGraceMs: 0 },

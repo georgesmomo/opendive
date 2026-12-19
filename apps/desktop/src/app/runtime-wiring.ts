@@ -174,7 +174,7 @@ export async function createRealRuntime({ platform, settings }: { platform: Plat
             else if (e.type === 'notice') diagLog('warn', 'voice', `notice ${e.code}: ${e.message}`);
             else if (e.type === 'conversation') {
               const v = getSettings().voice;
-              diagLog('info', 'voice', `conversation ${e.active ? 'on' : 'off'}${e.muted ? ' (muted)' : ''}${e.reason ? ` reason ${e.reason}` : ''} (barge-in ${v.bargeIn ? 'on: mic open while speaking' : 'off: half-duplex'})`);
+              diagLog('info', 'voice', `conversation ${e.active ? 'on' : 'off'}${e.muted ? (e.autoMuted ? ' (muted while the agent works)' : ' (muted)') : ''}${e.reason ? ` reason ${e.reason}` : ''} (barge-in ${v.bargeIn ? 'on: mic open while speaking' : 'off: half-duplex'}; spoken answers ${v.replyAloud === false ? 'off' : 'on'}; during a task ${v.duringTask ?? 'steer'})`);
             }
             else diagLog('info', 'voice', e.type);
           })

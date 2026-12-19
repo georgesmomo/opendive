@@ -408,6 +408,17 @@ describe('agent session: questions, skills, perception', () => {
     expect(promptTexts(second!).some((t) => t.includes('The user answered: blue'))).toBe(true);
   });
 
+  it('a spoken answer stays a spoken turn (the voice controller then speaks the rest of the task)', async () => {
+    const h = setup({ steps: [{ toolCalls: [{ name: 'ask_user', input: { question: 'Which colour?' } }] }, { text: 'Blue it is.' }] });
+    h.session.on((e) => { if (e.type === 'question') h.session.answer(e.id, 'blue', { via: 'voice' }); });
+    await h.session.send('paint it', { via: 'voice' });
+    expect(h.of('user-message').map((m) => m.via)).toEqual(['voice', 'voice']);
+    const t = setup({ steps: [{ toolCalls: [{ name: 'ask_user', input: { question: 'Name?' } }] }, { text: 'Hi' }] });
+    t.session.on((e) => { if (e.type === 'question') t.session.answer(e.id, 'Zoe'); });
+    await t.session.send('greet me');
+    expect(t.of('user-message').map((m) => m.via)).toEqual(['text', 'text']);
+  });
+
   it('a message sent while a question is pending answers it', async () => {
     const h = setup({ steps: [{ toolCalls: [{ name: 'ask_user', input: { question: 'Name?' } }] }, { text: 'Hi Zoe' }] });
     const running = h.session.send('greet me');

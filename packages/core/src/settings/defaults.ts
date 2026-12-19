@@ -59,8 +59,12 @@ export function defaultSettings(): Settings {
       // chosen on the bench (docs/PROGRESS.md, Lot I): no false trigger from a TV / babble once
       // the user's voice is known, word accuracy unchanged in a quiet room.
       isolation: 'strict',
-      // While a task runs, only a spoken stop / pause / resume acts on it.
-      duringTask: 'commands',
+      // While a task runs, what the user says is a new instruction for it (stop / pause / resume /
+      // yes / no stay commands); noise and far voices are filtered by the isolation, not by a keyword.
+      duringTask: 'steer',
+      replyAloud: true,
+      micMuted: false,
+      muteWhileWorking: false,
     },
     speed: { model: 'default', cursor: 'balanced' },
     safety: {

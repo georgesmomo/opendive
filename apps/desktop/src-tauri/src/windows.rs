@@ -618,6 +618,52 @@ fn panel_x11_id<R: Runtime>(w: &WebviewWindow<R>) -> Option<u32> {
     }
 }
 
+/// The panel was just mapped (start, tray, `--show`): Mutter downgrades the activation of a window
+/// mapped without a user timestamp to "demands attention". Ask like a pager until it has the
+/// focus: polled every 30 ms, asked again every 150 ms, for 2 s at most. The first request goes out
+/// as soon as the window is mapped (it used to wait 250 ms: keys typed meanwhile went to the
+/// previous window, scripts/focus-stress.sh gnome `show`).
+/// Bumped when the panel is hidden or minimised on purpose: a pending activation stops.
+static HIDE_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn activate_panel_until_focused<R: Runtime>(w: &WebviewWindow<R>) {
+    #[cfg(target_os = "linux")]
+    {
+        let Some(id) = panel_x11_id(w) else {
+            return;
+        };
+        // X11 calls only from this thread (no window API of the app: a call from a worker thread
+        // while the panel was minimised hung the event loop, scenario 11); a hide stops it.
+        let epoch = HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst);
+        let _ = std::thread::Builder::new()
+            .name("od-panel-activate".into())
+            .spawn(move || {
+                let start = std::time::Instant::now();
+                let mut last: Option<std::time::Instant> = None;
+                while start.elapsed() < std::time::Duration::from_millis(2000) {
+                    std::thread::sleep(std::time::Duration::from_millis(30));
+                    if HIDE_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != epoch {
+                        return;
+                    }
+                    if crate::focus::active_x11_window() == Some(id) {
+                        log::debug!(
+                            "panel focused {} ms after the show",
+                            start.elapsed().as_millis()
+                        );
+                        return;
+                    }
+                    if last.is_none_or(|t| t.elapsed().as_millis() >= 150) {
+                        log::debug!("panel shown without the focus: activating it");
+                        crate::focus::activate_own_x11_window(id);
+                        last = Some(std::time::Instant::now());
+                    }
+                }
+            });
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = w;
+}
+
 /// Show (and focus) or hide the panel. Showing also restores a minimised panel.
 pub fn panel_set_visible<R: Runtime>(app: &AppHandle<R>, visible: bool) {
     if let Some(w) = app.get_webview_window(PANEL) {
@@ -638,31 +684,20 @@ pub fn panel_set_visible<R: Runtime>(app: &AppHandle<R>, visible: bool) {
             #[cfg(target_os = "linux")]
             if let Some(id) = panel_x11_id(&w) {
                 if was_visible {
+                    // Not repeated: retrying here (thread) hung the X11 `--toggle` of a minimised
+                    // panel (scenario 11, twice); a minimised panel then sometimes stays minimised
+                    // under GNOME (`wayland-e2e.sh journey`, 2 runs of 4): not solved.
                     crate::focus::activate_own_x11_window(id);
                 } else {
                     // Re-mapped (tray, `--show`): the map itself is downgraded the same way, and a
                     // panel left "needing attention" under GNOME swallowed the first click on it
                     // (Mutter used that press to focus it; the page never saw it). Once the window
                     // is mapped, ask again like a pager, until it has the focus (max ~1.5 s).
-                    let w2 = w.clone();
-                    let _ = std::thread::Builder::new()
-                        .name("od-panel-activate".into())
-                        .spawn(move || {
-                            for _ in 0..6 {
-                                std::thread::sleep(std::time::Duration::from_millis(250));
-                                if !w2.is_visible().unwrap_or(false) {
-                                    return;
-                                }
-                                if w2.is_focused().unwrap_or(false) {
-                                    return;
-                                }
-                                log::debug!("panel shown without the focus: activating it");
-                                crate::focus::activate_own_x11_window(id);
-                            }
-                        });
+                    activate_panel_until_focused(&w);
                 }
             }
         } else {
+            HIDE_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let _ = w.hide();
         }
         tray_sync_panel(app, visible);
@@ -737,6 +772,7 @@ pub fn panel_minimize_impl<R: Runtime>(app: &AppHandle<R>) {
         // A panel that is not in the taskbar could never be restored by the user: hide it to the
         // tray instead (the tray menu and the CLI flags bring it back).
         if window_prefs(app).show_in_taskbar {
+            HIDE_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let _ = w.minimize();
             tray_sync_panel(app, false);
         } else {

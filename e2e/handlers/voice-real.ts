@@ -35,7 +35,9 @@ const scenario: Scenario = {
       // E2E_ISOLATION (off|light|standard|strict|max) / E2E_DURING_TASK (commands|steer); unset = app defaults.
       // "Before this change" = E2E_ISOLATION=off E2E_DURING_TASK=steer.
       ...(process.env.E2E_ISOLATION ? { isolation: process.env.E2E_ISOLATION } : {}),
-      ...(process.env.E2E_DURING_TASK ? { duringTask: process.env.E2E_DURING_TASK } : {}),
+      ...(process.env.E2E_DURING_TASK ? { duringTask: process.env.E2E_DURING_TASK, duringTaskSet: true } : {}),
+      // E2E_REPLY_ALOUD=0: spoken answers off (the strip's speaker button), seeded.
+      ...(process.env.E2E_REPLY_ALOUD === '0' ? { replyAloud: false } : {}),
       // E2E_VOICE_LANGUAGE_SET=1: the user chose it (an unchosen "auto" is migrated to "ui").
       ...(lang !== undefined ? { language: lang, ...(process.env.E2E_VOICE_LANGUAGE_SET ? { languageSet: true } : {}) } : {}),
     },
@@ -53,6 +55,21 @@ const scenario: Scenario = {
   handler: (req) => {
     const task = currentTask(req);
     const t = task.text.toLowerCase();
+    const delayMs = Number(process.env.E2E_ANSWER_DELAY_MS ?? 0);
+    // Lot V3, task-steer: the user's second request said while the meteo task runs ("Non, cherche
+    // plutôt les horaires du musée") arrives as a steering message: the task switches to it.
+    if (/mus[ée]e/.test(t)) {
+      if (task.results >= 1) return { delayMs: 300, toolCalls: [call('done', { summary: 'Le musée est ouvert de neuf heures à dix-huit heures, tous les jours sauf le lundi.' })] };
+      return { delayMs: 500, toolCalls: [call('wait', { seconds: 1 })] };
+    }
+    // a long spoken answer (the speaker button must stop it at once)
+    // (E2E_LONG_ANSWER=1: any other request gets it — Whisper mishears the "mairie" fixture now and then)
+    if (/mairie/.test(t) || (process.env.E2E_LONG_ANSWER === '1' && !/m[ée]t[ée]o|navigateur/.test(t))) {
+      return {
+        delayMs,
+        text: 'Le site de la mairie propose les démarches en ligne, les horaires des services, les actualités de la ville et les menus des cantines. On y trouve aussi les comptes rendus des conseils municipaux, les offres d’emploi, et le formulaire pour signaler un problème sur la voie publique.',
+      };
+    }
     // Noisy cases of scenario 13: "Ouvre le navigateur et cherche la météo…" = a ~30 s task of
     // steps (waits and scrolls) during which noise, other voices and commands are played.
     if (/m[ée]t[ée]o|navigateur/.test(t)) {
@@ -61,7 +78,10 @@ const scenario: Scenario = {
       // waits only: a click / scroll / key would hit the OpenDive panel in the sandbox (blocked)
       return { delayMs: 600, toolCalls: [call('wait', { seconds: 1.5 + (task.results % 3) * 0.5 })] };
     }
-    if (/italie|italy/.test(t)) return { text: "La capitale de l'Italie est Rome." };    return { text: 'Douze plus trente font quarante-deux.' };
+    if (/italie|italy/.test(t)) return { delayMs, text: "La capitale de l'Italie est Rome." };
+    if (/douze|trente|12|30/.test(t)) return { delayMs, text: 'Douze plus trente font quarante-deux.' };
+    // anything else (the human-variation set): a short answer
+    return { delayMs, text: 'Bien reçu.' };
   },
 };
 export default scenario;

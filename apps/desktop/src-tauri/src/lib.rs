@@ -108,7 +108,12 @@ fn show_panel_at_start<R: tauri::Runtime>(app: &AppHandle<R>) {
         }
         let _ = windows::place_panel(&panel);
         let _ = panel.show();
+        // Mapped from the event loop (not from `setup`), the window manager may ignore the position
+        // set while unmapped (openbox put the panel at 0,0): place it again once mapped.
+        let _ = windows::place_panel(&panel);
         let _ = panel.set_focus();
+        // GNOME may map it "needing attention" without the keyboard: ask like a pager.
+        windows::activate_panel_until_focused(&panel);
         log::debug!("panel shown (start)");
     }
 }
@@ -376,6 +381,26 @@ pub fn run() {
             // `general.window`: always on top / taskbar, from the settings file (defaults: on).
             windows::sync_window_prefs(&handle);
             focus::start();
+            // `kill` (SIGTERM) or Ctrl+C: quit like the tray's Quit, so `RunEvent::Exit` runs
+            // (the desktop accessibility flag OpenDive turned on is put back there).
+            #[cfg(unix)]
+            {
+                let h = handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    use tokio::signal::unix::{SignalKind, signal};
+                    let (Ok(mut term), Ok(mut int)) = (
+                        signal(SignalKind::terminate()),
+                        signal(SignalKind::interrupt()),
+                    ) else {
+                        return;
+                    };
+                    tokio::select! {
+                        _ = term.recv() => log::info!("SIGTERM: quitting"),
+                        _ = int.recv() => log::info!("SIGINT: quitting"),
+                    }
+                    h.exit(0);
+                });
+            }
             #[cfg(target_os = "linux")]
             {
                 // AppImage: install the launcher + icons the shell needs to show the dock icon.

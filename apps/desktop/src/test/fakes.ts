@@ -100,7 +100,14 @@ export class FakeVoice implements VoiceController {
   pttUp() {
     this.calls.push('pttUp');
   }
-  async say() {}
+  said: string[] = [];
+  async say(text: string) {
+    this.said.push(text);
+  }
+  async setMuted(m: boolean) {
+    this.calls.push(m ? 'mute' : 'unmute');
+    this.muted = m;
+  }
   async interrupt() {
     this.calls.push('interrupt');
   }

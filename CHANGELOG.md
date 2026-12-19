@@ -11,6 +11,34 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+### Added
+
+- Voice mode: two buttons in the voice strip, both remembered — the microphone (mute / unmute; muting never stops or pauses the running task, the strip says "Microphone muted"; the voice shortcut or the push-to-talk key also unmutes; saying "mute the mic" / "coupe le micro" mutes) and a speaker (spoken answers on / off: off, the agent answers in text and you keep talking; turning it off while it speaks stops the speech at once). Settings → Voice: "Spoken answers in voice mode" and "Mute the microphone while the agent works".
+
+### Changed
+
+- Voice mode is a free conversation: talk whenever you want. A sentence said while the agent works is given to the task as a new instruction (as a typed message is), shown as your message and acknowledged in the strip ("Heard, adapting"); "stop", "wait", "resume", "yes", "no" still act as commands. Nothing has to be said first, and the "say “stop”" hint is gone. The former rule (only commands during a task) is still in Settings → Voice → "During a task" → "Commands only"; a 0.3.0 setting that was never chosen moves to the new default.
+- Voice isolation, the near-voice decision: your voice is now judged against your own usual level and its range, learnt from your turns (one person at a laptop varies by 15 dB and more between takes), together with the voice probability, the signal over the room, the duration and whether another voice was heard just before. A soft but clear take after a silence is taken for you and the app adapts to it by itself (the strip says "Soft voice recognised"); short replies such as "oui", "non", "stop", "vas-y" pass. Noise, typing, music and a TV or people talking on and on stay ignored. Each level of the slider is described in Settings → Voice.
+
+### Fixed
+
+- Voice mode: after a question answered by voice, the rest of that task — its final summary included — was shown but not spoken. Every turn is now answered aloud: summaries, answers, questions, a task that ends without a word ("Done."), errors and the confirmation cards ("say yes or no").
+- Voice mode: your own voice was rejected again and again as a "far voice" when you spoke a little more softly than your loudest take, and short replies were rejected as too short.
+- Voice mode: a sentence heard while the agent was answering, and transcribed once it was done, was thrown away ("ignored busy"); it is now the next request.
+- Tap-to-talk: a mic click or `opendive --shortcut voiceToggle` made right as the app started could stop listening by itself after ~0.2 s ("Nothing was recorded"): the early shortcut was delivered twice (start, then stop), and a click during the voice start-up could be ignored. Each early shortcut is now delivered once, and a click during the start-up is handled when the voice is ready.
+
+- Typing right after clicking a button of the panel (Show / Hide conversation, New conversation, Settings…) or right after closing the Settings went nowhere: the keys went to the button. They now go to the message box.
+- Keys typed the moment the panel appears at start-up were lost: the panel now appears once it can take them, and what is typed while it finishes loading lands in the message box.
+- Clicking the panel's header and pressing Escape twice did not stop the task: the click put the window manager in "move window" mode, which ate the first Escape. The panel now moves only when you actually drag its header. And while a task runs, a click on the panel holds the agent's next action for a moment, so its next click in the other app no longer takes the keyboard away from under your fingers.
+- GNOME: after `--show`, the tray or `--toggle`, the panel asks for the keyboard as soon as it is on screen instead of 250 ms later, so the first keys typed are not sent to the previous window.
+- A click on the message box always gives it the keyboard, also when the window manager did not focus the panel for that click (GNOME), and the box no longer looks focused when another app has the keyboard.
+- `read_page` / `activate_item` work in Chrome and other Chromium-based browsers, without any browser flag: on GNOME Wayland a native Chrome window was never found as the active window (Chromium does not report it), the "Next page" link of a results list could be missing from the page text, and the first read in Brave could find no page while the browser was still building its accessibility tree (it now waits up to 3 s). When an app exposes no page text, the agent is told plainly to read the screenshot instead, and reading such a window again no longer counts as progress.
+- GNOME Wayland: when several apps claim to be the active window, the agent's actions are no longer tagged with the wrong app (an action was tagged `chrome` while Firefox had the focus): the app is left unknown instead.
+- Right after you took the mouse, paused, resumed or typed in the panel, the agent could lose the list of elements of the app it works in (the focus was on OpenDive's panel or nowhere) and, with a provider error at that moment, the pause card was replaced by an error. The agent now keeps reading that window, marked "not focused", and a model call that fails while the task is paused leaves it paused: the step is retried after Resume.
+- Linux: OpenDive switches the desktop's accessibility flag on (as a screen reader does) and now switches it back off when it quits — also on `kill` and after a crash, at the next quit — if OpenDive was the one that turned it on and no screen reader runs.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
@@ -79,7 +107,8 @@ entries in French: the app shows these notes in Settings > About.
 - English and French interface, light and dark themes, no telemetry.
 - Linux packages: `.deb` and AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/georgesmomo/opendive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/georgesmomo/opendive/releases/tag/v0.1.0

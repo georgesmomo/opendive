@@ -66,7 +66,8 @@ run_case() {
   local bp=$!
   PIDS+=("$bp")
   local w=""
-  for _ in $(seq 60); do w="$(xdotool search --onlyvisible --name 'FindIt' 2>/dev/null | head -1)"; [[ -n "$w" ]] && break; sleep 0.25; done
+  # PROBE_TITLE: window title to wait for (an Electron app shows its own window, not the site)
+  for _ in $(seq 60); do w="$(xdotool search --onlyvisible --name "${PROBE_TITLE:-FindIt}" 2>/dev/null | head -1)"; [[ -n "$w" ]] && break; sleep 0.25; done
   sleep 4
   [[ "$late_on" == 1 ]] && { set_enabled true; sleep 3; }
   [[ -n "$w" ]] && xdotool windowactivate "$w" 2>/dev/null

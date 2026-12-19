@@ -50,6 +50,13 @@
       "interrupt": "Interrompre la réponse et parler",
       "pausedSpoken": "La tâche est en pause parce que vous avez utilisé la souris. Dites « reprends » ou cliquez sur Reprendre.",
       "pausedByVoiceSpoken": "En pause. Dites « reprends » pour continuer, ou « arrête » pour arrêter la tâche.",
+      "autoMuted": "Micro coupé (je travaille)",
+      "textOnlyHint": "Réponses par écrit",
+      "replyAloudOff": "Couper les réponses parlées (répondre par écrit)",
+      "replyAloudOn": "Réactiver les réponses parlées",
+      "doneSpoken": "C’est fait.",
+      "errorSpoken": "Je n’ai pas pu terminer : {{message}}",
+      "confirmSpoken": "J’ai besoin de votre accord avant cette étape : dites oui ou non.",
       "stt": "la reconnaissance vocale",
       "tts": "la synthèse vocale",
       "and": " et ",
@@ -60,19 +67,23 @@
       "voice": "voix",
       "noise": "bruit",
       "meterHint": "Isolation de la voix : barres en couleur = ce qui est pris pour votre voix, grises = bruit et voix lointaines (Réglages → Voix → Isolation de la voix)",
-      "duringTask": "Dites « arrête » ou « attends » · le reste est ignoré",
+      "duringTask": "Parlez quand vous voulez",
+      "duringTaskCommands": "Seulement « arrête », « attends »…",
+      "adapted": "Voix douce reconnue",
       "ignored": {
-        "far-voice": "Ignoré : bruit ou voix lointaine",
-        "noise-transcript": "Ignoré : bruit de fond",
-        "busy": "Ignoré pendant la tâche (dites « arrête »)",
-        "unclear": "Ignoré : pas assez clair pour changer la tâche"
+        "far-voice": "Pas pris : voix lointaine",
+        "noise-transcript": "Pas pris : bruit",
+        "busy": "Pas pris : commandes seules",
+        "unclear": "Pas pris : trop court"
       },
       "command": {
         "stop": "Arrêté à la voix",
         "pause": "En pause à la voix · dites « reprends »",
         "resume": "Reprise",
         "confirm": "Confirmé à la voix",
-        "deny": "Refusé à la voix"
+        "deny": "Refusé à la voix",
+        "steer": "Entendu, je m’adapte",
+        "mute": "Micro coupé à la voix"
       }
     },
     "notices": {

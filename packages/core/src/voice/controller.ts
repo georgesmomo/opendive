@@ -25,7 +25,8 @@ import { captureErrorCode, errMessage, VoiceError, voiceErrorCode, withTimeout }
 import { chunkDurationMs, concatChunks } from './pcm';
 import { resolveVoiceLanguage, shouldSpeakResponse } from './policy';
 import { analyseSpeech, isLikelyHallucination, normaliseSpeech } from './speech';
-import { busyIsolation, focusNearVoice, gateUtterance, PRIOR_USER_DBFS, isClearSentence, NearVoiceTracker, resolveIsolation, taskCommand, taskCommandIn, type TaskCommand } from './isolation';
+import { focusNearVoice, isMuteCommand, isSteerSentence, resolveIsolation, taskCommand, taskCommandIn, type TaskCommand } from './isolation';
+import { judgeUtterance, UserVoiceRange } from './judge';
 import { RealtimeNotImplementedError } from './realtime';
 import { isResumeCommand, isStopCommand, matchWakePhrase } from './wake';
 
@@ -93,6 +94,8 @@ interface Utterance {
   bargeIn: boolean;
   ignore: boolean;
   wakeCheck: boolean;
+  /** Nothing voice-like was heard in the 1.2 s before it (computed when it ended). */
+  isolated?: boolean;
 }
 
 /** One tap-to-talk turn. */
@@ -146,6 +149,8 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
 
   let state: VoiceState = 'off';
   let started = false;
+  /** The `start()` in flight: a second caller (a click arriving during the start-up) waits for it. */
+  let starting: Promise<void> | null = null;
   let activeTrigger: VoiceTrigger | null = null;
   let activeCaptureKey = '';
   let captureOn = false;
@@ -197,10 +202,23 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
   let capOp: Promise<void> = Promise.resolve();
   /** `voice.trigger` as of the last start / refresh (refresh reacts to a change only). */
   let seenTrigger: VoiceTrigger | null = null;
-  // voice isolation: the user's own voice level (far voices are quieter), the level in effect
-  const nearVoice = new NearVoiceTracker(now);
-  let priorRejects = 0;
+  // voice isolation: the user's own voice levels (far voices are quieter), the level in effect
+  const nearVoice = new UserVoiceRange(now);
   let seenIsolation = resolveIsolation(deps.getSettings().voice);
+  /** Last time an utterance was rejected (an utterance after quiet is "isolated"). */
+  let lastOtherVoiceAt = -Infinity;
+  /** When voice-like activity was reported outside an utterance (the last 4 s). */
+  const voiceTimes: number[] = [];
+  /** When the always-on capture opened (0 = closed) and when the last utterance ended. */
+  let listeningSince = 0;
+  let lastSegEndAt = -Infinity;
+  /** When the current utterance started (VAD speech start). */
+  let uttStartedAt = 0;
+  /** A conversation is going on: a turn accepted, an answer spoken, the mode entered. */
+  let engagedAt = -Infinity;
+  /** "Mute while the agent works" muted the microphone (it unmutes it when the task ends). */
+  let autoMuted = false;
+  let seenReplyAloud = deps.getSettings().voice.replyAloud !== false;
   /** Agent status as last reported (what speech may do while a task runs). */
   let agentStatus: string = session.status;
   let pendingConfirm: string | null = null;
@@ -283,6 +301,8 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
   }
 
   function leaveSpeaking() {
+    // an answer was just spoken: the conversation is going on (judge.ts, `engaged`)
+    if (conversation) engagedAt = now();
     if (duplexPaused) {
       // The answer is over: listen again once its echo has died out (laptop speakers).
       scheduleResume(opt.echoTailMs);
@@ -320,6 +340,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       const want = captureWanted();
       if (captureOn && (!want || force)) {
         captureOn = false;
+        listeningSince = 0;
         clearNoAudio();
         await audio.stopCapture().catch((e) => emitError(e, 'device'));
       }
@@ -338,6 +359,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         }
         captureOn = true;
         framesSeen = false;
+        listeningSince = now();
         clearNoAudio();
         noAudioTimer = setTimeout(() => {
           noAudioTimer = null;
@@ -358,6 +380,37 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         if (conversation) void leaveConversation('device');
       },
     );
+  }
+
+  /** Mutes / unmutes the conversation microphone (the mode, and any task, go on). */
+  function applyMute(m: boolean, auto: boolean): Promise<void> {
+    if (!conversation || micMuted === m) {
+      if (!m) autoMuted = false;
+      return Promise.resolve();
+    }
+    micMuted = m;
+    autoMuted = m && auto;
+    utt = null;
+    emitConversation();
+    return syncCapture().then(
+      () => rest(),
+      (e) => {
+        emitError(e, captureErrorCode(e));
+        return leaveConversation('device');
+      },
+    );
+  }
+
+  /**
+   * "Mute while the agent works" (`voice.muteWhileWorking`): the microphone closes when a task
+   * starts thinking / acting and reopens when it ends, asks a question or needs a yes / no. A mute
+   * chosen by the user is never undone here.
+   */
+  function autoMute(status: string) {
+    if (!conversation) return;
+    const working = status === 'thinking' || status === 'acting';
+    if (working && settings().voice.muteWhileWorking === true && !micMuted) void applyMute(true, true);
+    else if (!working && autoMuted && micMuted) void applyMute(false, false);
   }
 
   /** Conversation, half-duplex: an answer is about to be spoken → close the microphone first. */
@@ -458,13 +511,12 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     resolveIdle();
   }
 
-  // Conversation mode: answers to spoken requests are always spoken (that is the mode); elsewhere
-  // "Speak responses" decides.
-  const shouldSpeak = () =>
-    started &&
-    (conversation
-      ? settings().voice.enabled && (lastVia === 'voice' || settings().voice.alwaysSpeak === true)
-      : shouldSpeakResponse(settings().voice, lastVia));
+  // Conversation mode: every answer is spoken — final summaries, questions, short answers — unless
+  // the user turned spoken answers off in the strip (`replyAloud`). (0.3.0 spoke only after a
+  // turn marked "voice"; an answer to a question was marked "text", so the rest of that task,
+  // its summary included, was silent.) Elsewhere "Speak responses" decides.
+  const replyAloud = () => settings().voice.replyAloud !== false;
+  const shouldSpeak = () => started && (conversation ? settings().voice.enabled && replyAloud() : shouldSpeakResponse(settings().voice, lastVia));
 
   function onAgent(e: AgentEvent) {
     switch (e.type) {
@@ -501,6 +553,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         agentStatus = e.status;
         if (e.status === 'idle' || e.status === 'error') pendingConfirm = null;
         agentBusy = BUSY_STATUSES.has(e.status);
+        autoMute(e.status);
         if (e.status === 'idle' || e.status === 'error' || e.status === 'awaiting-user') {
           awaitingReply = false;
           if (state === 'waiting-agent' && !loop) {
@@ -530,7 +583,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
    * no speech (nothing was sent, or the recogniser returned noise-text), `null` on failure (error
    * already emitted).
    */
-  async function transcribe(chunk: PcmChunk, source: UtteranceInfo['source'], beforeStt?: () => void, stats?: SegmentStats): Promise<{ text: string; silent?: true } | null> {
+  async function transcribe(chunk: PcmChunk, source: UtteranceInfo['source'], beforeStt?: () => void, stats?: SegmentStats, soft = false): Promise<{ text: string; silent?: true } | null> {
     const s = settings();
     const b = s.roles.stt;
     // `voice.language` is the only source of truth (an old `roles.stt.language` such as "ui" was
@@ -538,14 +591,17 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     const language = resolveVoiceLanguage(s);
     let audioIn = chunk;
     if (opt.speechCheck) {
-      const a = analyseSpeech(chunk);
+      // With the isolation's statistics the native side already found clear near voice (RNNoise
+      // + the near-voice decision): a one-word reply ("Oui.", "Stop.") only needs the shorter check.
+      const a = analyseSpeech(chunk, { short: !!stats && stats.voicedMs > 0 });
+      const has = a.hasSpeech || (!!stats && stats.voicedMs >= 60);
       const { chunk: normalised, gainDb } = a.hasSpeech ? normaliseSpeech(chunk, a) : { chunk, gainDb: 0 };
       const { lowLevel: _l, hasSpeech: _h, ...m } = a;
       emit({
         type: 'utterance',
-        info: { source, ...m, gainDb, sent: a.hasSpeech, ...(language ? { language } : {}), ...(b?.model ? { sttModel: b.model } : {}), ...(stats ? { isolation: stats } : {}) },
+        info: { source, ...m, gainDb, sent: has, ...(language ? { language } : {}), ...(b?.model ? { sttModel: b.model } : {}), ...(stats ? { isolation: stats } : {}) },
       });
-      if (!a.hasSpeech) return { text: '', silent: true };
+      if (!has) return { text: '', silent: true };
       if (a.lowLevel) {
         emit({ type: 'notice', code: 'low-input', message: `The microphone is very quiet (voice at ${Math.round(a.speechDbfs)} dBFS): raise the input volume in the system sound settings.` });
       }
@@ -570,7 +626,8 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         return { text: '', silent: true };
       }
       // A real transcript from the near voice: its level is the user's own voice level.
-      if (stats && text) nearVoice.learn(stats);
+      if (stats && text) nearVoice.learn(stats, soft);
+      if (text) engagedAt = now();
       if (r.language) lastLanguage = r.language;
       return { text };
     } catch (e) {
@@ -601,11 +658,15 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
   }
 
   /**
-   * Speech heard while a task runs (conversation mode). The rule, by default
-   * (`voice.duringTask: 'commands'`): only a spoken command acts — stop ("arrête", "stop",
-   * "annule"), pause ("attends", "pause"), resume ("reprends", "continue") when paused, and
-   * yes / no while a confirmation waits. Anything else is shown as ignored and changes nothing.
-   * With `duringTask: 'steer'` a clear sentence (3+ words) also steers the task, as before.
+   * Speech heard while a task ran (conversation mode), from the user's near voice (noise and far
+   * voices were already dropped by `judgeUtterance`). Commands first: stop ("arrête", "stop",
+   * "annule"), pause ("attends", "pause"), resume ("reprends", "continue") when paused, yes / no
+   * while a confirmation waits, "coupe le micro". Then, by default (`voice.duringTask: 'steer'`),
+   * any other sentence is given to the task as a new instruction — exactly what a typed message
+   * does while the agent works (it adapts, or switches to the new request) — shown as a user
+   * message and acknowledged in the strip. No keyword is needed. With `duringTask: 'commands'`
+   * (the 0.3.0 rule, an option) anything else is shown as ignored. If the task ended while the
+   * sentence was being transcribed, it is the next request (never dropped as "busy").
    */
   async function taskSpeech(text: string) {
     emit({ type: 'final', text });
@@ -614,6 +675,19 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       emit({ type: 'ignored', reason, text });
       rest();
     };
+    if (conversation && isMuteCommand(text)) {
+      await applyMute(true, false);
+      emit({ type: 'task-command', command: 'mute' });
+      return;
+    }
+    // The task ended (or asked something) while this was transcribed: it is the next turn.
+    if (st === 'idle' || st === 'error' || st === 'awaiting-user' || st === undefined) {
+      // a late "stop" / "attends": nothing left to stop, only the voice (if it speaks)
+      const late = taskCommand(text, ['stop', 'pause']);
+      if (late === 'stop') return void (await stopSpeech(), rest());
+      if (late === 'pause') return rest();
+      return command(text, true);
+    }
     if (st === 'awaiting-confirmation' && pendingConfirm) {
       const c = taskCommand(text, ['stop', 'yes', 'no']);
       if (c === 'stop') return stopTask();
@@ -627,10 +701,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       return ignore('busy');
     }
     const c: TaskCommand | null = taskCommandIn(text, ['stop', 'pause', 'resume']);
-    if (c === 'stop') {
-      if (st === 'idle' || st === 'error') return ignore('busy'); // the task already ended
-      return stopTask();
-    }
+    if (c === 'stop') return stopTask();
     if (c === 'pause') {
       if (st === 'thinking' || st === 'acting') {
         session.pause();
@@ -650,11 +721,22 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       }
       return ignore('busy'); // nothing to resume
     }
-    if (settings().voice.duringTask === 'steer' && (st === 'thinking' || st === 'acting' || st === 'paused')) {
-      if (isClearSentence(text)) return command(text, true);
-      return ignore('unclear');
-    }
-    return ignore('busy');
+    if (settings().voice.duringTask === 'commands') return ignore('busy');
+    if (st === 'awaiting-confirmation') return ignore('busy'); // only yes / no / stop answer a confirmation card
+    if (!isSteerSentence(text)) return ignore('unclear');
+    return steer(text);
+  }
+
+  /** A new instruction for the running task, spoken: the session's steering path (like typing). */
+  function steer(text: string) {
+    lastVia = 'voice';
+    awaitingReply = true;
+    agentBusy = true;
+    emit({ type: 'task-command', command: 'steer' });
+    void Promise.resolve()
+      .then(() => session.send(text, { via: 'voice' }))
+      .catch((e) => emitError(e, 'agent'));
+    rest();
   }
 
   async function command(text: string, final = false) {
@@ -685,7 +767,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         const id = pendingQuestion;
         pendingQuestion = null;
         lastVia = 'voice';
-        session.answer(id, text);
+        session.answer(id, text, { via: 'voice' });
         awaitingReply = true;
         agentBusy = true;
         setState('waiting-agent');
@@ -734,6 +816,8 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
 
   async function processSegment(seg: SpeechSegment, u: Utterance) {
     if (!started || u.ignore) return;
+    // Muted: the capture is closed; a late event of the closing capture is never a turn.
+    if (conversation && micMuted) return;
     if (u.bargeIn && seg.durationMs < opt.falseStartMs) return rest();
     if (u.wakeCheck) {
       const text = (await transcribe(seg.audio, 'vad'))?.text;
@@ -747,36 +831,52 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       return setState('armed');
     }
     deps.earcons?.listenStop?.();
-    // Voice isolation: only the user's near voice goes further (stricter while a task runs).
+    // Voice isolation: only the user's near voice goes further (see judge.ts: level against the
+    // user's own range, voice probability, SNR, duration, isolation in time; no doubt zone while a
+    // task runs — noise must never steer a task).
     const running = taskRunning();
+    const commandsOnly = running && settings().voice.duringTask === 'commands';
     const level = resolveIsolation(settings().voice);
-    const gateLevel = running ? busyIsolation(level) : level;
-    const learnt = nearVoice.level();
-    const g = gateUtterance(seg.stats, gateLevel, learnt ?? PRIOR_USER_DBFS[gateLevel] ?? null, { command: running });
+    const ctx = {
+      command: commandsOnly,
+      busy: running,
+      isolated: u.isolated === true,
+      // a conversation is going on: a turn accepted or an answer spoken lately (entering the mode is not enough)
+      engaged: now() - engagedAt <= 180_000,
+    };
+    const g = judgeUtterance(seg.stats, level, nearVoice, ctx);
+    const tag = running && g.ok === false && g.why !== 'far' ? ' (a task runs)' : '';
     if (!g.ok) {
-      emit({ type: 'ignored', reason: 'far-voice', detail: `${seg.durationMs} ms, ${g.why}: ${g.detail}${learnt === null && g.why === 'far' ? ' (assumed near-voice level: no turn accepted yet)' : ''}` });
-      // A clear voice rejected only because of the assumed level, twice: maybe it IS the user.
-      if (learnt === null && g.why === 'far' && seg.stats && seg.stats.voiceProb >= 0.9 && ++priorRejects === 2) {
-        emit({ type: 'notice', code: 'quiet-voice', message: `A clear voice at ${Math.round(seg.stats.voiceDbfs)} dBFS was taken for a voice far away: if it was you, come closer to the microphone, raise the input volume or choose a lighter voice isolation.` });
-      }
+      nearVoice.noteRejected(seg.stats ?? { voiceDbfs: -100 }, g);
+      emit({ type: 'ignored', reason: 'far-voice', detail: `${seg.durationMs} ms, ${g.why}: ${g.detail}${g.userLike ? ' (user-like)' : ''}${tag}` });
+      lastOtherVoiceAt = now();
       return rest();
     }
-    // While a task runs only a short command can act on it: a long utterance is not even sent.
-    if (running && settings().voice.duringTask !== 'steer' && seg.durationMs > opt.maxCommandMs) {
+    if (g.doubt) emit({ type: 'notice', code: 'adapted', message: `Soft voice accepted as the user's: ${seg.durationMs} ms, ${g.detail ?? ''}` });
+    // While a task runs only a short command can act on it ('commands' option): a long utterance is not even sent.
+    if (commandsOnly && seg.durationMs > opt.maxCommandMs) {
       emit({ type: 'ignored', reason: 'busy', detail: `${seg.durationMs} ms > ${opt.maxCommandMs} ms while a task runs: not a command, not transcribed` });
       return rest();
     }
     const gen = convGen;
     // "Transcribing" only once the segment is known to hold a voice (noise is dropped silently).
     let text = (
-      await transcribe(seg.audio, 'vad', running ? undefined : () => setState('transcribing'), seg.stats)
+      await transcribe(seg.audio, 'vad', running ? undefined : () => setState('transcribing'), seg.stats, g.ok && g.doubt === true)
     )?.text;
     if (!started) return;
     if (gen !== convGen) return rest(); // the conversation was left meanwhile: drop it
     // Hands-free: noise that transcribes to nothing is not worth an error message.
     if (!text) return rest();
-    // Heard while a task ran: a command or nothing (even if the task ended meanwhile).
-    if (running) return taskSpeech(text);
+    // Heard while a task ran: a command, a new instruction for it, or — the task ended meanwhile —
+    // the next request (taskSpeech decides on the status at the time of the transcript).
+    if (running || taskRunning()) return taskSpeech(text);
+    // "Coupe le micro" between tasks.
+    if (conversation && isMuteCommand(text)) {
+      emit({ type: 'final', text });
+      await applyMute(true, false);
+      emit({ type: 'task-command', command: 'mute' });
+      return;
+    }
     if (activeTrigger === 'wake-word') {
       const m = matchWakePhrase(text, settings().voice.wakePhrase);
       if (m && text.slice(0, text.indexOf(m.matched)).trim() === '') {
@@ -918,6 +1018,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       return;
     }
     if (!started || pttActive || activeTrigger === 'push-to-talk') return;
+    uttStartedAt = now();
     if (wakeTimer) {
       clearTimeout(wakeTimer);
       wakeTimer = null;
@@ -958,6 +1059,17 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     if (!started || activeTrigger === 'push-to-talk') return;
     const u = utt ?? { bargeIn: false, ignore: speaking() && !settings().voice.bargeIn, wakeCheck: activeTrigger === 'wake-word' && !engaged() };
     utt = null;
+    // "Alone" (judge.ts, the doubt zone): the microphone has been listening for a while, no other
+    // utterance ended and nothing voice-like was reported in the 1.2 s before this one started.
+    const t = now();
+    const startedAt = uttStartedAt || t - seg.durationMs;
+    uttStartedAt = 0;
+    u.isolated =
+      listeningSince > 0 &&
+      listeningSince <= startedAt - 1700 &&
+      startedAt - 500 - Math.max(lastOtherVoiceAt, lastSegEndAt) >= 1200 &&
+      !voiceTimes.some((v) => v >= startedAt - 1700 && v < startedAt - 500);
+    lastSegEndAt = t;
     segChain = segChain.then(() => processSegment(seg, u)).catch((e) => emitError(e));
   }
 
@@ -996,13 +1108,15 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
   }
 
   const emitConversation = (reason?: 'user' | 'errors' | 'disabled' | 'device') =>
-    emit({ type: 'conversation', active: conversation, muted: micMuted, ...(reason ? { reason } : {}) });
+    emit({ type: 'conversation', active: conversation, muted: micMuted, ...(reason ? { reason } : {}), ...(micMuted && autoMuted ? { autoMuted: true } : {}) });
 
   async function enterConversation(origin: 'trigger' | 'user') {
     if (conversation) return;
     conversation = true;
     convOrigin = origin;
-    micMuted = false;
+    // "Micro coupé" is a setting: entering the mode again keeps the microphone as the user left it.
+    micMuted = settings().voice.micMuted === true;
+    autoMuted = false;
     duplexPaused = false;
     convErrors = 0;
     utt = null;
@@ -1066,6 +1180,13 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     if (audio.onActivity) {
       subs.push(
         audio.onActivity((activity) => {
+          // A voice-like sound outside an utterance (a TV, people talking, sub-threshold speech):
+          // the next utterance is not "alone" (see judge.ts, the doubt zone).
+          if (!utt && activity.voice >= 0.5 && activity.levelDbfs >= activity.noiseDbfs + 10) {
+            const t = now();
+            voiceTimes.push(t);
+            while (voiceTimes.length && voiceTimes[0]! < t - 4000) voiceTimes.shift();
+          }
           if (started) emit({ type: 'activity', activity });
         }),
       );
@@ -1094,34 +1215,44 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
   });
   session.on(onAgent);
 
+  async function startNow() {
+    const s = settings();
+    if (!s.voice.enabled) return emitError(new VoiceError('voice-disabled', 'Voice is turned off. Enable it in Settings → Voice.'));
+    if (s.voice.engine === 'realtime') return emitError(new RealtimeNotImplementedError(), 'realtime-unavailable');
+    started = true;
+    seenTrigger = s.voice.trigger;
+    subscribe();
+    if (s.voice.trigger === 'hands-free') {
+      // The hands-free trigger is the conversation mode, entered by itself.
+      conversation = true;
+      convOrigin = 'trigger';
+      micMuted = s.voice.micMuted === true;
+      duplexPaused = false;
+      convErrors = 0;
+      emitConversation();
+    }
+    try {
+      await configure();
+    } catch (e) {
+      emitError(e, captureErrorCode(e));
+      await api.stop();
+    }
+  }
+
   const api: VoiceControllerApi = {
     get state() {
       return state;
     },
 
     async start() {
+      // Already starting (the panel's own start-up): wait for it, so the caller sees the final
+      // state ('idle') instead of 'off' — an early mic click / `voiceToggle` is handled once, then.
+      if (starting) return starting;
       if (started) return;
-      const s = settings();
-      if (!s.voice.enabled) return emitError(new VoiceError('voice-disabled', 'Voice is turned off. Enable it in Settings → Voice.'));
-      if (s.voice.engine === 'realtime') return emitError(new RealtimeNotImplementedError(), 'realtime-unavailable');
-      started = true;
-      seenTrigger = s.voice.trigger;
-      subscribe();
-      if (s.voice.trigger === 'hands-free') {
-        // The hands-free trigger is the conversation mode, entered by itself.
-        conversation = true;
-        convOrigin = 'trigger';
-        micMuted = false;
-        duplexPaused = false;
-        convErrors = 0;
-        emitConversation();
-      }
-      try {
-        await configure();
-      } catch (e) {
-        emitError(e, captureErrorCode(e));
-        await api.stop();
-      }
+      starting = startNow().finally(() => {
+        starting = null;
+      });
+      return starting;
     },
 
     get conversation() {
@@ -1133,6 +1264,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
 
     async startConversation() {
       if (!started) await api.start();
+      else if (starting) await starting;
       if (!started) return; // disabled / realtime / no microphone: the error is already emitted
       await enterConversation('user');
     },
@@ -1142,17 +1274,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     },
 
     async setMuted(m: boolean) {
-      if (!conversation || micMuted === m) return;
-      micMuted = m;
-      utt = null;
-      emitConversation();
-      await syncCapture().then(
-        () => rest(),
-        (e) => {
-          emitError(e, captureErrorCode(e));
-          return leaveConversation('device');
-        },
-      );
+      await applyMute(m, false);
     },
 
     async stop() {
@@ -1197,6 +1319,16 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         seenTrigger = s.voice.trigger;
         if (s.voice.trigger === 'hands-free' && !conversation) return enterConversation('trigger');
         if (was === 'hands-free' && conversation && convOrigin === 'trigger') return leaveConversation('user');
+      }
+      // Spoken answers turned off (the strip's speaker button): the answer playing stops at once,
+      // the rest of it stays in the panel as text.
+      const aloud = s.voice.replyAloud !== false;
+      if (aloud !== seenReplyAloud) {
+        seenReplyAloud = aloud;
+        if (!aloud && conversation && (speaking() || pending.length)) {
+          await stopSpeech();
+          rest();
+        }
       }
       // Voice isolation: applied live to the running capture (no restart).
       const iso = resolveIsolation(s.voice);

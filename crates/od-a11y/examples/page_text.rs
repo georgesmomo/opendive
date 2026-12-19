@@ -14,6 +14,7 @@ fn main() {
     let opts = od_a11y::PageTextOptions {
         max_chars: val("--max-chars"),
         time_budget_ms: None,
+        target: None,
     };
     // `--no-enable`: do not switch `org.a11y.Status.IsEnabled` on (pure probe).
     let enable = !args.iter().any(|a| a == "--no-enable");

@@ -201,8 +201,12 @@ inaccessible, dans un fichier lisible par vous seul, non chiffré). Le fichier j
   conversation** (« Passer à la voix ») : écoute, transcription, action, réponse à voix haute, nouvelle écoute.
   Semi-duplex par défaut, pour que les haut-parleurs ne soient pas pris pour vous.
 - **Isolation de la voix** sur l'appareil (suppression du bruit RNNoise et filtre de voix proche) : le clavier, la
-  musique, la télévision ou des personnes plus éloignées ne déclenchent pas de demande. Pendant une tâche, seules de
-  courtes commandes agissent : « arrête », « attends », « reprends », et oui ou non sur une confirmation.
+  musique, la télévision ou des personnes plus éloignées ne déclenchent pas de demande ; votre propre voix est jugée
+  par rapport à son niveau habituel, appris au fil des tours, même quand vous parlez plus doucement. Parlez quand vous
+  voulez : une phrase dite pendant une tâche devient une nouvelle consigne pour elle, « arrête », « attends »,
+  « reprends », oui et non restent des commandes (ou, en option, seulement les commandes).
+- Dans la bande vocale, **couper le micro** (la tâche continue) et **couper les réponses parlées** (l'agent répond
+  par écrit et vous continuez à parler), deux choix mémorisés.
 - **Moteurs vocaux** : tout point d'accès de transcription et de synthèse compatible OpenAI, Groq, Deepgram,
   ElevenLabs, ou entièrement sur l'appareil (Whisper, Supertonic 3, détection de voix Silero ; téléchargés à la
   demande). Interface en français et en anglais.

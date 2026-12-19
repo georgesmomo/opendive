@@ -307,8 +307,20 @@ describe('speaking and barge-in', () => {
     await until(() => t.voice.state === 'armed');
   });
 
-  it('typed questions get text answers unless alwaysSpeak', async () => {
+  it('conversation mode answers every turn aloud, typed or not, unless spoken answers are off', async () => {
     const t = setup();
+    await t.voice.start();
+    await t.session.send('typed question');
+    t.session.reply('a', 'A typed answer.');
+    await until(() => t.tts.texts.length === 1);
+    t.setVoice({ replyAloud: false });
+    t.session.reply('b', 'Text only.');
+    await new Promise((r) => setTimeout(r, 30));
+    expect(t.tts.texts).toEqual(['A typed answer.']);
+  });
+
+  it('outside the conversation mode typed questions get text answers unless alwaysSpeak', async () => {
+    const t = setup({ trigger: 'push-to-talk' });
     await t.voice.start();
     await t.session.send('typed question');
     t.session.reply('a', 'A typed answer.');
@@ -454,6 +466,27 @@ describe('tap-to-talk (mic button) and error reporting', () => {
     await until(() => t.voice.state === 'idle');
     expect(t.states()).toEqual(['idle', 'listening', 'transcribing', 'waiting-agent', 'speaking', 'idle']);
     expect(errors(t)).toEqual([]);
+  });
+
+  it('a tap that arrives while the controller is still starting is handled once, when ready (not dropped)', async () => {
+    const t = setup({ trigger: 'push-to-talk' }, { noSpeechMs: 5000, noAudioMs: 5000 });
+    // The panel's own start-up runs; an early `voiceToggle` / click does what micClick does.
+    const panelStart = t.voice.start();
+    expect(t.voice.state).toBe('off');
+    const seen = await t.voice.start().then(() => t.voice.state);
+    expect(seen).toBe('idle'); // the second caller waited for the start in flight
+    t.voice.toggleListen();
+    await panelStart;
+    expect(t.voice.state).toBe('listening');
+    await until(() => t.audio.capturing);
+    // The release-regression failure: the turn ended by itself ~150 ms in (too-short). It must
+    // keep listening until the end of speech, a second tap or the maximum duration.
+    for (let i = 0; i < 3; i++) t.audio.emitRaw(raw100(7));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(t.voice.state).toBe('listening');
+    expect(t.audio.capturing).toBe(true);
+    expect(errors(t)).toEqual([]);
+    expect(t.states()).toEqual(['idle', 'listening']);
   });
 
   it('a second tap ends the turn with what was recorded', async () => {

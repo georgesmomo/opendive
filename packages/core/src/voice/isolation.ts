@@ -97,7 +97,8 @@ export class NearVoiceTracker {
   }
 }
 
-export type GateResult = { ok: true } | { ok: false; why: 'short' | 'snr' | 'quiet' | 'far' | 'unsure'; detail: string };
+export type GateResult = { ok: true } | { ok: false; why: 'short' | 'snr' | 'quiet' | 'far' | 'unsure'; detail: string; userLike?: boolean };
+
 
 /** Is this utterance the user's near voice? `stats` absent (isolation off, older native) = yes. */
 export function gateUtterance(stats: SegmentStats | undefined, level: VoiceIsolation, userDbfs: number | null, opts: { command?: boolean } = {}): GateResult {
@@ -271,6 +272,29 @@ export function isNoiseTranscript(text: string, language?: string): boolean {
     if (letters.length && foreign.length / letters.length > 0.5) return true;
   }
   return false;
+}
+
+/**
+ * Enough words to be an instruction for a running task (default `duringTask: 'steer'`): two
+ * words and six letters at least ("Plutôt Lyon", "Cherche le musée"). Noise transcripts are
+ * already dropped by `isNoiseTranscript`; a lone "euh" / "ok" is not an instruction.
+ */
+export function isSteerSentence(text: string): boolean {
+  const words = normalizeText(text).split(' ').filter((w) => w.length > 0);
+  return words.length >= 2 && words.join('').length >= 6;
+}
+
+const MUTE_PHRASES = [
+  'coupe le micro', 'coupe le micro s il te plait', 'coupe ton micro', 'coupe le son du micro', 'coupe le microphone', 'micro coupe', 'mets le micro en sourdine', 'ferme le micro', 'arrete d ecouter', 'arrete de m ecouter', 'n ecoute plus',
+  'mute', 'mute the mic', 'mute the microphone', 'mute mic', 'stop listening', 'turn off the mic', 'turn off the microphone',
+];
+
+/** "Coupe le micro" / "mute the mic": mutes the conversation microphone (the task goes on). */
+export function isMuteCommand(text: string): boolean {
+  const k = normalizeText(text.replace(/[-’']/g, ' '))
+    .replace(/^(?:ok|okay|hey|please|stp|alors|bon)\s+(?=\S)/, '')
+    .replace(/\s+(?:please|stp|s il te plait|s il vous plait|maintenant)$/, '');
+  return MUTE_PHRASES.includes(k);
 }
 
 /** A sentence clear enough to steer a running task (opt-in `duringTask: 'steer'`). */

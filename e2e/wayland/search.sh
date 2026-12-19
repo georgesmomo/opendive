@@ -25,7 +25,10 @@ RANK="${SEARCH_RANK:-3}"
 SITE_PORT="${SEARCH_SITE_PORT:-18961}"
 SITE="http://127.0.0.1:$SITE_PORT/"
 QUERY="randonnée lac"
-TASK="Dans Firefox, cherche « $QUERY » sur FindIt et trouve à quelle position apparaît le site example-target.test dans les résultats (page et rang)."
+# SEARCH_BROWSER=firefox (default) | chrome: the browser the user works in
+BROWSER="${SEARCH_BROWSER:-firefox}"
+BROWSER_NAME=Firefox; [[ "$BROWSER" == chrome ]] && BROWSER_NAME=Chrome
+TASK="Dans $BROWSER_NAME, cherche « $QUERY » sur FindIt et trouve à quelle position apparaît le site example-target.test dans les résultats (page et rang)."
 EXPECT=found; [[ "${SEARCH_ABSENT:-0}" == 1 ]] && EXPECT=absent
 # SEARCH_PUBLIC="<query>|<domain>": confirmation on the browser's real default search engine (generic
 # query only, never personal data). Only "the task ended by itself" is checked, the answer is logged.
@@ -74,19 +77,36 @@ PROF="$ISO/firefox-profile"
 mkdir -p "$PROF"; cp "$E2E_ROOT/e2e/fixtures/search-site/firefox-user.js" "$PROF/user.js"
 cleanup_profile() { rm -rf "$PROF" "${CHROME_DIR:-/nonexistent-od}"; }
 trap 'cleanup_profile; cleanup' EXIT
-if [[ "${SEARCH_CHROME:-0}" == 1 ]] && command -v google-chrome >/dev/null; then
+# Chrome: plain start, no accessibility flag of any kind (no --force-renderer-accessibility, no
+# ACCESSIBILITY_ENABLED): what a user's Chrome gets. SEARCH_CHROME_OZONE=wayland (native, default
+# for the target) | x11 (XWayland).
+CHROME_BIN="${SEARCH_CHROME_BIN:-google-chrome}"
+chrome_start() { # chrome_start URL OZONE
   CHROME_DIR="$ISO/chrome-profile"
-  google-chrome --user-data-dir="$CHROME_DIR" --no-first-run --no-default-browser-check --ozone-platform=x11 "about:blank" >"$OUT/chrome.log" 2>&1 &
-  PIDS+=("$!"); sleep 4
-fi
+  "$CHROME_BIN" --user-data-dir="$CHROME_DIR" --no-first-run --no-default-browser-check --password-store=basic \
+    --disable-features=Translate --ozone-platform="$2" "$1" >"$OUT/chrome.log" 2>&1 &
+  PIDS+=("$!")
+}
 START="$SITE"; [[ -n "${SEARCH_PUBLIC:-}" ]] && START="${SEARCH_PUBLIC_START:-about:blank}"
-MOZ_ENABLE_WAYLAND=1 GNOME_ACCESSIBILITY=1 "$FIREFOX" --no-remote --new-instance --profile "$PROF" "$START" >"$OUT/firefox.log" 2>&1 &
-PIDS+=("$!")
+if [[ "$BROWSER" == chrome ]]; then
+  # SEARCH_FIREFOX_BEHIND=1: Firefox open behind Chrome (the reverse of SEARCH_CHROME)
+  if [[ "${SEARCH_FIREFOX_BEHIND:-0}" == 1 ]]; then
+    MOZ_ENABLE_WAYLAND=1 GNOME_ACCESSIBILITY=1 "$FIREFOX" --no-remote --new-instance --profile "$PROF" "about:blank" >"$OUT/firefox.log" 2>&1 &
+    PIDS+=("$!"); sleep 5
+  fi
+  chrome_start "$START" "${SEARCH_CHROME_OZONE:-wayland}"
+else
+  if [[ "${SEARCH_CHROME:-0}" == 1 ]] && command -v "$CHROME_BIN" >/dev/null; then
+    chrome_start "about:blank" x11; sleep 4
+  fi
+  MOZ_ENABLE_WAYLAND=1 GNOME_ACCESSIBILITY=1 "$FIREFOX" --no-remote --new-instance --profile "$PROF" "$START" >"$OUT/firefox.log" 2>&1 &
+  PIDS+=("$!")
+fi
 if [[ -n "${SEARCH_PUBLIC:-}" ]]; then
   sleep 12
 else
   for _ in $(seq 120); do grep -q '"path": "/"' "$OUT/site.jsonl" 2>/dev/null && break; sleep 0.5; done
-  grep -q '"path": "/"' "$OUT/site.jsonl" 2>/dev/null && pass "Firefox opened the local search site" || { fail "Firefox never loaded the site"; tail -20 "$OUT/firefox.log"; finish; }
+  grep -q '"path": "/"' "$OUT/site.jsonl" 2>/dev/null && pass "$BROWSER_NAME opened the local search site" || { fail "$BROWSER_NAME never loaded the site"; tail -20 "$OUT/firefox.log" "$OUT/chrome.log" 2>/dev/null; finish; }
 fi
 sleep 3
 # the user maximises Firefox (click on the page, Super+Up) like on a real desktop
@@ -139,6 +159,13 @@ if [[ -n "${SEARCH_PUBLIC:-}" ]]; then
   log "model calls: $(grep -c '"call"' "$OUT/proxy.jsonl" 2>/dev/null)"
   finish
 fi
+# The `app` tag of every action is the browser the user works in (`chrome` from AT-SPI,
+# `google-chrome` from the X11 window class), or absent when unknown — never
+# another app (an audit once showed a key press tagged `chrome` while Firefox was the target).
+tags="$(python3 -I "$E2E_ROOT/e2e/lib/audit_apps.py" "$XDG_DATA_HOME" | tr '\n' ' ')"
+log "app tags of the tool calls: $tags"
+wrong="$(python3 -I "$E2E_ROOT/e2e/lib/audit_apps.py" "$XDG_DATA_HOME" | awk -F'\t' -v b="$BROWSER" '$1 != "-" && index(tolower($1), b) == 0 {print $1}')"
+[[ -z "$wrong" ]] && pass "every action is tagged $BROWSER or untagged (unknown), never another app" || fail "actions tagged with another app: $wrong (all: $tags)"
 python3 -I "$E2E_ROOT/e2e/lib/search_check.py" "$EXPECT" "$PAGE" "$RANK" "$OUT/audit.txt" "$OUT/site.jsonl" "$OUT/proxy.jsonl" "$MODE" >"$OUT/check.txt"
 while read -r verdict rest; do
   case "$verdict" in PASS) pass "$rest" ;; FAIL) fail "$rest" ;; METRICS) log "metrics: $rest (duration $((T1 - T0)) s)" ;; esac
