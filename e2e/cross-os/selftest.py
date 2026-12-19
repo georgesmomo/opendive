@@ -131,11 +131,16 @@ def main() -> int:
                         desk.click(panel.x + panel.w // 2, panel.y + 20)
                     shot("10-panel-clicked")
                 elif req == "settings-pane-opened":
-                    time.sleep(2.5)
+                    pane, names = [], []
+                    for _ in range(20):  # System Settings can take several seconds to appear
+                        time.sleep(0.5)
+                        names = sorted({f"{w.owner}:{w.title}" if w.owner else w.title for w in desk.windows()})
+                        pane = [n for n in names if "Settings" in n or "Privacy" in n]
+                        if pane:
+                            break
+                    time.sleep(1.0)
                     shot("04-permission-settings-pane")
-                    names = sorted({f"{w.owner}:{w.title}" if w.owner else w.title for w in desk.windows()})
                     summary["windowsAfterOpenSettings"] = names
-                    pane = [n for n in names if "Settings" in n or "Einstellungen" in n or "Privacy" in n]
                     step("permission-settings-pane.window", bool(pane), pane or names[:30])
                     # close it again so it does not cover the target window
                     if desk.IS_WIN:
