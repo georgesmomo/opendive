@@ -3700,7 +3700,7 @@ dependencies = [
 
 [[package]]
 name = "od-a11y"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "accessibility-sys",
  "async-io",
@@ -3720,7 +3720,7 @@ dependencies = [
 
 [[package]]
 name = "od-audio"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "bzip2 0.6.1",
@@ -3738,7 +3738,7 @@ dependencies = [
 
 [[package]]
 name = "od-input"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "core-graphics",
  "enigo",
@@ -3755,7 +3755,7 @@ dependencies = [
 
 [[package]]
 name = "od-screen"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "fast_image_resize",
@@ -3797,7 +3797,7 @@ dependencies = [
 
 [[package]]
 name = "opendive"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "ashpd",
  "base64 0.22.1",

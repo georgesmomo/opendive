@@ -40,7 +40,7 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 url = "2"
 base64 = "0.22"
-tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
+tokio = { version = "1", features = ["sync", "time", "rt", "macros", "signal"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"

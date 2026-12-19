@@ -133,11 +133,23 @@ export interface VoiceSettings {
    */
   isolation?: 'off' | 'light' | 'standard' | 'strict' | 'max';
   /**
-   * What speech does while a task runs (conversation mode). `commands` (default): only a spoken
-   * stop / pause / resume acts, anything else is ignored. `steer`: a clear sentence also changes
-   * the task's course (the former behaviour, opt-in).
+   * What speech does while a task runs (conversation mode). `steer` (default since 0.3.1): a
+   * sentence from the user's near voice is given to the running task as a new instruction, like a
+   * typed message; stop / pause / resume / yes / no still act as commands. `commands`: only those
+   * commands act, anything else is ignored (the 0.3.0 default).
    */
   duringTask?: 'commands' | 'steer';
+  /** True once the user chose `duringTask`; a saved `commands` without it (0.3.0 default) becomes `steer`. */
+  duringTaskSet?: boolean;
+  /**
+   * Conversation mode: the answers are spoken (default true). Off: the agent answers in text only
+   * while the user keeps talking. Toggled by the speaker button of the voice strip.
+   */
+  replyAloud?: boolean;
+  /** Conversation mode: the microphone is muted (the voice strip's mic button); the mode and any task go on. */
+  micMuted?: boolean;
+  /** Conversation mode: mute the microphone by itself while the agent works, unmute when it is done or asks. */
+  muteWhileWorking?: boolean;
 }
 
 export type ConfirmLevel = 'always' | 'sensitive' | 'never';

@@ -539,10 +539,10 @@
         "strict": "Stricte",
         "max": "Maximale",
         "offHint": "Aucune réduction de bruit : tout son assez fort compte (ancien comportement). Pour les tests seulement.",
-        "lightHint": "Permissive : pièce calme ou micro très faible. Un peu de bruit peut encore être transcrit.",
-        "standardHint": "Retire le bruit continu et les bruits brefs, ignore les voix nettement plus faibles que la vôtre. Un peu plus tolérante que « Stricte » si votre voix est faible ou lointaine.",
-        "strictHint": "Recommandée (par défaut) : bruit, clavier, télé ou personnes qui parlent à côté sont ignorés ; seule une voix nette et proche du micro compte. Parlez normalement.",
-        "maxHint": "Lieu très bruyant : seule votre voix nette et proche compte ; une parole faible ou lointaine est ignorée. Parlez distinctement, près du micro."
+        "lightHint": "Permissive : pièce calme ou micro très faible. Une voix jusqu’à 16 dB sous votre niveau habituel compte (24 dB pour une prise douce et isolée) ; un peu de bruit ou une télé peut encore être transcrit.",
+        "standardHint": "Retire le bruit continu et les bruits brefs ; compte une voix jusqu’à 11 dB sous votre niveau habituel (18 dB pour une prise douce, nette et isolée). Un peu plus tolérante que « Stricte ».",
+        "strictHint": "Recommandée (par défaut) : compte votre voix jusqu’à 8 dB sous votre niveau habituel, et jusqu’à 14 dB pour une prise douce mais nette précédée d’un silence (11 dB pendant une tâche) ; l’application apprend l’étendue de votre voix et s’y adapte seule. Bruit, clavier, musique, télé qui parle sans arrêt sont ignorés.",
+        "maxHint": "Lieu très bruyant : seule une voix nette, proche, à moins de 6 dB de votre niveau habituel compte ; une parole douce est ignorée. Parlez distinctement, près du micro."
       },
       "meter": "Ce qui est entendu",
       "meterHint": "Cliquez sur Tester et parlez : les barres en couleur sont prises pour votre voix, les grises pour du bruit. Déplacez le curseur en parlant pour voir la différence.",
@@ -554,17 +554,21 @@
       "noise": "bruit",
       "duringTask": "Pendant une tâche",
       "duringTaskOptions": {
-        "commands": "Seulement arrête / attends / reprends",
-        "steer": "Aussi changer la tâche par une phrase"
+        "steer": "Conversation libre",
+        "commands": "Seulement les commandes"
       },
       "duringTaskHints": {
-        "commands": "Recommandé. Pendant que l’agent travaille, seuls « arrête », « annule », « attends » / « pause » et « reprends » agissent ; tout le reste est ignoré (affiché discrètement).",
-        "steer": "Une phrase claire de 3 mots ou plus change aussi le cours de la tâche en cours. Le bruit et les sons brefs restent ignorés."
-      }
+        "steer": "Par défaut. Parlez quand vous voulez : ce que vous dites pendant que l’agent travaille devient une nouvelle consigne pour la tâche (comme un message écrit), sans mot-clé ; « arrête », « attends », « reprends », « oui », « non » restent des commandes. Le bruit et les voix lointaines sont filtrés par l’isolation de la voix.",
+        "commands": "Pendant que l’agent travaille, seuls « arrête », « annule », « attends » / « pause », « reprends », « oui » et « non » agissent ; tout le reste est ignoré (affiché discrètement)."
+      },
+      "replyAloud": "Réponses parlées en mode vocal",
+      "replyAloudHint": "Désactivé : l’agent répond par écrit seulement et vous continuez à parler (aussi depuis l’icône haut-parleur de la bande vocale).",
+      "muteWhileWorking": "Couper le micro pendant que l’agent travaille",
+      "muteWhileWorkingHint": "Le micro se coupe dès que l’agent agit et se rouvre quand il a fini, pose une question ou attend votre accord. La tâche n’est jamais arrêtée."
     },
     "speakTitle": "Parole et tours de parole",
     "speak": "Dire les réponses",
-    "speakHint": "Lit à voix haute les réponses aux demandes faites avec le bouton micro. En mode vocal, les réponses sont toujours dites.",
+    "speakHint": "Lit à voix haute les réponses aux demandes faites avec le bouton micro. En mode vocal, c’est le réglage « Réponses parlées en mode vocal » (ou l’icône haut-parleur) qui décide.",
     "alwaysSpeak": "Dire aussi les réponses aux questions écrites",
     "alwaysSpeakHint": "Par défaut, texte en entrée = texte en sortie.",
     "bargeIn": "Interrompre en parlant (casque uniquement)",

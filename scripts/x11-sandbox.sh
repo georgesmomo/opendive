@@ -108,4 +108,11 @@ dbus-run-session -- bash -c '
   # D-Bus-activates at-spi-bus-launcher (org.a11y.Bus) on the private bus.
   dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus \
     org.a11y.Bus.GetAddress >/dev/null 2>&1 || echo "x11-sandbox: AT-SPI bus unavailable" >&2
+  # Accessibility on from the start, as on a desktop where it was switched on before (the apps a
+  # scenario starts before OpenDive expose their whole tree at once). In memory only (see above).
+  # OPENDIVE_SANDBOX_A11Y=off starts with it off.
+  if [ "${OPENDIVE_SANDBOX_A11Y:-on}" = on ]; then
+    dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus org.freedesktop.DBus.Properties.Set \
+      string:org.a11y.Status string:IsEnabled variant:boolean:true >/dev/null 2>&1 || true
+  fi
   exec "$@" 2>&3 3>&-' opendive-sandbox "$@" 3>&2 2>"$WORK/dbus.log"

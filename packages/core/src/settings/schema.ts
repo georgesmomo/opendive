@@ -112,6 +112,10 @@ const voiceSchema = z.object({
   endOfSpeechMs: z.number().int().min(100).max(10_000),
   isolation: z.enum(['off', 'light', 'standard', 'strict', 'max']).optional(),
   duringTask: z.enum(['commands', 'steer']).optional(),
+  duringTaskSet: z.boolean().optional(),
+  replyAloud: z.boolean().optional(),
+  micMuted: z.boolean().optional(),
+  muteWhileWorking: z.boolean().optional(),
 });
 
 export const sensitiveKinds = [

@@ -28,6 +28,9 @@ BACKEND="${FOCUS_BACKEND:-x11}"
 if [[ "$BACKEND" == wayland ]]; then
   source "$E2E_ROOT/e2e/wayland/lib.sh"
   UI_SNAP="$EX/snapshot"
+  # the sandbox shell runs with NO_AT_BRIDGE=1: the app and the target must expose their tree
+  export NO_AT_BRIDGE=0 GTK_A11Y=atspi
+  dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus org.a11y.Bus.GetAddress >/dev/null 2>&1 || true
 else
   source "$E2E_ROOT/e2e/lib/common.sh"
   EX="$CARGO_TARGET_DIR/debug/examples"
@@ -81,8 +84,15 @@ type_now() {
   if [[ "$BACKEND" == wayland ]]; then _ui_act "$(_ui_json_text "$1")"; else xdotool type --delay 25 -- "$1"; fi
 }
 key_now() { ui_key "$1"; }
-# the target app's text field (lower part of the maximised target window)
-focus_target() { ui_click 300 560; sleep 0.4; }
+# the target app's text field (lower part of the maximised target window), away from the panel
+# (expanded during a task, it can cover x = 300)
+focus_target() {
+  local x=300
+  if [[ -n "${PANEL:-}" ]] && geom_of "$PANEL" 2>/dev/null && ((X < 300 + 60 && X + WIDTH > 300 - 60)); then
+    x=$((X + WIDTH + 150))
+  fi
+  ui_click "$x" 560; sleep 0.4
+}
 panel_xy() { geom_of "$PANEL"; }
 geom_of() {
   local g
@@ -170,8 +180,13 @@ for ((I = 1; I <= N; I++)); do
     show|toggle)
       clear_composer; focus_target
       if [[ "$SEQ" == show ]]; then "$BIN" --hide; sleep 0.6; "$BIN" --show; else "$BIN" --toggle; sleep 0.6; "$BIN" --toggle; fi
+      t0=$(date +%s%3N)
       k0="$(keys_mark)"; XF="$(xfocus)"
       type_now "$TOKEN"
+      t1=$(date +%s%3N)
+      # when did the panel get the X focus (polled after typing, up to 3 s)?
+      for _ in $(seq 60); do [[ "$(xdotool getactivewindow 2>/dev/null)" == "$PANEL" ]] && break; sleep 0.05; done
+      NOTE="typing ended $((t1 - t0)) ms after the CLI returned; panel focused by $(($(date +%s%3N) - t0)) ms ($(xfocus))"
       ;;
     header|newconv)
       clear_composer; focus_target
@@ -212,7 +227,10 @@ for ((I = 1; I <= N; I++)); do
       wait_audit_count tool-call $((calls0 + 1)) 30 || NOTE="task never acted"
       if [[ "$SEQ" == escpanel ]]; then click_composer; elif [[ "$SEQ" == escheader ]]; then click_header_gap; else focus_target; fi
       k0="$(keys_mark)"; XF="$(xfocus)"
-      key_now Escape; sleep 0.15; key_now Escape
+      # one input session for both presses: under GNOME every `act` call opens a new Mutter session
+      # (~0.35 s), and two calls could put the presses further apart than a double press (600 ms)
+      if [[ "$BACKEND" == wayland ]]; then _ui_act '{"type":"key","combo":"Escape"}' sleep:150 '{"type":"key","combo":"Escape"}'
+      else key_now Escape; sleep 0.15; key_now Escape; fi
       stopped=0; wait_audit_count stop $((stops0 + 1)) 5 && stopped=1
       WS="$(webview_state)"; KEYS="$(grep -a 'webview\[input:panel\]: keydown' "$OUT/app.log" | tail -n +"$((k0 + 1))" | grep -c 'key=Escape' || true)"
       VALUE="stopped=$stopped"

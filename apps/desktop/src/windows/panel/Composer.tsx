@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUp, AudioLines, Camera, Compass, CornerDownLeft, Keyboard, LoaderCircle, Mic, MicOff, MessageCircleQuestion, MousePointer2, Sparkles, Video, type LucideIcon } from 'lucide-react';
+import { ArrowUp, AudioLines, Camera, Compass, CornerDownLeft, Keyboard, LoaderCircle, Mic, MicOff, MessageCircleQuestion, MousePointer2, Sparkles, Video, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
 import type { AgentMode } from '@opendive/core';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -142,6 +142,39 @@ function MicButton() {
   );
 }
 
+/**
+ * Conversation mode: spoken answers on / off (a setting). Off: the agent answers in text only and
+ * the microphone stays open (nothing to echo), so the user keeps talking.
+ */
+function SpeakerButton() {
+  const { t } = useTranslation('panel');
+  const panel = usePanel();
+  const on = useSettings((s) => s.settings.voice.replyAloud !== false);
+  const label = t(on ? 'voice.conversation.replyAloudOff' : 'voice.conversation.replyAloudOn');
+  const Icon = on ? Volume2 : VolumeX;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          aria-pressed={on}
+          data-testid="speaker-button"
+          data-reply-aloud={on ? 'on' : 'off'}
+          onClick={() => panel.setReplyAloud(!on)}
+          className={cn(
+            'grid size-[36px] shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+            on ? 'text-dim hover:bg-surface-sunken hover:text-foreground' : 'bg-surface-sunken text-faint ring-1 ring-line-strong',
+          )}
+        >
+          <Icon aria-hidden className="size-[18px]" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function waveMode(v: VoiceUiState): WaveMode {
   if (v.conversation && v.muted) return 'still';
   if (LISTENING.has(v.state)) return 'level';
@@ -152,7 +185,7 @@ function waveMode(v: VoiceUiState): WaveMode {
 
 /** What the conversation mode is doing, in words ("J'écoute…", "Micro coupé"…). */
 function conversationLabel(v: VoiceUiState, t: (k: string) => string): string {
-  if (v.muted) return t('voice.conversation.muted');
+  if (v.muted) return t(v.autoMuted ? 'voice.conversation.autoMuted' : 'voice.conversation.muted');
   switch (v.state) {
     case 'transcribing':
       return t('voice.state.transcribing');
@@ -168,14 +201,16 @@ function conversationLabel(v: VoiceUiState, t: (k: string) => string): string {
 }
 
 /**
- * The second line of the conversation strip: a spoken command that just acted, something just
- * ignored (discreet, never an error), or — while a task runs — the rule ("say stop or wait").
+ * The second line of the conversation strip: a spoken command or a new instruction that just
+ * acted, something just ignored (discreet, never an error), a soft take recognised, or — while a
+ * task runs — what speaking does now ("talk any time" / "say stop or wait" with the commands-only option).
  */
-function conversationHint(v: VoiceUiState, taskRunning: boolean, t: (k: string) => string, fallback?: string): { text?: string; tone?: 'ignored' | 'command' } {
+function conversationHint(v: VoiceUiState, taskRunning: boolean, commandsOnly: boolean, t: (k: string) => string, fallback?: string): { text?: string; tone?: 'ignored' | 'command' } {
   if (!v.conversation || v.muted) return { ...(fallback ? { text: fallback } : {}) };
   if (v.command) return { text: t(`voice.isolation.command.${v.command.command}`), tone: 'command' };
   if (v.ignored) return { text: t(`voice.isolation.ignored.${v.ignored.reason}`), tone: 'ignored' };
-  if (taskRunning && v.state !== 'speaking') return { text: t('voice.isolation.duringTask') };
+  if (v.adapted) return { text: t('voice.isolation.adapted'), tone: 'command' };
+  if (taskRunning && v.state !== 'speaking') return { text: t(commandsOnly ? 'voice.isolation.duringTaskCommands' : 'voice.isolation.duringTask') };
   return { ...(fallback ? { text: fallback } : {}) };
 }
 
@@ -183,8 +218,9 @@ function conversationHint(v: VoiceUiState, taskRunning: boolean, t: (k: string) 
 function VoiceStrip({ voice, hint, testId, className }: { voice: VoiceUiState; hint?: string; testId?: string; className?: string }) {
   const { t } = useTranslation('panel');
   const status = usePanelState((s) => s.transcript.status);
+  const commandsOnly = useSettings((s) => s.settings.voice.duringTask === 'commands');
   const label = voice.conversation ? conversationLabel(voice, t) : voice.state === 'off' || voice.state === 'idle' ? t('voice.idleHint') : t(`voice.state.${voice.state}`);
-  const h = conversationHint(voice, isTaskStatus(status) && status !== 'awaiting-user', t, hint);
+  const h = conversationHint(voice, isTaskStatus(status) && status !== 'awaiting-user', commandsOnly, t, hint);
   const listening = LISTENING.has(voice.state) && !voice.muted;
   return (
     <div
@@ -257,6 +293,7 @@ export function Composer() {
   const hasVoice = usePanelState((s) => s.voice.available);
   const mode = usePanelState((s) => s.mode);
   const holdMode = useSettings((s) => s.settings.voice.trigger === 'push-to-talk');
+  const replyAloud = useSettings((s) => s.settings.voice.replyAloud !== false);
 
   const [text, setText] = useState('');
   const [selRaw, setSel] = useState(0);
@@ -281,7 +318,18 @@ export function Composer() {
       if (!el) return false;
       // Y / N answer a pending confirmation card (PanelView).
       if (/^[yn]$/i.test(s) && pendingInterruption(panel.store.getState().transcript.items)?.kind === 'confirmation') return false;
-      insertIntoField(el, s);
+      // Keys buffered while the panel booted may end with Enter (`\n`): send what came before it.
+      const [first = '', ...more] = s.split('\n');
+      const before = el.value;
+      if (more.length) {
+        // what was typed after that Enter stays in the composer
+        const v = (before + first).trim();
+        if (v && panel.send(v)) {
+          setText(more.join(' ').trim());
+          return true;
+        }
+      }
+      if (first) insertIntoField(el, first);
       return true;
     });
   }, [inputMode, panel]);
@@ -451,7 +499,11 @@ export function Composer() {
             voice={voice}
             testId="voice-area"
             className="min-w-0 flex-1"
-            hint={voice.conversation ? t(voice.muted ? 'voice.conversation.mutedHint' : voice.state === 'speaking' ? 'voice.conversation.speakingHint' : 'voice.conversation.hint') : undefined}
+            hint={
+              voice.conversation
+                ? t(voice.muted ? 'voice.conversation.mutedHint' : voice.state === 'speaking' ? 'voice.conversation.speakingHint' : replyAloud ? 'voice.conversation.hint' : 'voice.conversation.textOnlyHint')
+                : undefined
+            }
           />
         ) : (
           <textarea
@@ -472,6 +524,7 @@ export function Composer() {
             className="block max-h-[168px] min-h-10 min-w-0 flex-1 resize-none select-text bg-transparent px-2 py-2 text-base leading-snug outline-none placeholder:text-faint"
           />
         )}
+        {voiceMode && voice.conversation && <SpeakerButton />}
         <MicButton />
         {!voiceMode && (
           <Button

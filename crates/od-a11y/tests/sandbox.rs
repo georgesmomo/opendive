@@ -96,6 +96,7 @@ fn opts(scope: A11yScope, max_nodes: u32, interactive: bool) -> A11yOptions {
         max_nodes,
         interactive_only: interactive,
         time_budget_ms: None,
+        target: None,
     }
 }
 
@@ -351,6 +352,7 @@ fn frozen_app_does_not_hang() {
             max_nodes: 200,
             interactive_only: true,
             time_budget_ms: Some(budget),
+            target: None,
         });
         let el = t.elapsed();
         eprintln!(

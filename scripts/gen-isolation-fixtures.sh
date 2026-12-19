@@ -24,4 +24,14 @@ gen tv-1 nova "Et maintenant la météo. Demain, des nuages sur le nord du pays 
 gen tv-2 shimmer "Les marchés financiers ont terminé la séance en légère hausse, portés par le secteur de l'énergie, tandis que l'euro reculait face au dollar."
 gen tv-3 echo "Bon, on se retrouve à midi devant la gare, et n'oublie pas d'apporter les billets pour le concert de ce soir."
 gen tv-stop nova "Stop ! Arrête, arrête."
+# Human-variation set (Lot V3): short replies and more requests by the same near voice; the
+# loudness variation itself (−15…−32 dBFS, trailing off) is applied by e2e/lib/gate-bench.ts.
+gen u-oui onyx "Oui."
+gen u-non onyx "Non."
+gen u-stop onyx "Stop."
+gen u-vasy onyx "Vas-y."
+gen u-paris onyx "Et la météo à Paris ?"
+gen u-mail onyx "Ouvre ma messagerie et lis le dernier message."
+gen u-plutot onyx "Non, cherche plutôt les horaires du musée."
+gen u-coupe onyx "Coupe le micro."
 ls -la "$FX"

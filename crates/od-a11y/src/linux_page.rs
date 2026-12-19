@@ -50,9 +50,10 @@ impl PNode {
     }
 }
 
-/// The active top-level, as in `snapshot_async`.
-fn choose_active(tops: &[Top]) -> Option<&Top> {
-    pick_active(tops)
+/// The window to read and whether it is the active one, as in `snapshot_async`: the caller's
+/// target window when the active one is unknown or is OpenDive's own panel.
+fn choose_active<'a>(tops: &'a [Top], target: Option<&TargetWindow>) -> Option<(&'a Top, bool)> {
+    choose_window(tops, pick_active(tops), target, std::process::id())
 }
 
 pub fn page_text(opts: &PageTextOptions) -> Result<PageText> {
@@ -75,7 +76,12 @@ pub fn page_text(opts: &PageTextOptions) -> Result<PageText> {
     loop {
         let conn = connection()?;
         let attempt_deadline = (Instant::now() + budget).min(started + budget + CHROMIUM_WAKE);
-        res = block_on(page_text_async(conn, attempt_deadline, max_chars));
+        res = block_on(page_text_async(
+            conn,
+            attempt_deadline,
+            max_chars,
+            opts.target.as_ref(),
+        ));
         if let Err(Error::Unavailable(_)) = &res {
             drop_connection();
         }
@@ -110,10 +116,12 @@ async fn page_text_async(
     conn: Connection,
     deadline: Instant,
     max_chars: usize,
+    target: Option<&TargetWindow>,
 ) -> Result<(PageText, bool)> {
     let w = Walker::new(conn, deadline);
     let tops = discover(&w).await?;
-    let top = choose_active(&tops).ok_or_else(|| Error::NoActiveWindow(String::new()))?;
+    let (top, focused) =
+        choose_active(&tops, target).ok_or_else(|| Error::NoActiveWindow(String::new()))?;
     let pid = w.pid_of(&top.obj.0).await;
     let chromium = pid.is_some_and(chromium_family);
     let app = match pid.and_then(exe_name) {
@@ -291,6 +299,7 @@ async fn page_text_async(
             truncated,
             nodes: nodes.len() as u32,
             document: is_doc,
+            focused,
         },
         chromium,
     ))
@@ -301,7 +310,7 @@ const CHROMIUM_WAKE: Duration = Duration::from_millis(3000);
 
 /// The process runs a Chromium engine (Chrome, Chromium, Brave, Edge, Vivaldi, Opera, Electron
 /// apps): files every Chromium build ships next to its executable.
-fn chromium_family(pid: u32) -> bool {
+pub(super) fn chromium_family(pid: u32) -> bool {
     let Ok(exe) = std::fs::read_link(format!("/proc/{pid}/exe")) else {
         return false;
     };
@@ -415,15 +424,35 @@ impl Renderer<'_> {
         let kids = &n.children;
         match n.text.as_deref() {
             Some(t) if !t.is_empty() => {
+                // Embedded objects stand for the children that are not plain text: Chromium also
+                // lists the text runs as children (`<span>1</span> <a>2</a> … <a>Next page</a>`
+                // gave "1" + 8 objects for 9 children, and "Next page" was lost).
+                let objects = t.chars().filter(|c| *c == '\u{fffc}').count();
+                let embedded: Vec<usize> = if objects < kids.len() {
+                    kids.iter()
+                        .copied()
+                        .filter(|&c| !is_text_leaf(&nodes[c]))
+                        .collect()
+                } else {
+                    kids.clone()
+                };
                 let mut k = 0;
                 for ch in t.chars() {
                     if ch == '\u{fffc}' {
-                        if let Some(&c) = kids.get(k) {
+                        if let Some(&c) = embedded.get(k) {
                             self.node(c, depth + 1);
                         }
                         k += 1;
                     } else {
                         self.out.push(ch);
+                    }
+                }
+                // Never lose a link or a button the text did not place.
+                if k > 0 {
+                    for &c in embedded.iter().skip(k) {
+                        if !nodes[c].children.is_empty() || item_role(atspi_role(nodes[c].role)) {
+                            self.node(c, depth + 1);
+                        }
                     }
                 }
                 // Toolkits that do not use embedded objects: children after the text.
@@ -453,7 +482,15 @@ impl Renderer<'_> {
             }
         }
     }
+}
 
+/// A child that is only a run of text (no children, not a link / button / field): its text is
+/// already in the parent's text, it is not one of the parent's embedded objects.
+fn is_text_leaf(n: &PNode) -> bool {
+    n.children.is_empty() && !item_role(atspi_role(n.role)) && n.text.is_some()
+}
+
+impl Renderer<'_> {
     fn inner_text(&mut self, i: usize, depth: usize) -> String {
         let saved = std::mem::take(&mut self.out);
         let n_items = self.items.len();
@@ -570,7 +607,48 @@ pub fn activate_item(n: u32) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_chromium_dir, tidy};
+    use super::{AtspiStates, PNode, Renderer, is_chromium_dir, tidy};
+    use zbus::zvariant::OwnedObjectPath;
+
+    fn pnode(role: u32, name: &str, text: Option<&str>, children: Vec<usize>) -> PNode {
+        PNode {
+            obj: (
+                ":1.1".into(),
+                OwnedObjectPath::try_from("/org/a11y/atspi/accessible/1").unwrap(),
+            ),
+            role,
+            name: name.into(),
+            ifaces: Vec::new(),
+            states: AtspiStates(0),
+            children,
+            text: text.map(String::from),
+            url: None,
+        }
+    }
+
+    #[test]
+    fn chromium_text_runs_listed_as_children_do_not_hide_the_last_link() {
+        // <nav><span>1</span><a>2</a><a>Next page</a></nav> as Chromium exposes it: the text
+        // "1" + two embedded objects, and THREE children (the static text run, the two links).
+        let nodes = vec![
+            pnode(50, "Pages", Some("1\u{fffc}\u{fffc}"), vec![1, 2, 3]), // panel
+            pnode(116, "", Some("1"), vec![]),                            // static
+            pnode(88, "", Some("2"), vec![]),                             // link
+            pnode(88, "", Some("Next page"), vec![]),                     // link
+        ];
+        let mut r = Renderer {
+            nodes: &nodes,
+            out: String::new(),
+            items: Vec::new(),
+        };
+        r.node(0, 0);
+        assert!(r.out.contains("[#2 link \"Next page\"]"), "{}", r.out);
+        assert!(
+            !r.out.contains("11"),
+            "the text run is not repeated: {}",
+            r.out
+        );
+    }
 
     #[test]
     fn chromium_builds_are_recognised_by_their_files() {

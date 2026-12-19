@@ -24,7 +24,12 @@ export function countImages(messages: ModelMessage[]): number {
 export const PRUNED_ELEMENTS_PLACEHOLDER = '[Earlier element list removed: element numbers change at every observation. Use the latest list.]';
 
 /** Text parts of an observation that go stale as soon as the next observation arrives. */
-const STALE_PREFIXES = ['Interactive elements (', 'Elements in the window (', 'Screen description from the vision model:'];
+const STALE_PREFIXES = [
+  'Interactive elements (', 'Elements in the window (',
+  // the same lists when they belong to the target window, not the focused one (session.ts)
+  'Interactive elements of the target window', 'Elements in the target window',
+  'Screen description from the vision model:',
+];
 const isStaleText = (p: Part & { text?: string }): boolean => p.type === 'text' && typeof p.text === 'string' && STALE_PREFIXES.some((s) => p.text!.startsWith(s));
 
 /**

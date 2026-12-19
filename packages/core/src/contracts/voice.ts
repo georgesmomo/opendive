@@ -97,7 +97,11 @@ export type VoiceEvent =
    * `noise-transcript` = the recogniser answered with a typical noise transcript ("Merci.",
    * "DESU DESU…"), which was dropped (for the log: the take counts as "nothing heard").
    */
-  | { type: 'notice'; code: 'low-input' | 'noise-transcript' | 'quiet-voice'; message: string }
+  /**
+   * `adapted` = a soft but clear take of the user's voice was accepted below the usual level: the
+   * near-voice range widened by itself (0.3.1).
+   */
+  | { type: 'notice'; code: 'low-input' | 'noise-transcript' | 'quiet-voice' | 'adapted'; message: string }
   | { type: 'level'; level: number }
   /** Live voice / noise classification of the voice isolation (~10 Hz while listening). */
   | { type: 'activity'; activity: VoiceActivity }
@@ -106,8 +110,11 @@ export type VoiceEvent =
    * (busy / unclear / noise-transcript), so the panel can show it discreetly.
    */
   | { type: 'ignored'; reason: IgnoredReason; text?: string; detail?: string }
-  /** A spoken command acted on the running task. */
-  | { type: 'task-command'; command: 'stop' | 'pause' | 'resume' | 'confirm' | 'deny' }
+  /**
+   * A spoken command acted on the running task. `steer` (0.3.1) = a sentence heard while the task
+   * ran was given to it as a new instruction; `mute` = "coupe le micro" muted the microphone.
+   */
+  | { type: 'task-command'; command: 'stop' | 'pause' | 'resume' | 'confirm' | 'deny' | 'steer' | 'mute' }
   | { type: 'partial'; text: string }
   | { type: 'final'; text: string }
   | { type: 'wake'; phrase: string }
@@ -117,7 +124,11 @@ export type VoiceEvent =
    * `reason` when it stops: `user` (left the mode), `errors` (repeated failures), `disabled`
    * (voice turned off), `device` (the microphone failed).
    */
-  | { type: 'conversation'; active: boolean; muted: boolean; reason?: 'user' | 'errors' | 'disabled' | 'device' }
+  | {
+      type: 'conversation'; active: boolean; muted: boolean; reason?: 'user' | 'errors' | 'disabled' | 'device';
+      /** The microphone is muted by "mute while the agent works" (unmuted when the task ends). Additive (0.3.1). */
+      autoMuted?: boolean;
+    }
   | { type: 'error'; message: string; code?: VoiceErrorCode };
 
 export interface VoiceController {

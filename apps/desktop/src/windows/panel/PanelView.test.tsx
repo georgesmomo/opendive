@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, beforeEach } from 'vitest';
 import '@/i18n';
@@ -176,6 +176,25 @@ describe('interruption cards', () => {
 });
 
 describe('composer', () => {
+  it('keys typed right after clicking a header button land in the composer, not on the button', async () => {
+    await mount();
+    const button = screen.getByRole('button', { name: 'Hide conversation' });
+    await userEvent.click(button);
+    expect(document.activeElement).toBe(button);
+    await userEvent.keyboard('hello');
+    const input = screen.getByRole('textbox', { name: /message to opendive/i });
+    expect(input).toHaveValue('hello');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('a request typed (with Enter) while the panel was booting is sent once the composer is up', async () => {
+    window.__odEarlyKeys = { text: 'open the editor\n', on: true };
+    const { session } = await mount();
+    await waitFor(() => expect(session.sent).toEqual([{ text: 'open the editor', opts: { via: 'text' } }]));
+    expect(screen.getByRole('textbox', { name: /message to opendive/i })).toHaveValue('');
+    delete window.__odEarlyKeys;
+  });
+
   it('Enter sends, Shift+Enter inserts a newline', async () => {
     const { session } = await mount();
     const input = screen.getByRole('textbox', { name: /message to opendive/i });

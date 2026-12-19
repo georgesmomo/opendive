@@ -314,9 +314,15 @@ function main() {
   for (let i = 0; i < args.length; i++) {
     // --speech: a near voice as recorded; --far-speech: the same through farVoice (across the room)
     if (args[i] !== '--speech' && args[i] !== '--far-speech') continue;
-    const [file, at, db] = args[i + 1]!.split('@');
+    // file@atMs@dB[@fadeDb]: fadeDb = the take trails off, its gain falling by that much to its end
+    const [file, at, db, fade] = args[i + 1]!.split('@');
     const path = file!.includes('/') ? file! : join(FX, `${file}.wav`);
-    const s = readMono(path);
+    let s = readMono(path);
+    if (fade) {
+      const f = Number(fade);
+      const n = s.length;
+      s = s.map((v, k) => v * 10 ** ((-f * (k / n)) / 20));
+    }
     regions.push(place(bg, args[i] === '--far-speech' ? farVoice(s) : s, Number(at), Number(db), file));
   }
   let peak = 0;

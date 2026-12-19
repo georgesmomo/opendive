@@ -19,6 +19,7 @@
 #   handsfree hands-free trigger: two requests in a row, each transcribed, answered and spoken,
 #             back to listening after each answer.
 #   mono44    the microphone delivers 44.1 kHz mono.
+#   click     as normal, but the turn starts with a real pointer click on the mic button (e2e/lib/ui.sh).
 #   coldstart the laptop mic's start-up transient (340 ms at full scale + decaying offset) right
 #             before the request, second tap before the end of speech (the user's first take).
 #   conversation  "Passer à la voix" clicked (push-to-talk trigger), with the answer looped back
@@ -44,6 +45,13 @@ STT="${E2E_STT_MODEL:-whisper-1}"
 export E2E_STT_MODEL="$STT" E2E_TTS_MODEL="${E2E_TTS_MODEL:-tts-1}"
 [[ "$CASE" == handsfree ]] && export E2E_VOICE_TRIGGER=hands-free
 [[ "$CASE" == wakeword ]] && export E2E_VOICE_TRIGGER=wake-word
+# Lot V3 cases (e2e/lib/voice-noisy-cases.sh): seeded settings and mock-agent timing, before the app starts.
+case "$CASE" in
+  human) export E2E_REPLY_ALOUD=0 E2E_TASK_STEPS=0 E2E_RELAY_MAX=40 ;;
+  busy-drop) export E2E_ANSWER_DELAY_MS="${E2E_ANSWER_DELAY_MS:-2800}" ;;
+  task-controls) export E2E_TASK_STEPS="${E2E_TASK_STEPS:-8}" E2E_LONG_ANSWER=1 ;;
+  task-steer) export E2E_TASK_STEPS="${E2E_TASK_STEPS:-14}" ;;
+esac
 log "case=$CASE stt=$STT agent=${E2E_AGENT:-mock} language=${E2E_VOICE_LANGUAGE-<default>}"
 textcheck() { python3 -I "$E2E_ROOT/e2e/lib/text_check.py" "$@"; }
 
@@ -75,7 +83,7 @@ esac
 log "input: $(head -1 "$OUT/in.json")"
 
 # 2. Relay (the only process that holds the key; dumps the exact audio sent to the STT).
-RELAY_ARGS=(--out "$OUT" --max 14)
+RELAY_ARGS=(--out "$OUT" --max "${E2E_RELAY_MAX:-14}")
 [[ "${E2E_AGENT:-}" == openai ]] && RELAY_ARGS+=(--chat --max-chat 8)
 (cd "$E2E_ROOT" && exec "$TSX" e2e/lib/openai-relay.ts "${RELAY_ARGS[@]}") >"$OUT/relay.out" 2>&1 &
 PIDS+=("$!")
@@ -125,7 +133,13 @@ turn() {
     "$BIN" --shortcut voiceToggle >>"$OUT/toggle.log" 2>&1
     wait "$RIG_SAY_PID" 2>/dev/null
   else
-    if [[ "$CASE" != handsfree && "$CASE" != conversation* && "$CASE" != wakeword && "$CASE" != noisy-* ]]; then
+    if [[ "$CASE" == click ]]; then
+      # A real pointer click on the mic button (tap to talk), found in the accessibility tree.
+      [[ "$(type -t ui_tap)" == function ]] || { source "$E2E_ROOT/e2e/lib/ui.sh"; ui_backend "${E2E_UI_BACKEND:-x11}"; }
+      UI_WAIT=20 ui_tap --role button --exact "Cliquez et parlez (recliquez pour arrêter)" || fail "click: no mic button"
+      sleep 0.2
+      shot "$n-a-listening"
+    elif [[ "$CASE" != handsfree && "$CASE" != conversation* && "$CASE" != wakeword && "$CASE" != noisy-* ]]; then
       "$BIN" --shortcut voiceToggle >>"$OUT/toggle.log" 2>&1 # = a click on the mic button
       sleep 1.0
       shot "$n-a-listening"
@@ -310,7 +324,7 @@ case "$CASE" in
     ui_seek "$MX" "$MY" --exact "Pas encore disponible" && pass "Settings → Modèles: realtime card says 'Pas encore disponible' (no dead picker)" || fail "no realtime explanation in Settings → Modèles"
     shot 5-models-realtime
     ;;
-  noisy-conv | noisy-tv | task-noise | task-stop | noise-60 | isolation-ui)
+  noisy-conv | noisy-tv | task-noise | task-stop | noise-60 | isolation-ui | task-steer | task-controls | human | busy-drop)
     # voice isolation and speech during a running task (e2e/lib/voice-noisy-cases.sh)
     source "$E2E_ROOT/e2e/lib/voice-noisy-cases.sh"
     noisy_case
@@ -346,23 +360,37 @@ log "app links: $(pw-dump 2>/dev/null | python3 -I "$E2E_ROOT/e2e/lib/pw_links.p
 voice_log >"$OUT/voice.log"
 grep -q "underrun\|overrun" "$OUT/app.log" && fail "playback underruns in the app log ($(grep -c 'underrun\|overrun' "$OUT/app.log"))" || pass "no underrun reported by the app"
 
-if [[ "$CASE" != silence && "$CASE" != task-* && "$CASE" != noise-60 && "$CASE" != isolation-ui ]]; then
+[[ "$(type -t noisy_after_record)" == function ]] && noisy_after_record
+if [[ "$CASE" != silence && "$CASE" != task-* && "$CASE" != noise-60 && "$CASE" != isolation-ui && "$CASE" != human ]]; then
   SPK="$($WAV stats "$OUT/speaker.wav" 2>&1)"
   log "speaker recording: $SPK"
   # A hole of digital silence (< 1 s) inside the recorded speech = an audible drop-out.
-  echo "$SPK" | grep -q '"shortZeroGaps":0' && pass "spoken answer recorded without drop-outs" || fail "drop-outs in the recorded answer: $(echo "$SPK" | grep -o '"zeroGapsAt":"[^"]*"')"
+  if [[ "$CASE" == busy-drop ]]; then
+    # two answers back to back (the second request arrived while the first answer played): the
+    # pause between them is not a drop-out
+    log "speaker gaps (two answers back to back): $(echo "$SPK" | grep -o '"zeroGapsAt":"[^"]*"')"
+  else
+    echo "$SPK" | grep -q '"shortZeroGaps":0' && pass "spoken answer recorded without drop-outs" || fail "drop-outs in the recorded answer: $(echo "$SPK" | grep -o '"zeroGapsAt":"[^"]*"')"
+  fi
   # long silences dropped first (Whisper invents text over them); the speech itself is untouched
   $WAV squeeze "$OUT/speaker.wav" "$OUT/speaker-speech.wav" >>"$OUT/in.json" 2>&1
   BACK="$(cd "$E2E_ROOT" && OPENAI_API_KEY="$OAK" "$TSX" e2e/lib/openai-audio.ts stt "$OUT/speaker-speech.wav" whisper-1 fr 2>&1)"
   log "virtual speaker transcribed back: $BACK"
   echo "$BACK" >"$OUT/speaker.txt"
   # second answer: "capitale" rather than "Rome" (Whisper heard the synthetic "Rome" as "Omm" once)
-  WANT=("quarante deux|42"); [[ "$CASE" == handsfree || "$CASE" == conversation || "$CASE" == noisy-* ]] && WANT+=("capitale")
+  WANT=("quarante deux|42"); [[ "$CASE" == handsfree || "$CASE" == conversation || "$CASE" == noisy-* || "$CASE" == busy-drop ]] && WANT+=("capitale")
   [[ "$CASE" == settings ]] && WANT=("bonjour|assistant")
   if [[ "$CASE" == settings ]]; then
     # long mostly-silent recording: Whisper invents text after the phrase; only its start matters
     [[ "${BACK,,}" == *"bonjour, je suis votre assistant"* ]] && pass "voice test heard on the speaker (round-trip starts with the test phrase)" || fail "voice test phrase not heard: $BACK"
   else
+    # The re-transcription of the speaker recording is the test's own measure and Whisper is not
+    # deterministic over it: one retry before calling the answer missing.
+    if ! textcheck "$BACK" "${WANT[@]}" >/dev/null; then
+      BACK="$(cd "$E2E_ROOT" && OPENAI_API_KEY="$OAK" "$TSX" e2e/lib/openai-audio.ts stt "$OUT/speaker-speech.wav" whisper-1 fr 2>&1)"
+      log "virtual speaker transcribed back (retry): $BACK"
+      echo "$BACK" >>"$OUT/speaker.txt"
+    fi
     why="$(textcheck "$BACK" "${WANT[@]}")" && pass "spoken answer heard on the speaker and round-trips ($BACK)" || fail "spoken answer does not round-trip: $why"
   fi
 fi

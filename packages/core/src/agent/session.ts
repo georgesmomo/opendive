@@ -5,7 +5,7 @@
 import { generateText, streamText, type LanguageModel, type ModelMessage, type ToolResultPart } from 'ai';
 import type { AgentEvent, AgentSession, AgentStatus, SendOptions, TaskOverrides, ToolCallInfo, UsageInfo } from '../contracts/agent';
 import type { LlmRouter, ModelCapabilities } from '../contracts/llm';
-import type { A11ySnapshot, Annotation, Frame, InputAction, Platform, Point, Rect, Unsubscribe, UserActivity, WindowInfo } from '../contracts/platform';
+import type { A11ySnapshot, A11yTargetWindow, Annotation, Frame, InputAction, Platform, Point, Rect, Unsubscribe, UserActivity, WindowInfo } from '../contracts/platform';
 import type { AgentMode, ModelBinding, ProviderKind, Settings } from '../contracts/settings';
 import type { Skill, SkillRegistry } from '../contracts/skills';
 import { decideCapture, frameFingerprint, isDuplicateFrame, lowerEffort, needsProbe, settleTimeoutMs, cursorAnimationMs, waitForSettle, checkVideoMode, type FrameReason } from '../capture/policy';
@@ -193,6 +193,12 @@ const DEFAULT_SLEEP = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener('abort', onAbort, { once: true });
   });
 
+/** How long a press on the panel holds the agent's next input action, and the longest hold. */
+const PANEL_HOLD_MS = 1500;
+const PANEL_HOLD_MAX_MS = 5000;
+/** `read_page` read the target window because the active one was unknown or OpenDive's panel. */
+const TARGET_PAGE_NOTE = '(Read from the target window, which is not currently focused: the keyboard focus is on OpenDive\'s panel or nowhere. Click in that window first if keys or text must go to it; activate_item works without focus.)';
+
 const text = (value: string): ToolResultPart['output'] => ({ type: 'text', value });
 const fail = (value: string): ToolResultPart['output'] => ({ type: 'error-text', value });
 
@@ -234,6 +240,8 @@ class Session implements OpenDiveAgentSession {
   private task: Task | null = null;
   private paused = false;
   private answerGraceUntil = 0;
+  /** The user is at the panel (pressed it): input actions wait until then (see `userAtPanel`). */
+  private panelHoldUntil = 0;
   /** End of the latest input action of the current task (takeover tail), 0 = none. */
   private lastActionEndedAt = 0;
   private lastActionUse: InputUse = 'none';
@@ -250,10 +258,19 @@ class Session implements OpenDiveAgentSession {
   private pauseWaiters: Array<() => void> = [];
   private pendingConfirms = new Map<string, (approved: boolean) => void>();
   private pendingQuestion: { id: string; resolve: (answer: string) => void } | null = null;
+  /** How the pending question's answer was given (see `answer` / `send`). */
+  private answerVia: 'voice' | 'text' = 'text';
   private marks: Mark[] = [];
   private snapshot: A11ySnapshot | null = null;
   /** Window of the latest accessibility snapshot: stands in for the active window where the OS reports none (GNOME Wayland). */
   private lastSnapshotWindow: WindowInfo | null = null;
+  /**
+   * The window the agent works in: the last one it acted in, or saw focused in a snapshot (never
+   * OpenDive's own). When the active window is unknown or is OpenDive's panel (the user just paused,
+   * resumed, typed a message, took over), the accessibility tree and `read_page` read this one,
+   * marked "not focused"; it never becomes the `app` tag.
+   */
+  private targetWindow: WindowInfo | null = null;
   private unverifiableNoticed = false;
   private readonly unknownPriceNoticed = new Set<string>();
   private geometry: FrameGeometry | null = null;
@@ -310,6 +327,7 @@ class Session implements OpenDiveAgentSession {
     if (t) {
       // a question is pending: this message answers it
       if (this.pendingQuestion) {
+        this.answerVia = opts.via ?? 'text';
         this.pendingQuestion.resolve(userText);
         return;
       }
@@ -355,7 +373,11 @@ class Session implements OpenDiveAgentSession {
     this.paused = false;
     // The click on Resume and the move away from the panel are the user's own interaction.
     this.noteUserInteraction();
-    if (this.task) this.task.need.force = true; // always look again after a pause
+    if (this.task) {
+      this.task.need.force = true; // always look again after a pause
+      // The user had the screen during the pause: the steps before it prove no stagnation.
+      this.task.progress.resetStreak();
+    }
     this.setStatus('thinking');
     this.releasePause();
   }
@@ -364,8 +386,11 @@ class Session implements OpenDiveAgentSession {
     this.pendingConfirms.get(id)?.(approved);
   }
 
-  answer(id: string, answerText: string): void {
-    if (this.pendingQuestion && this.pendingQuestion.id === id) this.pendingQuestion.resolve(answerText);
+  answer(id: string, answerText: string, opts: { via?: 'voice' | 'text' } = {}): void {
+    if (this.pendingQuestion && this.pendingQuestion.id === id) {
+      this.answerVia = opts.via ?? 'text';
+      this.pendingQuestion.resolve(answerText);
+    }
   }
 
   /**
@@ -392,6 +417,7 @@ class Session implements OpenDiveAgentSession {
     this.snapshot = null;
     this.geometry = null;
     this.lastSnapshotWindow = null;
+    this.targetWindow = null;
     this.lastSentFingerprint = undefined;
     this.pendingConfirms.clear();
     this.pendingQuestion = null;
@@ -426,6 +452,21 @@ class Session implements OpenDiveAgentSession {
   /** Window an action lands in; falls back to the window of the latest snapshot when the OS reports none. */
   private async policyTarget(point?: Point): Promise<WindowInfo | null> {
     return (await resolveTargetWindow(this.p.apps, point)) ?? this.lastSnapshotWindow;
+  }
+
+  /** Remember the window the agent works in (see `targetWindow`); OpenDive's own windows never count. */
+  private noteTargetWindow(w: WindowInfo | null | undefined): void {
+    if (!w || isSelfWindow(w, this.opt.selfAppNames ?? SELF_APP_NAMES)) return;
+    this.targetWindow = w;
+  }
+
+  /** The target window as the accessibility backend matches it (`A11yOptions.target`). */
+  private targetHint(): { target?: A11yTargetWindow } {
+    const w = this.targetWindow;
+    if (!w) return {};
+    const target: A11yTargetWindow = { id: w.id, title: w.title };
+    if (w.pid !== undefined) target.pid = w.pid;
+    return { target };
   }
 
   /** Blocklist policy and the target app is unknown: allow, but say once per task that the list cannot be enforced. */
@@ -468,6 +509,11 @@ class Session implements OpenDiveAgentSession {
   }
 
   // ── user activity / pause gate ──
+
+  userAtPanel(): void {
+    if (!this.task) return;
+    this.panelHoldUntil = this.now() + PANEL_HOLD_MS;
+  }
 
   /** The user just interacted with OpenDive itself (send, follow-up, Resume): no takeover for a moment. */
   private noteUserInteraction(): void {
@@ -553,6 +599,13 @@ class Session implements OpenDiveAgentSession {
    */
   private async settleUserInput(t: Task, use: InputUse): Promise<void> {
     if (use === 'none') return;
+    // The user is at the panel: an action in the target app now would take the keyboard from the
+    // panel under their fingers (a double Escape went to the target app: scenario 04 (a)).
+    const held = this.now();
+    while (this.now() < this.panelHoldUntil && this.now() - held < PANEL_HOLD_MAX_MS && !t.abort.signal.aborted) {
+      await this.sleep(Math.min(100, this.panelHoldUntil - this.now()), t.abort.signal);
+    }
+    if (this.now() - held >= 100) this.stepLog(`held ${this.now() - held}ms: the user is at the panel`);
     const start = this.now();
     let waited = false;
     this.settling = true;
@@ -597,7 +650,11 @@ class Session implements OpenDiveAgentSession {
     this.emit(choices?.length ? { type: 'question', id, text: question, choices } : { type: 'question', id, text: question });
     try {
       const ans = await pending;
-      this.emitUser(ans, 'text');
+      // The answer keeps how it was given: a spoken answer is a spoken turn (the voice controller
+      // speaks the rest of the task's answers only after a spoken turn; 0.3.0 marked every answer
+      // "text", which silenced the final summary of every task that had asked a question).
+      this.emitUser(ans, this.answerVia);
+      this.answerVia = 'text';
       t.progress.resetStreak(); // the user's answer is new information
       return ans;
     } finally {
@@ -867,12 +924,25 @@ class Session implements OpenDiveAgentSession {
       }
       await this.maybeObserve(t);
       throwIfAborted(signal);
+      // Paused while observing (the hand moved during the settle wait): no model call now; the gate
+      // above waits for Resume, then the screen is observed again.
+      if (this.paused) { t.need.force = true; continue; }
 
       const mode = this.effectiveMode(t);
       const toolNames = toolsForMode(mode, { skills: !!this.skills && !t.skill && this.skills.catalog().length > 0, skillActive: !!t.skill, pageText: this.pageToolsAvailable() });
       t.steps++;
       const res = await this.callOrchestrator(t, toolNames);
       if (res.aborted || signal.aborted) throw new AbortedError();
+      if (res.error !== undefined && this.paused) {
+        // The call failed while the task is paused (takeover, Pause): the pause card stays, and the
+        // step is retried after Resume on a fresh observation instead of ending the task with an error.
+        const c = classifyModelError(res.error, this.errorContext(t.orchestrator));
+        t.steps--;
+        this.stepLog(`step ${t.steps + 1} model call failed while paused: retried on resume (${c.message.slice(0, 160)})`);
+        this.audit('notice', `Model call failed while paused; it will be retried on resume: ${c.message}`, undefined, t.orchestrator.model);
+        t.need.force = true;
+        continue;
+      }
       if (res.error !== undefined) {
         const c = classifyModelError(res.error, this.errorContext(t.orchestrator));
         this.emit(errorEvent(c));
@@ -1149,8 +1219,13 @@ class Session implements OpenDiveAgentSession {
       } catch (e) {
         if (isAbortError(e)) throw e;
         const msg = `Screen capture failed: ${errorMessage(e)}`;
-        this.emit({ type: 'error', message: msg, recoverable: true, code: 'capture.failed', params: { error: errorMessage(e) } });
-        this.audit('error', msg);
+        if (this.paused) {
+          // Paused (takeover): the loop observes again on resume; no error card over the pause card.
+          this.log.warn?.(`${msg} (while paused: retried on resume)`);
+        } else {
+          this.emit({ type: 'error', message: msg, recoverable: true, code: 'capture.failed', params: { error: errorMessage(e) } });
+          this.audit('error', msg);
+        }
       }
     }
     if (frame) {
@@ -1165,6 +1240,7 @@ class Session implements OpenDiveAgentSession {
             scope: s.capture.target === 'active-window' ? 'active-window' : 'screen',
             maxNodes: s.perception.maxNodes,
             interactiveOnly: true,
+            ...this.targetHint(),
           });
         }
       } catch (e) {
@@ -1180,7 +1256,12 @@ class Session implements OpenDiveAgentSession {
     // The active window as the accessibility tree saw it at THIS observation: when it could not tell
     // (GNOME Wayland: several apps claim to be active, or no tree), the target app is unknown rather
     // than the one of an older observation (an action was once tagged `chrome` while Firefox had it).
-    if (s.perception.accessibilityTree) this.lastSnapshotWindow = snapshot?.window ?? null;
+    // A target window read in place of an unknown / own active window (`focused: false`) is not the
+    // active app either.
+    const snapWin = snapshot?.window;
+    const targetOnly = !!snapWin && snapWin.focused === false;
+    if (s.perception.accessibilityTree) this.lastSnapshotWindow = snapWin && !targetOnly ? snapWin : null;
+    if (snapWin && !targetOnly) this.noteTargetWindow(snapWin);
     this.marks = marks;
     if (geometry) this.geometry = { width: geometry.width, height: geometry.height, screenRect: { ...geometry.screenRect } };
 
@@ -1225,21 +1306,32 @@ class Session implements OpenDiveAgentSession {
     if (t.steps >= Math.ceil(max * 0.6)) header.push(`(Step ${t.steps + 1} of at most ${max}.)`);
     parts.push({ type: 'text', text: header.join(' ') });
 
-    const win = frame?.activeWindow ?? snapshot?.window;
+    // The OS-reported active window, unless it is the very window the snapshot reads as the target
+    // (X11 capture skips OpenDive's panel and reports the window under it: not "active" either).
+    const osWin = frame?.activeWindow;
+    const sameAsTarget = targetOnly && !!osWin && osWin.title === snapWin!.title && (osWin.pid === undefined || snapWin!.pid === undefined || osWin.pid === snapWin!.pid);
+    const win = sameAsTarget ? undefined : (osWin ?? (targetOnly ? undefined : snapWin));
     if (win) parts.push({ type: 'text', text: `Active window:\n${this.wrapper.wrap('windows', `app: ${win.app}\ntitle: ${win.title}`)}` });
+    if (targetOnly) {
+      parts.push({
+        type: 'text',
+        text: `Target window (not currently focused: the keyboard focus is elsewhere, on OpenDive's panel or nowhere; click in this window first if keys or text must go to it):\n${this.wrapper.wrap('windows', `app: ${snapWin!.app}\ntitle: ${snapWin!.title}`)}`,
+      });
+    }
+    const of = targetOnly ? ' of the target window (not currently focused)' : '';
     const marksText = marks.length ? formatMarks(marks) + (snapshot?.truncated ? '\n… (list truncated)' : '') : '';
     if (windowRelative) {
       const ctx = formatElementContext(snapshot, s.perception.maxNodes);
       if (ctx) {
         parts.push({
           type: 'text',
-          text: `Elements in the window (context only: their positions are unknown, they have NO element numbers; to click or type, use x,y coordinates read from the screenshot):\n${this.wrapper.wrap('accessibility', ctx + (snapshot?.truncated ? '\n… (list truncated)' : ''))}`,
+          text: `Elements in the ${targetOnly ? 'target window (not currently focused)' : 'window'} (context only: their positions are unknown, they have NO element numbers; to click or type, use x,y coordinates read from the screenshot):\n${this.wrapper.wrap('accessibility', ctx + (snapshot?.truncated ? '\n… (list truncated)' : ''))}`,
         });
       } else {
         parts.push({ type: 'text', text: 'No accessibility element list is available for this window.' });
       }
     } else if (marks.length) {
-      parts.push({ type: 'text', text: `Interactive elements ([number] role "name" (states) at x,y width x height, screenshot px):\n${this.wrapper.wrap('accessibility', marksText)}` });
+      parts.push({ type: 'text', text: `Interactive elements${of} ([number] role "name" (states) at x,y width x height, screenshot px):\n${this.wrapper.wrap('accessibility', marksText)}` });
     } else if (s.perception.accessibilityTree) {
       parts.push({ type: 'text', text: 'No accessibility element list is available for this window.' });
     }
@@ -1785,6 +1877,7 @@ class Session implements OpenDiveAgentSession {
     this.emit({ type: 'tool-result', id: info.id, ok: true, summary: info.summary });
     this.audit('tool-result', info.summary, { callId: info.id, ok: true });
     t.pendingActions.push({ tool: name, summary: info.summary, ...(targetWindow?.app ? { app: targetWindow.app } : {}), ms: this.now() - actStarted, ok: true });
+    if (name !== 'open_app' && name !== 'write_clipboard') this.noteTargetWindow(targetWindow);
     t.need.afterAction = true;
     t.video?.markActivity();
     this.setStatus('thinking');
@@ -1862,7 +1955,7 @@ class Session implements OpenDiveAgentSession {
         const started = this.now();
         let page: Awaited<ReturnType<NonNullable<typeof this.p.a11y.pageText>>>;
         try {
-          page = await abortable(this.p.a11y.pageText({ maxChars: 60000 }), signal);
+          page = await abortable(this.p.a11y.pageText({ maxChars: 60000, ...this.targetHint() }), signal);
         } catch (e) {
           if (signal.aborted) throw e;
           const why = e instanceof Error ? e.message : String(e);
@@ -1879,8 +1972,8 @@ class Session implements OpenDiveAgentSession {
           ...(find ? { find } : {}),
           ...(maxChars ? { maxChars } : {}),
           wrap: (label, body) => this.wrapper.wrap(label, body),
-        });
-        this.stepLog(`step ${t.steps} tool=read_page app=${page.app} document=${page.document} nodes=${page.nodes} items=${page.items} chars=${page.text.length} truncated=${page.truncated} find=${find ? 'yes' : 'no'} new=${fresh} ms=${this.now() - started}`);
+        }) + (page.focused === false ? `\n${TARGET_PAGE_NOTE}` : '');
+        this.stepLog(`step ${t.steps} tool=read_page app=${page.app}${page.focused === false ? ' (target, not focused)' : ''} document=${page.document} nodes=${page.nodes} items=${page.items} chars=${page.text.length} truncated=${page.truncated} find=${find ? 'yes' : 'no'} new=${fresh} ms=${this.now() - started}`);
         return { output: text(fresh || !page.document ? out : `${out}\n(Same text as your previous read of this page: nothing changed.)`) };
       }
       case 'note': {

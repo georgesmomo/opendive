@@ -15,6 +15,7 @@ fn main() {
         max_nodes: 150,
         interactive_only: false,
         time_budget_ms: None,
+        target: None,
     };
     let (mut enable, mut summary, mut repeat) = (true, false, 1usize);
     let mut args = std::env::args().skip(1);

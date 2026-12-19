@@ -88,7 +88,10 @@ e2e_start() { # e2e_start <handler> [--no-seed]
   app_start
   wait_window '^OpenDive$' 60 || { tail -20 "$OUT/app.log"; fail "panel window never mapped"; e2e_finish; }
   PANEL="$WIN_ID"
-  sleep 3 # React boot + first paint
+  # No wait for the interface: the panel is mapped once its page has loaded, and what is typed
+  # while the interface finishes booting lands in the composer (scripts/focus-stress.sh `cold`).
+  # E2E_BOOT_WAIT=s waits anyway (screenshots of a fully drawn panel).
+  sleep "${E2E_BOOT_WAIT:-0}"
   log "panel $PANEL up"
 }
 

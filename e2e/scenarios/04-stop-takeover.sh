@@ -45,9 +45,10 @@ shot 2-takeover
 chat_before="$(chat_count)"; clicks_before="$(count_audit tool-call Click)"
 sleep 6
 (( $(count_audit tool-call Click) == clicks_before )) && pass "(b) agent stays paused (no new click in 6 s)" || fail "(b) agent kept acting while paused"
-# Resume: status line under the header, play button just left of Stop.
-panel_geom
-xdotool mousemove $((X + WIDTH - 114)) $((Y + 65)) click 1
+# Resume: by its accessible name (a fixed spot of the status line sometimes landed on the model chip
+# next to it, which opened the Settings: the layout of that line moves with its contents).
+source "$E2E_ROOT/e2e/lib/ui.sh"
+ui_tap --role button --exact Resume || fail "(b) Resume button not found"
 for _ in $(seq 60); do (( $(count_audit tool-call Click) > clicks_before )) && break; sleep 0.25; done
 (( $(count_audit tool-call Click) > clicks_before )) && pass "(b) agent continued after Resume" || { fail "(b) no action after Resume"; shot 3-after-resume-failed; }
 wait_audit done "Pressed all digits" 90 && pass "(b) task completed after resume" || fail "(b) task did not complete after resume"

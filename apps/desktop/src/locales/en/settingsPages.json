@@ -539,10 +539,10 @@
         "strict": "Strict",
         "max": "Maximum",
         "offHint": "No noise suppression: every sound loud enough counts (the former behaviour). Only for tests.",
-        "lightHint": "Permissive: for a quiet room or a very quiet microphone. Some noise may still be transcribed.",
-        "standardHint": "Removes steady noise and short bursts, ignores voices clearly quieter than yours. A little more tolerant than “Strict” if your voice is quiet or far from the microphone.",
-        "strictHint": "Recommended (default): noise, typing, a TV or people talking nearby are ignored; only a clear voice close to the microphone counts. Speak normally.",
-        "maxHint": "Very noisy place: only your clear, close voice counts; quiet or distant speech is ignored. Speak clearly, close to the microphone."
+        "lightHint": "Permissive: quiet room or very quiet microphone. A voice up to 16 dB under your usual level counts (24 dB for a soft take after a silence); some noise or a TV may still be transcribed.",
+        "standardHint": "Removes steady noise and short bursts; counts a voice up to 11 dB under your usual level (18 dB for a soft, clear take after a silence). A little more tolerant than “Strict”.",
+        "strictHint": "Recommended (default): counts your voice down to 8 dB under your usual level, and down to 14 dB for a soft but clear take after a silence (11 dB while a task runs); the app learns the range of your voice and adapts by itself. Noise, typing, music, a TV talking on and on are ignored.",
+        "maxHint": "Very noisy place: only a clear, close voice within 6 dB of your usual level counts; soft speech is ignored. Speak clearly, close to the microphone."
       },
       "meter": "What is heard",
       "meterHint": "Click Test and talk: coloured bars are taken for your voice, grey bars for noise. Move the slider while you talk to see the difference.",
@@ -554,17 +554,21 @@
       "noise": "noise",
       "duringTask": "While a task runs",
       "duringTaskOptions": {
-        "commands": "Only stop / wait / resume",
-        "steer": "Also change the task with a sentence"
+        "steer": "Free conversation",
+        "commands": "Commands only"
       },
       "duringTaskHints": {
-        "commands": "Recommended. While the agent works only “stop”, “cancel”, “wait” / “pause” and “resume” act; anything else heard is ignored (shown discreetly).",
-        "steer": "A clear sentence of 3 words or more also changes the course of the running task. Noise and short sounds are still ignored."
-      }
+        "steer": "Default. Talk whenever you want: what you say while the agent works becomes a new instruction for the task (like a typed message), no keyword needed; “stop”, “wait”, “resume”, “yes”, “no” stay commands. Noise and far voices are filtered by the voice isolation.",
+        "commands": "While the agent works only “stop”, “cancel”, “wait” / “pause”, “resume”, “yes” and “no” act; anything else heard is ignored (shown discreetly)."
+      },
+      "replyAloud": "Spoken answers in voice mode",
+      "replyAloudHint": "Off: the agent answers in text only and you keep talking (also from the speaker icon of the voice strip).",
+      "muteWhileWorking": "Mute the microphone while the agent works",
+      "muteWhileWorkingHint": "The microphone mutes as soon as the agent acts and reopens when it is done, asks a question or waits for your go-ahead. The task is never stopped."
     },
     "speakTitle": "Speaking and turn taking",
     "speak": "Speak answers",
-    "speakHint": "Read the assistant's answers aloud when you talk to it with the microphone button. In voice mode answers are always spoken.",
+    "speakHint": "Read the assistant's answers aloud when you talk to it with the microphone button. In voice mode “Spoken answers in voice mode” (or the speaker icon) decides.",
     "alwaysSpeak": "Also speak answers to typed questions",
     "alwaysSpeakHint": "By default, text in means text out.",
     "bargeIn": "Interrupt by speaking (headset only)",

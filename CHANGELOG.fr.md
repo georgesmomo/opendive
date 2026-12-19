@@ -11,6 +11,34 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+### Ajouté
+
+- Mode vocal : deux boutons dans la bande vocale, tous deux mémorisés — le micro (couper / réactiver ; couper le micro n’arrête ni ne met en pause la tâche en cours, la bande affiche « Micro coupé » ; le raccourci vocal ou la touche « appuyer pour parler » le réactive aussi ; dire « coupe le micro » le coupe) et un haut-parleur (réponses parlées ou non : désactivées, l’agent répond par écrit et vous continuez à parler ; les couper pendant qu’il parle arrête la voix aussitôt). Réglages → Voix : « Réponses parlées en mode vocal » et « Couper le micro pendant que l’agent travaille ».
+
+### Modifié
+
+- Le mode vocal est une conversation libre : parlez quand vous voulez. Une phrase dite pendant que l’agent travaille est donnée à la tâche comme nouvelle consigne (comme un message écrit), affichée comme votre message et confirmée dans la bande (« Entendu, je m’adapte ») ; « arrête », « attends », « reprends », « oui », « non » restent des commandes. Plus besoin de dire quoi que ce soit avant, et l’indication « dites « arrête » » a disparu. L’ancienne règle (seulement les commandes pendant une tâche) reste dans Réglages → Voix → « Pendant une tâche » → « Seulement les commandes » ; un réglage 0.3.0 jamais choisi passe au nouveau défaut.
+- Isolation de la voix, la décision « voix proche » : votre voix est maintenant jugée par rapport à votre propre niveau habituel et à son étendue, apprise sur vos tours de parole (une même personne devant son portable varie de 15 dB et plus d’une prise à l’autre), avec la probabilité de voix, le niveau au-dessus de la pièce, la durée et la présence d’une autre voix juste avant. Une prise douce mais nette après un silence est prise pour vous et l’application s’y adapte seule (la bande affiche « Voix douce reconnue ») ; les réponses courtes comme « oui », « non », « stop », « vas-y » passent. Le bruit, le clavier, la musique, une télé ou des personnes qui parlent sans arrêt restent ignorés. Chaque cran du curseur est décrit dans Réglages → Voix.
+
+### Corrigé
+
+- Mode vocal : après une question à laquelle vous aviez répondu à la voix, la suite de la tâche — son résumé final compris — s’affichait sans être dite. Chaque tour est maintenant répondu à voix haute : résumés, réponses, questions, une tâche finie sans un mot (« C’est fait. »), erreurs et cartes de confirmation (« dites oui ou non »).
+- Mode vocal : votre propre voix était refusée encore et encore comme « voix lointaine » dès que vous parliez un peu moins fort que votre prise la plus forte, et les réponses courtes étaient refusées comme trop brèves.
+- Mode vocal : une phrase entendue pendant que l’agent répondait, et transcrite une fois qu’il avait fini, était jetée (« ignored busy ») ; c’est maintenant la demande suivante.
+- Cliquer pour parler : un clic sur le micro ou `opendive --shortcut voiceToggle` juste au démarrage de l’application pouvait arrêter l’écoute tout seul au bout de ~0,2 s (« Rien n’a été enregistré ») : le raccourci arrivé tôt était livré deux fois (début, puis fin), et un clic pendant le démarrage de la voix pouvait être ignoré. Chaque raccourci arrivé tôt est désormais livré une seule fois, et un clic pendant le démarrage est traité dès que la voix est prête.
+
+- Taper juste après avoir cliqué un bouton du panneau (Afficher / Masquer la conversation, Nouvelle conversation, Réglages…) ou juste après avoir fermé les Réglages ne servait à rien : les touches allaient au bouton. Elles vont maintenant dans le champ de message.
+- Les touches tapées au moment où le panneau apparaît au démarrage étaient perdues : le panneau apparaît désormais quand il peut les recevoir, et ce qui est tapé pendant la fin de son chargement arrive dans le champ de message.
+- Cliquer l'en-tête du panneau puis appuyer deux fois sur Échap n'arrêtait pas la tâche : le clic mettait le gestionnaire de fenêtres en mode « déplacer la fenêtre », qui avalait le premier Échap. Le panneau ne se déplace plus que si l'on fait vraiment glisser son en-tête. Et pendant une tâche, un clic sur le panneau retient un instant la prochaine action de l'agent : son clic suivant dans l'autre application ne vous reprend plus le clavier sous les doigts.
+- GNOME : après `--show`, la zone de notification ou `--toggle`, le panneau demande le clavier dès qu'il est à l'écran, et non 250 ms plus tard : les premières touches tapées ne partent plus dans la fenêtre précédente.
+- Un clic dans le champ de message lui donne toujours le clavier, même quand le gestionnaire de fenêtres n'a pas activé le panneau pour ce clic (GNOME), et le champ n'a plus l'air actif quand une autre application a le clavier.
+- `read_page` / `activate_item` marchent dans Chrome et les autres navigateurs basés sur Chromium, sans aucune option du navigateur : sous GNOME Wayland une fenêtre Chrome native n'était jamais reconnue comme fenêtre active (Chromium ne le signale pas), le lien « page suivante » d'une liste de résultats pouvait manquer dans le texte de la page, et la première lecture dans Brave pouvait ne trouver aucune page pendant que le navigateur construisait encore son arbre d'accessibilité (elle attend maintenant jusqu'à 3 s). Quand une application n'expose pas le texte de sa page, l'agent est clairement invité à lire la capture, et relire une telle fenêtre ne compte plus comme un progrès.
+- GNOME Wayland : quand plusieurs applications se disent fenêtre active, les actions de l'agent ne sont plus étiquetées avec la mauvaise application (une action avait été étiquetée `chrome` alors que Firefox avait le focus) : l'application reste inconnue.
+- Juste après que vous avez pris la souris, mis en pause, repris ou écrit dans le panneau, l'agent pouvait perdre la liste des éléments de l'application dans laquelle il travaille (le focus était sur le panneau d'OpenDive ou nulle part) et, avec une erreur du fournisseur à ce moment-là, la carte de pause était remplacée par une erreur. L'agent continue maintenant de lire cette fenêtre, signalée « sans le focus », et un appel au modèle qui échoue pendant la pause laisse la tâche en pause : l'étape est refaite après « Reprendre ».
+- Linux : OpenDive active l'indicateur d'accessibilité du bureau (comme un lecteur d'écran) et le désactive désormais quand il quitte — aussi après un `kill`, et après un plantage au quitter suivant — si c'est lui qui l'avait activé et qu'aucun lecteur d'écran ne tourne.
+
 ## [0.3.0] - 2026-12-18
 
 ### Ajouté
@@ -79,7 +107,8 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 - Interface en anglais et en français, thèmes clair et sombre, aucune télémétrie.
 - Paquets Linux : `.deb` et AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/georgesmomo/opendive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/georgesmomo/opendive/releases/tag/v0.1.0

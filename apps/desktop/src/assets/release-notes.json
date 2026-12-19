@@ -2,6 +2,76 @@
   "generatedBy": "scripts/version.mjs from CHANGELOG.md and CHANGELOG.fr.md: do not edit",
   "releases": [
     {
+      "version": "0.4.0",
+      "date": "2026-12-19",
+      "en": [
+        {
+          "kind": "added",
+          "items": [
+            "Voice mode: two buttons in the voice strip, both remembered — the microphone (mute / unmute; muting never stops or pauses the running task, the strip says \"Microphone muted\"; the voice shortcut or the push-to-talk key also unmutes; saying \"mute the mic\" / \"coupe le micro\" mutes) and a speaker (spoken answers on / off: off, the agent answers in text and you keep talking; turning it off while it speaks stops the speech at once). Settings → Voice: \"Spoken answers in voice mode\" and \"Mute the microphone while the agent works\"."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Voice mode is a free conversation: talk whenever you want. A sentence said while the agent works is given to the task as a new instruction (as a typed message is), shown as your message and acknowledged in the strip (\"Heard, adapting\"); \"stop\", \"wait\", \"resume\", \"yes\", \"no\" still act as commands. Nothing has to be said first, and the \"say “stop”\" hint is gone. The former rule (only commands during a task) is still in Settings → Voice → \"During a task\" → \"Commands only\"; a 0.3.0 setting that was never chosen moves to the new default.",
+            "Voice isolation, the near-voice decision: your voice is now judged against your own usual level and its range, learnt from your turns (one person at a laptop varies by 15 dB and more between takes), together with the voice probability, the signal over the room, the duration and whether another voice was heard just before. A soft but clear take after a silence is taken for you and the app adapts to it by itself (the strip says \"Soft voice recognised\"); short replies such as \"oui\", \"non\", \"stop\", \"vas-y\" pass. Noise, typing, music and a TV or people talking on and on stay ignored. Each level of the slider is described in Settings → Voice."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "Voice mode: after a question answered by voice, the rest of that task — its final summary included — was shown but not spoken. Every turn is now answered aloud: summaries, answers, questions, a task that ends without a word (\"Done.\"), errors and the confirmation cards (\"say yes or no\").",
+            "Voice mode: your own voice was rejected again and again as a \"far voice\" when you spoke a little more softly than your loudest take, and short replies were rejected as too short.",
+            "Voice mode: a sentence heard while the agent was answering, and transcribed once it was done, was thrown away (\"ignored busy\"); it is now the next request.",
+            "Tap-to-talk: a mic click or opendive --shortcut voiceToggle made right as the app started could stop listening by itself after ~0.2 s (\"Nothing was recorded\"): the early shortcut was delivered twice (start, then stop), and a click during the voice start-up could be ignored. Each early shortcut is now delivered once, and a click during the start-up is handled when the voice is ready.",
+            "Typing right after clicking a button of the panel (Show / Hide conversation, New conversation, Settings…) or right after closing the Settings went nowhere: the keys went to the button. They now go to the message box.",
+            "Keys typed the moment the panel appears at start-up were lost: the panel now appears once it can take them, and what is typed while it finishes loading lands in the message box.",
+            "Clicking the panel's header and pressing Escape twice did not stop the task: the click put the window manager in \"move window\" mode, which ate the first Escape. The panel now moves only when you actually drag its header. And while a task runs, a click on the panel holds the agent's next action for a moment, so its next click in the other app no longer takes the keyboard away from under your fingers.",
+            "GNOME: after --show, the tray or --toggle, the panel asks for the keyboard as soon as it is on screen instead of 250 ms later, so the first keys typed are not sent to the previous window.",
+            "A click on the message box always gives it the keyboard, also when the window manager did not focus the panel for that click (GNOME), and the box no longer looks focused when another app has the keyboard.",
+            "read_page / activate_item work in Chrome and other Chromium-based browsers, without any browser flag: on GNOME Wayland a native Chrome window was never found as the active window (Chromium does not report it), the \"Next page\" link of a results list could be missing from the page text, and the first read in Brave could find no page while the browser was still building its accessibility tree (it now waits up to 3 s). When an app exposes no page text, the agent is told plainly to read the screenshot instead, and reading such a window again no longer counts as progress.",
+            "GNOME Wayland: when several apps claim to be the active window, the agent's actions are no longer tagged with the wrong app (an action was tagged chrome while Firefox had the focus): the app is left unknown instead.",
+            "Right after you took the mouse, paused, resumed or typed in the panel, the agent could lose the list of elements of the app it works in (the focus was on OpenDive's panel or nowhere) and, with a provider error at that moment, the pause card was replaced by an error. The agent now keeps reading that window, marked \"not focused\", and a model call that fails while the task is paused leaves it paused: the step is retried after Resume.",
+            "Linux: OpenDive switches the desktop's accessibility flag on (as a screen reader does) and now switches it back off when it quits — also on kill and after a crash, at the next quit — if OpenDive was the one that turned it on and no screen reader runs."
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "kind": "added",
+          "items": [
+            "Mode vocal : deux boutons dans la bande vocale, tous deux mémorisés — le micro (couper / réactiver ; couper le micro n’arrête ni ne met en pause la tâche en cours, la bande affiche « Micro coupé » ; le raccourci vocal ou la touche « appuyer pour parler » le réactive aussi ; dire « coupe le micro » le coupe) et un haut-parleur (réponses parlées ou non : désactivées, l’agent répond par écrit et vous continuez à parler ; les couper pendant qu’il parle arrête la voix aussitôt). Réglages → Voix : « Réponses parlées en mode vocal » et « Couper le micro pendant que l’agent travaille »."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Le mode vocal est une conversation libre : parlez quand vous voulez. Une phrase dite pendant que l’agent travaille est donnée à la tâche comme nouvelle consigne (comme un message écrit), affichée comme votre message et confirmée dans la bande (« Entendu, je m’adapte ») ; « arrête », « attends », « reprends », « oui », « non » restent des commandes. Plus besoin de dire quoi que ce soit avant, et l’indication « dites « arrête » » a disparu. L’ancienne règle (seulement les commandes pendant une tâche) reste dans Réglages → Voix → « Pendant une tâche » → « Seulement les commandes » ; un réglage 0.3.0 jamais choisi passe au nouveau défaut.",
+            "Isolation de la voix, la décision « voix proche » : votre voix est maintenant jugée par rapport à votre propre niveau habituel et à son étendue, apprise sur vos tours de parole (une même personne devant son portable varie de 15 dB et plus d’une prise à l’autre), avec la probabilité de voix, le niveau au-dessus de la pièce, la durée et la présence d’une autre voix juste avant. Une prise douce mais nette après un silence est prise pour vous et l’application s’y adapte seule (la bande affiche « Voix douce reconnue ») ; les réponses courtes comme « oui », « non », « stop », « vas-y » passent. Le bruit, le clavier, la musique, une télé ou des personnes qui parlent sans arrêt restent ignorés. Chaque cran du curseur est décrit dans Réglages → Voix."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "Mode vocal : après une question à laquelle vous aviez répondu à la voix, la suite de la tâche — son résumé final compris — s’affichait sans être dite. Chaque tour est maintenant répondu à voix haute : résumés, réponses, questions, une tâche finie sans un mot (« C’est fait. »), erreurs et cartes de confirmation (« dites oui ou non »).",
+            "Mode vocal : votre propre voix était refusée encore et encore comme « voix lointaine » dès que vous parliez un peu moins fort que votre prise la plus forte, et les réponses courtes étaient refusées comme trop brèves.",
+            "Mode vocal : une phrase entendue pendant que l’agent répondait, et transcrite une fois qu’il avait fini, était jetée (« ignored busy ») ; c’est maintenant la demande suivante.",
+            "Cliquer pour parler : un clic sur le micro ou opendive --shortcut voiceToggle juste au démarrage de l’application pouvait arrêter l’écoute tout seul au bout de ~0,2 s (« Rien n’a été enregistré ») : le raccourci arrivé tôt était livré deux fois (début, puis fin), et un clic pendant le démarrage de la voix pouvait être ignoré. Chaque raccourci arrivé tôt est désormais livré une seule fois, et un clic pendant le démarrage est traité dès que la voix est prête.",
+            "Taper juste après avoir cliqué un bouton du panneau (Afficher / Masquer la conversation, Nouvelle conversation, Réglages…) ou juste après avoir fermé les Réglages ne servait à rien : les touches allaient au bouton. Elles vont maintenant dans le champ de message.",
+            "Les touches tapées au moment où le panneau apparaît au démarrage étaient perdues : le panneau apparaît désormais quand il peut les recevoir, et ce qui est tapé pendant la fin de son chargement arrive dans le champ de message.",
+            "Cliquer l'en-tête du panneau puis appuyer deux fois sur Échap n'arrêtait pas la tâche : le clic mettait le gestionnaire de fenêtres en mode « déplacer la fenêtre », qui avalait le premier Échap. Le panneau ne se déplace plus que si l'on fait vraiment glisser son en-tête. Et pendant une tâche, un clic sur le panneau retient un instant la prochaine action de l'agent : son clic suivant dans l'autre application ne vous reprend plus le clavier sous les doigts.",
+            "GNOME : après --show, la zone de notification ou --toggle, le panneau demande le clavier dès qu'il est à l'écran, et non 250 ms plus tard : les premières touches tapées ne partent plus dans la fenêtre précédente.",
+            "Un clic dans le champ de message lui donne toujours le clavier, même quand le gestionnaire de fenêtres n'a pas activé le panneau pour ce clic (GNOME), et le champ n'a plus l'air actif quand une autre application a le clavier.",
+            "read_page / activate_item marchent dans Chrome et les autres navigateurs basés sur Chromium, sans aucune option du navigateur : sous GNOME Wayland une fenêtre Chrome native n'était jamais reconnue comme fenêtre active (Chromium ne le signale pas), le lien « page suivante » d'une liste de résultats pouvait manquer dans le texte de la page, et la première lecture dans Brave pouvait ne trouver aucune page pendant que le navigateur construisait encore son arbre d'accessibilité (elle attend maintenant jusqu'à 3 s). Quand une application n'expose pas le texte de sa page, l'agent est clairement invité à lire la capture, et relire une telle fenêtre ne compte plus comme un progrès.",
+            "GNOME Wayland : quand plusieurs applications se disent fenêtre active, les actions de l'agent ne sont plus étiquetées avec la mauvaise application (une action avait été étiquetée chrome alors que Firefox avait le focus) : l'application reste inconnue.",
+            "Juste après que vous avez pris la souris, mis en pause, repris ou écrit dans le panneau, l'agent pouvait perdre la liste des éléments de l'application dans laquelle il travaille (le focus était sur le panneau d'OpenDive ou nulle part) et, avec une erreur du fournisseur à ce moment-là, la carte de pause était remplacée par une erreur. L'agent continue maintenant de lire cette fenêtre, signalée « sans le focus », et un appel au modèle qui échoue pendant la pause laisse la tâche en pause : l'étape est refaite après « Reprendre ».",
+            "Linux : OpenDive active l'indicateur d'accessibilité du bureau (comme un lecteur d'écran) et le désactive désormais quand il quitte — aussi après un kill, et après un plantage au quitter suivant — si c'est lui qui l'avait activé et qu'aucun lecteur d'écran ne tourne."
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.3.0",
       "date": "2026-12-18",
       "en": [

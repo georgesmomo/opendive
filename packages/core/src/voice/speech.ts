@@ -120,7 +120,12 @@ function conditioned(s: Int16Array, rate: number, frame: number): { x: Float32Ar
   return { x, clipped };
 }
 
-export function analyseSpeech(chunk: PcmChunk): SpeechAnalysis {
+/**
+ * `short`: the native voice isolation already found clear near voice in this utterance (its
+ * `SegmentStats`): a one-word reply ("Oui.", "Stop.") holds less activity than a sentence, so
+ * the minimums are lower (160 ms active, 80 ms voiced).
+ */
+export function analyseSpeech(chunk: PcmChunk, opts: { short?: boolean } = {}): SpeechAnalysis {
   const { s, rate } = samples(chunk);
   const n = s.length;
   const durationMs = rate > 0 ? (n / rate) * 1000 : 0;
@@ -160,7 +165,7 @@ export function analyseSpeech(chunk: PcmChunk): SpeechAnalysis {
     const e = active.reduce((acc, l) => acc + 10 ** (l / 10), 0) / active.length;
     speech = 10 * Math.log10(e);
   }
-  const hasSpeech = activeMs >= MIN_ACTIVE_MS && voicedMs >= MIN_VOICED_MS;
+  const hasSpeech = opts.short ? activeMs >= 160 && voicedMs >= 80 : activeMs >= MIN_ACTIVE_MS && voicedMs >= MIN_VOICED_MS;
   return {
     sampleRate: rate,
     durationMs: Math.round(durationMs),

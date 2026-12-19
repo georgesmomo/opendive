@@ -95,14 +95,52 @@ function usePinned(): [boolean, () => void] {
   ];
 }
 
+/**
+ * Move the panel by dragging its header. The move starts only once the pointer has moved with the
+ * button held, not on the press: `data-tauri-drag-region` asked the window manager for a move on
+ * every press, and a quick click then left it in its keyboard "move" mode, which ate the next key
+ * (the first Escape of Escape Escape: scripts/focus-stress.sh `escheader`).
+ */
+function useHeaderDrag(onClick: () => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return {
+    'data-drag-area': true,
+    onPointerDown: (e: React.PointerEvent) => {
+      start.current = e.button === 0 && !(e.target as HTMLElement).closest('button, a, [role="button"]') ? { x: e.screenX, y: e.screenY } : null;
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const s = start.current;
+      if (!s) return;
+      if ((e.buttons & 1) === 0) {
+        start.current = null;
+        return;
+      }
+      if (Math.abs(e.screenX - s.x) + Math.abs(e.screenY - s.y) < 4) return;
+      start.current = null;
+      native(async () => {
+        const { getCurrentWindow } = await import('@tauri-apps/api/window');
+        await getCurrentWindow().startDragging();
+      });
+    },
+    onPointerUp: () => {
+      // A click (no drag) on the header: the user wants the panel, give it the keyboard (Escape
+      // Escape must reach it; GNOME keeps it non-focusable while the agent acts). A drag does not
+      // take the keyboard from the app the agent works in.
+      if (start.current) onClick();
+      start.current = null;
+    },
+  };
+}
+
 function Header() {
   const { t } = useTranslation('panel');
   const panel = usePanel();
   const expanded = usePanelState((s) => s.expanded);
   const [pinned, togglePin] = usePinned();
   const inVoice = usePanelState((s) => s.voice.conversation);
+  const drag = useHeaderDrag(() => panel.claimKeyboard());
   return (
-    <div data-tauri-drag-region className="flex h-12 shrink-0 items-center gap-2 pl-3.5 pr-2">
+    <div {...drag} className="flex h-12 shrink-0 items-center gap-2 pl-3.5 pr-2">
       {/* pointer-events-none lets the header (the drag region) receive the press; only the version label takes clicks. */}
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
         <div className="flex shrink-0 items-center gap-2">
@@ -112,7 +150,7 @@ function Header() {
         <VersionLabel />
       </div>
       {/* Empty middle: drag area (the e2e scenarios click here to focus the panel). */}
-      <div data-tauri-drag-region className="min-w-0 flex-1 self-stretch" />
+      <div className="min-w-0 flex-1 self-stretch" />
       <div className="flex shrink-0 items-center gap-0.5">
         <IconButton
           label={t('newConversation.label')}
@@ -407,6 +445,11 @@ export function PanelView({ shell }: { shell: AppShell }) {
       <div
         ref={cardRef}
         data-testid="panel-card"
+        onPointerDownCapture={(e) => {
+          const el = e.target as HTMLElement;
+          // the message box and the header (not its buttons) ask for the keyboard
+          panel.pointerDownOnPanel(!el.closest('button') && !!el.closest('textarea, [data-drag-area], [data-keyboard]'));
+        }}
         data-expanded={expanded}
         data-status={status}
         className={cn(

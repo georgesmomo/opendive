@@ -103,7 +103,8 @@ export interface AgentSession {
   /** Additive, optional: keep a takeover pause until Resume is clicked (cancels the automatic resume). */
   stayPaused?(): void;
   confirm(id: string, approved: boolean): void;
-  answer(id: string, text: string): void;
+  /** `via` (additive, 0.3.1): how the answer was given; the `user-message` it produces carries it. */
+  answer(id: string, text: string, opts?: { via?: 'voice' | 'text' }): void;
   on(cb: (e: AgentEvent) => void): Unsubscribe;
   /** Full event log of the session so far (for the transcript view). */
   history(): AgentEvent[];
@@ -113,6 +114,12 @@ export interface AgentSession {
    * so minimal hosts and test doubles need not implement it.
    */
   newConversation?(): Promise<void>;
+  /**
+   * The user just pressed the mouse on the panel while a task runs (to stop, pause, type…): the
+   * agent holds its next input action for a moment so its click in the target app does not pull
+   * the keyboard away from the panel (a double Escape then went to the target app). Optional.
+   */
+  userAtPanel?(): void;
   dispose(): Promise<void>;
 }
 

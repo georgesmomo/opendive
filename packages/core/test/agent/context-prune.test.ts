@@ -29,6 +29,12 @@ describe('pruneObservationText', () => {
     expect(texts(msgs[1]!)[1]).toContain('B1');
   });
 
+  it('an element list of the target window (not focused) goes stale the same way', () => {
+    const target: ModelMessage = { role: 'user', content: [{ type: 'text', text: 'Observation (t).' }, { type: 'text', text: 'Interactive elements of the target window (not currently focused) ([number] role "name"):\n[1] button "T"' }] };
+    const out = pruneObservationText([target, obs(2)], 1);
+    expect((out[0]!.content as Array<{ text: string }>)[1]!.text).toBe(PRUNED_ELEMENTS_PLACEHOLDER);
+  });
+
   it('is a no-op while there are fewer observations than `keep`', () => {
     const msgs: ModelMessage[] = [obs(1)];
     expect(pruneObservationText(msgs, 1)[0]).toBe(msgs[0]);

@@ -223,7 +223,7 @@ class Tts implements TtsEngine {
   }
 }
 
-function setup(voice: Partial<VoiceSettings> = {}) {
+function setup(voice: Partial<VoiceSettings> = {}, now?: () => number) {
   let settings: Settings = makeTestSettings({ voice: { enabled: true, trigger: 'hands-free', speakResponses: true, bargeIn: false, ...voice } as VoiceSettings });
   const audio = new ScriptableFakeAudio();
   const session = new TaskSession();
@@ -236,6 +236,7 @@ function setup(voice: Partial<VoiceSettings> = {}) {
     getSettings: () => settings,
     stt,
     tts: new Tts(),
+    ...(now ? { now } : {}),
     onSettingsChange: (cb) => {
       cbs.add(cb);
       return () => cbs.delete(cb);
@@ -254,8 +255,53 @@ const until = (f: () => unknown) => vi.waitFor(() => expect(f()).toBeTruthy(), {
 const settle = () => new Promise((r) => setTimeout(r, 30));
 
 describe('conversation mode while a task runs', () => {
-  it('noise, other voices and follow-up speech never steer, pause or stop it (default rule)', async () => {
+  it('default: noise never acts, the user’s next sentence steers the task without any keyword', async () => {
     const t = setup();
+    await t.voice.start();
+    t.session.setStatus('acting');
+    t.stt.texts.set(1, 'L.O.U.T.E.S.T.E.S.');
+    t.stt.texts.set(2, 'Merci.');
+    t.stt.texts.set(3, 'Non, cherche plutôt les horaires du musée');
+    t.stt.texts.set(4, 'continue'); // "continue" while NOT paused: nothing to resume
+    t.stt.texts.set(5, 'bon');
+    t.audio.utter(900, 1, near()); // noise transcript
+    t.audio.utter(600, 2, near());
+    t.audio.utter(900, 8, near({ voiceProb: 0.4 })); // keyboard-like: rejected before the STT
+    t.audio.utter(1500, 3, near()); // the user's own second request
+    await until(() => t.session.sends.length === 1);
+    t.audio.utter(700, 4, near());
+    t.audio.utter(700, 5, near());
+    await until(() => t.ignored().length >= 5);
+    await settle();
+    expect(t.session.sends).toEqual(['Non, cherche plutôt les horaires du musée']);
+    expect(t.session.stops + t.session.pauses + t.session.resumes).toBe(0);
+    expect(t.events.filter((e) => e.type === 'task-command').map((e) => (e as { command: string }).command)).toEqual(['steer']);
+    expect(t.ignored().map((e) => (e as { reason: string }).reason).sort()).toEqual(['busy', 'far-voice', 'noise-transcript', 'noise-transcript', 'unclear'].sort());
+    expect(t.events.some((e) => e.type === 'error')).toBe(false);
+  });
+
+  it('a sentence transcribed after the task ended is the next request, never dropped as busy', async () => {
+    const t = setup();
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    t.stt.transcribe = async (audio: PcmChunk) => {
+      t.stt.calls++;
+      await gate; // the task ends while the recogniser works (log of 18/12, 22:07:56)
+      const b = base64ToBytes(audio.dataBase64);
+      return { text: b[0] === 3 ? 'Et quelle heure est-il à Tokyo ?' : '', language: 'fr' };
+    };
+    await t.voice.start();
+    t.session.setStatus('thinking');
+    t.audio.utter(1500, 3, near());
+    await until(() => t.stt.calls === 1);
+    t.session.setStatus('idle');
+    release();
+    await until(() => t.session.sends.length === 1);
+    expect(t.ignored()).toEqual([]);
+  });
+
+  it('commands-only option (0.3.0 rule): noise, other voices and follow-up speech never steer, pause or stop it', async () => {
+    const t = setup({ duringTask: 'commands' });
     await t.voice.start();
     expect(t.voice.conversation).toBe(true);
     t.session.setStatus('acting');
@@ -337,6 +383,9 @@ describe('conversation mode while a task runs', () => {
     t.session.setStatus('acting');
     t.session.emit({ type: 'question', id: 'q1', text: 'Quel site ?' });
     t.session.setStatus('awaiting-user');
+    // the question is spoken first (half-duplex: the microphone reopens after it)
+    await until(() => t.events.some((e) => e.type === 'state' && e.state === 'speaking'));
+    await until(() => t.voice.state === 'armed');
     t.stt.texts.set(1, 'le site de la mairie');
     t.audio.utter(1500, 1, near());
     await until(() => t.session.answers.length === 1);
@@ -354,11 +403,11 @@ describe('conversation mode while a task runs', () => {
     expect(t.session.confirms[0]).toEqual(['c1', true]);
   });
 
-  it('steering is an explicit option and needs a clear sentence', async () => {
+  it('steering (the default) needs an instruction, not a filler', async () => {
     const t = setup({ duringTask: 'steer' });
     await t.voice.start();
     t.session.setStatus('acting');
-    t.stt.texts.set(1, 'bon ben');
+    t.stt.texts.set(1, 'bon');
     t.stt.texts.set(2, 'utilise plutôt Chrome');
     t.audio.utter(700, 1, near());
     await until(() => t.ignored().length === 1);
@@ -372,26 +421,93 @@ describe('conversation mode while a task runs', () => {
     const t = setup({ isolation: 'strict' });
     await t.voice.start();
     t.stt.texts.set(1, 'Ouvre Firefox');
-    t.audio.utter(1000, 1, near({ voicedMs: 300 })); // strict wants 360 ms of near voice
+    t.audio.utter(1000, 1, near({ voicedMs: 90 })); // strict wants 120 ms of near voice
     t.audio.utter(1000, 1, near({ snrDb: 10 }));
-    await until(() => t.ignored().length === 2);
+    t.audio.utter(3000, 1, near({ voiceDbfs: -40 })); // far below the assumed −19 dBFS
+    await until(() => t.ignored().length === 3);
     expect(t.stt.calls).toBe(0);
     expect(t.session.sends).toEqual([]);
     t.audio.utter(1000, 1, near());
     await until(() => t.session.sends.length === 1);
   });
 
-  it('strict, before the user spoke: a TV voice talking first is far; a quiet user gets a hint', async () => {
-    const t = setup({ isolation: 'strict' });
+  it('strict, before the user spoke: a TV voice talking on is far; a soft take after a silence is the user (adapted)', async () => {
+    let clock = 1_000_000;
+    const t = setup({ isolation: 'strict' }, () => clock);
     await t.voice.start();
+    // the TV talks: voice-like activity all the time, so its sentences are never "alone"
+    const tv = () => t.audio.emitActivity({ level: 0.2, voice: 0.9, speech: false, levelDbfs: -36, noiseDbfs: -50, isolation: 'strict' });
     t.stt.texts.set(1, 'Et maintenant la météo de demain');
-    t.audio.utter(3000, 1, near({ voiceDbfs: -36 })); // the TV, nobody spoke yet
-    t.audio.utter(3000, 1, near({ voiceDbfs: -37 }));
-    await until(() => t.ignored().length === 2);
+    for (const db of [-33, -34, -33]) {
+      tv();
+      clock += 600;
+      t.audio.utter(2500, 1, near({ voiceDbfs: db, snrDb: 40, noiseDbfs: -50, voiceProb: 0.97 }));
+      clock += 2500;
+    }
+    await until(() => t.ignored().length === 3);
     expect(t.stt.calls).toBe(0);
-    expect(t.events.some((e) => e.type === 'notice' && e.code === 'quiet-voice')).toBe(true);
-    t.audio.utter(3000, 1, near({ voiceDbfs: -25 })); // a normal near voice
+    // quiet room, then the user, softly (12.5 dB under the assumed −21 dBFS), before any conversation:
+    // missed once (shown), the second such take is taken — the app adapted by itself
+    clock += 5000;
+    t.stt.texts.set(2, 'Ouvre la calculatrice');
+    t.audio.utter(1400, 2, near({ voiceDbfs: -33.5, snrDb: 45, noiseDbfs: -50, voiceProb: 0.96 }));
+    await until(() => t.ignored().length === 4);
+    expect(t.session.sends).toEqual([]);
+    clock += 6000;
+    t.audio.utter(1400, 2, near({ voiceDbfs: -33.5, snrDb: 45, noiseDbfs: -50, voiceProb: 0.96 }));
     await until(() => t.session.sends.length === 1);
+    expect(t.events.some((e) => e.type === 'notice' && e.code === 'adapted')).toBe(true);
+  });
+
+  it('muting the microphone never stops the task; nothing is heard while muted; unmute works', async () => {
+    const t = setup();
+    await t.voice.start();
+    t.session.setStatus('acting');
+    await t.voice.setMuted!(true);
+    expect(t.voice.muted).toBe(true);
+    expect(t.audio.capturing).toBe(false);
+    t.stt.texts.set(1, 'Arrête !');
+    t.audio.utter(700, 1, near()); // the capture is closed: a stray event changes nothing
+    await settle();
+    expect(t.session.stops + t.session.pauses).toBe(0);
+    expect(t.stt.calls).toBe(0);
+    expect(t.session.status).toBe('acting');
+    await t.voice.setMuted!(false);
+    expect(t.audio.capturing).toBe(true);
+    t.audio.utter(700, 1, near());
+    await until(() => t.session.stops === 1);
+  });
+
+  it('"coupe le micro" mutes; "mute while the agent works" mutes during the task and unmutes after', async () => {
+    const t = setup({ muteWhileWorking: true });
+    await t.voice.start();
+    t.stt.texts.set(1, 'Coupe le micro.');
+    t.audio.utter(900, 1, near());
+    await until(() => t.voice.muted === true);
+    expect(t.events.some((e) => e.type === 'task-command' && e.command === 'mute')).toBe(true);
+    expect(t.session.sends).toEqual([]);
+    await t.voice.setMuted!(false);
+    t.session.setStatus('acting');
+    await until(() => t.voice.muted === true);
+    expect(t.events.some((e) => e.type === 'conversation' && e.muted && e.autoMuted === true)).toBe(true);
+    t.session.setStatus('idle');
+    await until(() => t.voice.muted === false);
+  });
+
+  it('spoken answers off: nothing is synthesised, the microphone stays open, turning it off stops the answer at once', async () => {
+    const t = setup();
+    await t.voice.start();
+    t.session.emit({ type: 'assistant-message', id: 'a1', text: 'Une réponse assez longue. Avec deux phrases.' });
+    await until(() => t.voice.state === 'speaking');
+    const stops = t.audio.stopPlaybackCount;
+    t.setVoice({ replyAloud: false });
+    await until(() => t.audio.stopPlaybackCount > stops || t.voice.state !== 'speaking');
+    await until(() => t.voice.state === 'armed');
+    t.session.emit({ type: 'assistant-message', id: 'a2', text: 'Texte seulement.' });
+    await settle();
+    expect(t.voice.state).toBe('armed');
+    expect(t.audio.capturing).toBe(true);
+    expect(t.events.filter((e) => e.type === 'state' && e.state === 'speaking').length).toBe(1);
   });
 
   it('applies a new isolation level live and forwards the meter', async () => {

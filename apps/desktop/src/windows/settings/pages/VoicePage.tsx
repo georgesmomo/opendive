@@ -406,10 +406,22 @@ function IsolationSection() {
       </Row>
       <SelectRow
         label={t('voice.isolation.duringTask')}
-        hint={t(`voice.isolation.duringTaskHints.${voice.duringTask ?? 'commands'}`)}
-        value={voice.duringTask ?? 'commands'}
-        options={(['commands', 'steer'] as const).map((x) => ({ value: x, label: t(`voice.isolation.duringTaskOptions.${x}`) }))}
-        onChange={(duringTask) => update({ voice: { duringTask } })}
+        hint={t(`voice.isolation.duringTaskHints.${voice.duringTask ?? 'steer'}`)}
+        value={voice.duringTask ?? 'steer'}
+        options={(['steer', 'commands'] as const).map((x) => ({ value: x, label: t(`voice.isolation.duringTaskOptions.${x}`) }))}
+        onChange={(duringTask) => update({ voice: { duringTask, duringTaskSet: true } })}
+      />
+      <SwitchRow
+        label={t('voice.isolation.replyAloud')}
+        hint={t('voice.isolation.replyAloudHint')}
+        checked={voice.replyAloud !== false}
+        onChange={(replyAloud) => update({ voice: { replyAloud } })}
+      />
+      <SwitchRow
+        label={t('voice.isolation.muteWhileWorking')}
+        hint={t('voice.isolation.muteWhileWorkingHint')}
+        checked={voice.muteWhileWorking === true}
+        onChange={(muteWhileWorking) => update({ voice: { muteWhileWorking } })}
       />
     </Section>
   );
