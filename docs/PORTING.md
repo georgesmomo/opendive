@@ -14,8 +14,8 @@ front of the screen. What follows is exactly what those runs show, and what they
 | Rust unit tests (`cargo test --workspace`) | pass | pass | pass (one timing-sensitive audio test fails about one run in two, open issue 6) |
 | TypeScript tests (`npm test`) | pass | pass | pass |
 | Release build + installers | NSIS `.exe` (12 MB) and MSI (17 MB) | `.app` and `.dmg` (17 MB), ad-hoc signed | `.app` and `.dmg` (20 MB), ad-hoc signed |
-| Native self-test (24 checks) | 24 of 24 pass, built and installed copies | 24 of 24 in some runs; the focus hand-back and the global shortcut each failed in some runs | same as Apple silicon |
-| End-to-end task (mock model clicks and types into a text window) | pass (ASCII and accented text exact) | pass in every run where the harness was right | pass (one run saw a false "user took over" on the first click, open issue 2) |
+| Native self-test (24 checks) | 24 of 24, built and installed copies, in every run since the start-up fix | 24 of 24 (built and installed copies, last run); the focus hand-back fails in about half of the runs (open issue 1) | installed copy 24 of 24 (last run); built copy 23 of 24 (open issue 1) |
+| End-to-end task (mock model clicks and types into a text window) | pass (ASCII and accented text exact) | pass (ASCII and accented text exact) | pass (one run saw a false "user took over" on the first click, open issue 2) |
 | Installer installs, app runs from the installed copy, uninstalls | pass (NSIS silent per user, MSI silent) | pass (dmg, copy to /Applications) | pass |
 | Behaviour without permissions (started like a user, through Launch Services) | no permission needed | clear errors, macOS permission dialogs appear | same |
 
@@ -258,6 +258,15 @@ Runs of the Cross-OS validation workflow on the `porting/ci` branch (artifacts a
 Artifacts per run: `installers-<os>` (the installers), `evidence-app-<os>` (`runner.txt`, `installers.txt` with sizes
 and SHA-256, `codesign.txt` on macOS, `selftest/` and `e2e/` with `summary.json`, `report.json`, logs and
 screenshots), `evidence-install-<os>` (`install.txt`, the installed copy's self-test, macOS Launch Services runs).
+
+**Last run on the branch head**, [50421470721](https://github.com/georgesmomo/opendive/actions/runs/50421470721): 9 of
+10 jobs green. Compile and unit tests green on all three; Linux sandbox self-test green; Windows built copy 24 of 24
+and end-to-end task pass; macOS Apple silicon built copy 24 of 24 and end-to-end task pass; installed copies 24 of 24
+on Windows (NSIS, then MSI install / launch / uninstall), macOS Apple silicon and macOS Intel. The one red job: macOS
+Intel built copy 23 of 24 (focus hand-back, open issue 1), its end-to-end task passed. Installer sizes in that run:
+Windows `OpenDive_0.3.0_x64-setup.exe` 12.2 MB, `OpenDive_0.3.0_x64_en-US.msi` 16.9 MB; macOS
+`OpenDive_0.3.0_aarch64.dmg` 17.3 MB, `OpenDive_0.3.0_x64.dmg` 19.8 MB (SHA-256 in each `installers.txt`; these CI
+builds are test artifacts, not releases).
 
 ## Reporting results
 
