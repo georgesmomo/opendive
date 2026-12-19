@@ -6,7 +6,7 @@ OpenDive is built so that **you decide where your data goes**. In short:
 - Your screen, text and voice are sent **only to the model providers you configured**, and only while you use the agent. If you configure only local providers, nothing leaves your computer.
 - Your API keys live in your operating system's keychain, never in the settings file. If no keychain is reachable they go to an owner-only file that is **not encrypted** (details below).
 
-> **Early preview.** This page describes the behaviour of the design in [ARCHITECTURE.md](ARCHITECTURE.md) as built. Some pieces have never run for real (cloud providers other than OpenAI, macOS and Windows; see the [status table](../README.md#status-early-preview)), and blackout zones and PII masking are not built. The code is open: check it, and report any behaviour that differs from this page as a bug.
+> **Early preview.** This page describes the behaviour of the design in [ARCHITECTURE.md](ARCHITECTURE.md) as built. Some pieces have never run for real (cloud providers other than OpenAI; macOS and Windows have only run on CI virtual machines; see the [status table](../README.md#status-early-preview)), and blackout zones and PII masking are not built. The code is open: check it, and report any behaviour that differs from this page as a bug.
 
 ## What leaves your machine, and when
 

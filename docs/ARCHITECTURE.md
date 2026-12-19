@@ -110,7 +110,7 @@ The overlay is a webview window: `OverlayApi` is implemented by emitting events 
 
 | | Linux X11 | Linux Wayland | macOS | Windows |
 |---|---|---|---|---|
-| Status | primary, tested headless | GNOME only (Mutter RemoteDesktop/ScreenCast, app through XWayland), tested headless; other compositors not supported | written, never run | written, never run |
+| Status | primary, tested headless | GNOME only (Mutter RemoteDesktop/ScreenCast, app through XWayland), tested headless; other compositors not supported | experimental, tested on CI virtual machines only ([PORTING.md](PORTING.md)) | experimental, tested on CI virtual machines only ([PORTING.md](PORTING.md)) |
 
 Development happens on Linux. The macOS and Windows code paths type-check for their targets but have never
 been executed; a manual CI job builds them on GitHub runners (see `docs/PORTING.md`).

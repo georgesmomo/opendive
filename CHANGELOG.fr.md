@@ -11,6 +11,19 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+### Ajouté
+
+- Windows et macOS : première validation. Chaque modification peut désormais être compilée, installée (`.exe` NSIS et MSI sous Windows, `.dmg` sous macOS) et testée sur les machines virtuelles Windows, macOS Apple silicon et macOS Intel de GitHub : autotest natif, et une tâche scriptée qui clique et tape dans une autre fenêtre. Les deux restent expérimentales et non signées : personne ne les a encore utilisées sur un vrai PC ou Mac (docs/PORTING.md).
+
+### Modifié
+
+- Les raccourcis par défaut dépendent maintenant du système. Windows : l'arrêt est `Ctrl+Alt+Échap`, car Windows réserve `Ctrl+Maj+Échap` au Gestionnaire des tâches et l'ancien raccourci ne pouvait jamais être enregistré. macOS : le panneau s'affiche ou se masque avec `Option+Espace`, car `Contrôle+Espace` change la source de saisie. Linux garde ses raccourcis, et un raccourci que vous avez enregistré n'est jamais modifié.
+
+### Corrigé
+
+- Windows : l'application se fermait aussitôt au démarrage (« state() called before manage() »).
+- macOS : le système pouvait fermer l'application à sa première utilisation du micro (texte d'explication manquant) ; macOS demande maintenant l'autorisation avec l'explication d'OpenDive.
+
 ## [0.4.0] - 2026-12-19
 
 ### Ajouté

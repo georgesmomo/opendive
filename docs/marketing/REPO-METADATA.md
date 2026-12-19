@@ -93,7 +93,8 @@ uses the mouse and keyboard to do it, with the LLM you choose (your own API key,
 LM Studio). This is the first public preview.
 
 **Platforms.** Linux only for now: X11, and GNOME on Wayland with limits (primary monitor, see docs/WAYLAND.md).
-Windows and macOS builds are not provided: that code has never run. Help testing is welcome (docs/PORTING.md).
+Windows and macOS builds are experimental: tested on CI virtual machines only, never on a real PC or Mac, and
+unsigned. Help testing is welcome (docs/PORTING.md).
 
 **Downloads.** The `.deb` package (Debian, Ubuntu) and the `.AppImage` (other x86-64 distributions), amd64 only. Check them against `SHA256SUMS.txt`. The packages are not signed.
 

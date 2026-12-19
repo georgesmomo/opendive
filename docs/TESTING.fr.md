@@ -314,7 +314,7 @@ Autres limites :
 
 - **Un vrai fournisseur cloud** (aucune clé n'était disponible) : tout est vérifié contre un faux serveur compatible OpenAI. OpenAI, Anthropic, Google, DeepSeek, OpenRouter, Groq, ElevenLabs, Deepgram… sont donc **à découvrir** par toi.
 - **Un vrai microphone et de vrais haut-parleurs** (le banc PipeWire passe par le même code, mais pas par ta carte son ni par l'acoustique de ta pièce), et la phrase d'activation hors tests unitaires.
-- **macOS et Windows** : code écrit et vérifié par le typage, jamais exécuté.
+- **macOS et Windows** : testés uniquement sur les machines virtuelles d'intégration continue de GitHub (compilation, installation, autotest, tâche scriptée ; voir `docs/PORTING.md`), jamais sur un vrai PC ou Mac.
 - Le **mode vidéo** de bout en bout, le **multi-écran**.
 - Une session **entièrement hors ligne avec un vrai LLM local** de bout en bout.
 - Le calque d'annotations et le curseur de l'agent sur **ton bureau Wayland réel**.

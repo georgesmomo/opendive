@@ -3,7 +3,7 @@
 Thanks for your interest in OpenDive. This guide explains how to set up the project, where code lives, how it is
 tested, and what we expect from a pull request. By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-The most useful contributions right now: **testing on Windows and macOS** (never run so far, see
+The most useful contributions right now: **testing on Windows and macOS** (so far run on CI virtual machines only, see
 [docs/PORTING.md](docs/PORTING.md)), **trying cloud providers and local models** that have not been verified with a
 real key, translations, and skills. A test report is a contribution: use the "Platform or provider test report" issue
 form.

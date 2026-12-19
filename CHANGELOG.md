@@ -11,6 +11,19 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+### Added
+
+- Windows and macOS: first validation. Every change can now be built, installed (NSIS `.exe` and MSI on Windows, `.dmg` on macOS) and tested on GitHub's Windows, macOS Apple silicon and macOS Intel virtual machines: native self-test, and a scripted task that clicks and types into another window. Both remain experimental and unsigned: nobody has used them on a real PC or Mac yet (docs/PORTING.md).
+
+### Changed
+
+- Default shortcuts now depend on the system. Windows: Stop is `Ctrl+Alt+Escape`, because Windows keeps `Ctrl+Shift+Escape` for the Task Manager and the old default could never be registered. macOS: the panel is shown or hidden with `Option+Space`, because `Control+Space` switches the input source. Linux keeps its defaults, and a shortcut you saved is never changed.
+
+### Fixed
+
+- Windows: the app closed at once on start-up ("state() called before manage()").
+- macOS: the system could close the app the first time it used the microphone (missing usage text); macOS now asks with OpenDive's explanation.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

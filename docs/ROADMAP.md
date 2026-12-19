@@ -6,7 +6,7 @@ What exists, what is being built and what comes next, as checklists. The priorit
 
 - `[x]` built **and covered by automated tests**: unit tests, or end-to-end tests of the real app driven by a scripted mock LLM, and for some items by the real OpenAI API. Notes in italics give the limits (some notes predate the real-API tests; the README status table is current).
 - `[ ]` not done.
-- A ticked box is not a promise that it works with every cloud model, every microphone or on macOS and Windows: only OpenAI has been tried with a real key, voice was tested on a virtual audio rig, and macOS and Windows have never run. The first section below lists those gaps.
+- A ticked box is not a promise that it works with every cloud model, every microphone or on macOS and Windows: only OpenAI has been tried with a real key, voice was tested on a virtual audio rig, and macOS and Windows have only run on CI virtual machines. The first section below lists those gaps.
 
 Dates are deliberately absent: this is an early-preview project and the order matters more than the calendar. Ideas and votes are welcome in [GitHub Discussions](https://github.com/georgesmomo/opendive/discussions).
 
@@ -16,7 +16,7 @@ What is **not done or not proven** in the MVP, in priority order:
 
 1. **Only OpenAI tested with a real key** (real tasks with `gpt-5.4-mini` and `gpt-6.1-terra`, real speech-to-text and text-to-speech). Anthropic, Google, OpenRouter and the other presets are tested against a mock OpenAI-compatible server only. A small local model (4B on CPU) did not complete action tasks.
 2. **Voice tested on a virtual audio rig**, not across real microphones and rooms. Tap-to-talk and the conversation mode work there with real OpenAI speech models; the wake phrase is experimental. No echo cancellation (half-duplex by default).
-3. **macOS and Windows: code written and type-checked, never run.**
+3. **macOS and Windows: tested on CI virtual machines only.** GitHub's Windows and macOS runners build, install and self-test the app and run a scripted task ([PORTING.md](PORTING.md)); nobody has used them on a real PC or Mac, and the builds are unsigned.
 4. **Nothing published**: no GitHub release, no npm package, the release workflow has never run.
 5. **Realtime speech-to-speech engine not implemented** (interface only; greyed out in settings).
 6. **GNOME Wayland limits**: primary monitor only, no window list (app allow/deny lists are best effort), shortcuts must be bound by hand to `opendive --toggle` and `opendive --stop`, `Esc` `Esc` does not work while the agent acts. Other Wayland compositors are not supported yet. See [WAYLAND.md](WAYLAND.md).
@@ -42,7 +42,7 @@ Goal: Act, Guide and Ask modes with voice or text, safe by default, on Linux X11
 **Perception**
 
 - [x] Optimised capture mode with tunable frequency
-- [x] Accessibility tree and numbered marks on screenshots. *Linux AT-SPI verified on GTK3, GTK4, WebKitGTK and Chrome; macOS and Windows backends never run.*
+- [x] Accessibility tree and numbered marks on screenshots. *Linux AT-SPI verified on GTK3, GTK4, WebKitGTK and Chrome; macOS and Windows backends seen only on CI virtual machines (a Tk window and OpenDive's own).*
 
 **Models**
 
@@ -64,7 +64,7 @@ Goal: Act, Guide and Ask modes with voice or text, safe by default, on Linux X11
 - [x] Global hotkey, floating panel and tray; shortcut editor. *On GNOME Wayland the global hotkey needs a GNOME custom shortcut (see [WAYLAND.md](WAYLAND.md)); there is no button for it yet.*
 - [x] Skills engine: `SKILL.md` parsing, triggers, parameters, six built-in skills
 - [x] Skills editor in the settings
-- [x] Onboarding wizard. *Verified through the settings UI. The OS permissions step is only meaningful on macOS and Windows, which have never run.*
+- [x] Onboarding wizard. *Verified through the settings UI. The OS permissions step is only meaningful on macOS and Windows, which have only run on CI virtual machines.*
 
 **Distribution**
 
