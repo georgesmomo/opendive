@@ -1,4 +1,25 @@
 {
-  "languageName": "English",
-  "appName": "OpenDive"
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "Computer-use agent",
+    "comment": "Open-source voice + screen computer-use agent for any LLM",
+    "keywords": "agent;assistant;voice;automation;ai;",
+    "actionToggle": "Show/Hide panel",
+    "actionSettings": "Settings",
+    "actionStop": "Stop the agent"
+  },
+  "tray": {
+    "hide": "Hide",
+    "show": "Show OpenDive",
+    "alwaysOnTop": "Always on top",
+    "mode": "Mode",
+    "act": "Act",
+    "guide": "Guide",
+    "ask": "Ask",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "settings": "Settings…",
+    "quit": "Quit OpenDive"
+  }
 }

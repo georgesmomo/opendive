@@ -35,7 +35,7 @@ export function PresetGrid({
       aria-pressed={selectedKind === p.kind}
       title={p.unavailable}
       className={cn(
-        'flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+        'flex flex-col items-start gap-1 rounded-lg border p-3 text-start transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
         selectedKind === p.kind ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-surface-2',
         big && 'min-h-20',
         p.unavailable && 'cursor-not-allowed opacity-50',

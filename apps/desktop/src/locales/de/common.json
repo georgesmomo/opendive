@@ -1,0 +1,25 @@
+{
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "Computer-Agent",
+    "comment": "Open-Source-Agent, der per Sprache und Bildschirmsicht deinen Computer bedient – mit dem KI-Modell deiner Wahl",
+    "keywords": "Agent;Assistent;Sprache;Automatisierung;KI;",
+    "actionToggle": "Panel ein- oder ausblenden",
+    "actionSettings": "Einstellungen",
+    "actionStop": "Agent stoppen"
+  },
+  "tray": {
+    "hide": "Ausblenden",
+    "show": "OpenDive anzeigen",
+    "alwaysOnTop": "Immer im Vordergrund",
+    "mode": "Modus",
+    "act": "Handeln",
+    "guide": "Zeigen",
+    "ask": "Fragen",
+    "pause": "Pause",
+    "resume": "Fortsetzen",
+    "stop": "Stopp",
+    "settings": "Einstellungen…",
+    "quit": "OpenDive beenden"
+  }
+}

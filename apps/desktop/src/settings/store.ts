@@ -9,6 +9,7 @@ import {
   createLocalStoragePersistence,
   createMemoryPersistence,
   createTauriStorePersistence,
+  SETTINGS_STORAGE_KEY,
   type SettingsPersistence,
 } from './persistence';
 
@@ -115,10 +116,21 @@ export function isDemoRequested(search = window.location.search): boolean {
   return v !== null && v !== '0' && v !== 'false';
 }
 
+function readBrowserSettings(): unknown | null {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getSettingsStore(): SettingsStore {
   if (!singleton) {
+    // demo: starts from the browser's saved settings (language, models: screenshots of any language),
+    // but every change stays in memory
     const persistence = isDemoRequested()
-      ? createMemoryPersistence()
+      ? createMemoryPersistence(readBrowserSettings())
       : isTauri()
         ? createTauriStorePersistence()
         : createLocalStoragePersistence();

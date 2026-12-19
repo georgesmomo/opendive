@@ -9,9 +9,9 @@
     "awaiting-confirmation": "Approval needed",
     "awaiting-user": "Needs your answer",
     "paused": "Paused",
-    "error": "Error"
+    "error": "Error",
+    "stopped": "Ready · task stopped"
   },
-  "statusDetail": { "stopped": "stopped" },
   "mode": {
     "label": "Mode",
     "act": "Act",
@@ -57,10 +57,9 @@
       "doneSpoken": "Done.",
       "errorSpoken": "I could not finish: {{message}}",
       "confirmSpoken": "I need your go-ahead before this step: say yes or no.",
-      "stt": "speech recognition",
-      "tts": "speech synthesis",
-      "and": " and ",
-      "needsModels": "Voice mode needs {{what}}: pick a model for these roles in Settings → Models, or install the on-device models in Settings → Voice.",
+      "needsModelsStt": "Voice mode needs speech recognition: pick a speech-to-text model in Settings → Models, or install the on-device model in Settings → Voice.",
+      "needsModelsTts": "Voice mode needs speech synthesis: pick a text-to-speech model in Settings → Models, or install the on-device model in Settings → Voice.",
+      "needsModelsBoth": "Voice mode needs speech recognition and speech synthesis: pick a model for these roles in Settings → Models, or install the on-device models in Settings → Voice.",
       "openModels": "Models"
     },
     "isolation": {
@@ -362,27 +361,36 @@
       "no-effect": "The model kept repeating an action that had no effect on the screen ({{what}}); the task was stopped. Rephrase the request or try a more capable model."
     },
     "capture": { "failed": "The screen capture failed: {{error}}" },
-    "theProvider": "The provider",
     "detail": "(Provider message: {{detail}})",
     "retryAfter": "Retry in about {{s}} s.",
     "visionPrefix": "Vision model:",
-    "roles": { "orchestrator": "orchestrator", "vision": "vision", "fast": "fast" },
-    "reasons": {
-      "realtime-only": "is a realtime speech-to-speech model and cannot answer chat requests",
-      "stt-only": "is a speech-to-text model, not a chat model",
-      "tts-only": "is a text-to-speech model, not a chat model",
-      "audio-chat": "is an audio chat model that cannot read screenshots or call tools",
-      "search-no-tools": "is a web-search model that cannot call tools",
-      "image-model": "generates images and is not a chat model",
-      "embedding-model": "is an embedding model, not a chat model",
-      "moderation-model": "is a moderation model, not a chat model",
-      "no-tools": "cannot call tools, so it cannot click or type",
-      "no-vision": "cannot read images",
-      "not-chat": "is not a chat model"
+    "modelIssue": {
+      "text": "{{role}} {{reason}} {{fix}}",
+      "role": {
+        "orchestrator": "The orchestrator model is {{model}} ({{provider}}).",
+        "vision": "The vision model is {{model}} ({{provider}}).",
+        "fast": "The fast model is {{model}} ({{provider}})."
+      },
+      "reason": {
+        "realtime-only": "This model is a realtime speech-to-speech model and cannot answer chat requests.",
+        "stt-only": "This model is a speech-to-text model, not a chat model.",
+        "tts-only": "This model is a text-to-speech model, not a chat model.",
+        "audio-chat": "This model is an audio chat model that cannot read screenshots or call tools.",
+        "search-no-tools": "This model is a web-search model that cannot call tools.",
+        "image-model": "This model generates images and is not a chat model.",
+        "embedding-model": "This model is an embedding model, not a chat model.",
+        "moderation-model": "This model is a moderation model, not a chat model.",
+        "no-tools": "This model cannot call tools, so it cannot click or type.",
+        "no-vision": "This model cannot read images.",
+        "not-chat": "This model is not a chat model."
+      }
+    },
+    "roleRefused": {
+      "orchestrator": "Task not started: the orchestrator model {{model}} cannot be used here. See the notice above the message box to fix it in one click.",
+      "vision": "Task not started: the vision model {{model}} cannot be used here. See the notice above the message box to fix it in one click.",
+      "fast": "Task not started: the fast model {{model}} cannot be used here. See the notice above the message box to fix it in one click."
     },
     "role": {
-      "incompatible": "The {{role}} model {{model}} ({{provider}}) {{reason}}. {{fix}}",
-      "refused": "Task not started: the {{role}} model {{model}} cannot be used here. See the notice above the message box to fix it in one click.",
       "fix": "Use {{model}} instead: click “Fix” or go to Settings → Models.",
       "fixManual": "Choose another model in Settings → Models.",
       "missing-orchestrator": "No orchestrator model is set. Choose one in Settings → Models.",
@@ -391,16 +399,27 @@
     },
     "llm": {
       "invalid-key": "{{provider}} rejected the API key (HTTP {{status}}). Check in Settings → Providers that the key is correct, active and allowed to use this model.",
+      "invalid-key_unnamed": "The provider rejected the API key (HTTP {{status}}). Check in Settings → Providers that the key is correct, active and allowed to use this model.",
       "missing-key": "{{provider}} needs an API key. Add one in Settings → Providers.",
+      "missing-key_unnamed": "This provider needs an API key. Add one in Settings → Providers.",
       "model-not-found": "{{provider}} does not offer the model “{{model}}” to this account. Pick another model in Settings → Models.",
+      "model-not-found_unnamed": "The provider does not offer the model “{{model}}” to this account. Pick another model in Settings → Models.",
       "quota": "{{provider}}: the account is out of credit or over its quota. Add credit or raise the limit on the provider's website, then try again.",
+      "quota_unnamed": "The provider account is out of credit or over its quota. Add credit or raise the limit on the provider's website, then try again.",
       "rate-limit": "{{provider}} is receiving too many requests (rate limit). Wait a moment, then try again.",
+      "rate-limit_unnamed": "The provider is receiving too many requests (rate limit). Wait a moment, then try again.",
       "unreachable": "Cannot reach {{provider}}. Check your internet connection, the base URL, or a proxy/firewall.",
+      "unreachable_unnamed": "Cannot reach the provider. Check your internet connection, the base URL, or a proxy/firewall.",
       "timeout": "{{provider}} did not answer in time. Try again.",
+      "timeout_unnamed": "The provider did not answer in time. Try again.",
       "bad-base-url": "{{provider}} answered “not found”: the base URL in Settings → Providers is probably wrong.",
+      "bad-base-url_unnamed": "The provider answered “not found”: the base URL in Settings → Providers is probably wrong.",
       "server-error": "{{provider}} had an internal error (HTTP {{status}}). Try again in a moment.",
+      "server-error_unnamed": "The provider had an internal error (HTTP {{status}}). Try again in a moment.",
       "content-filter": "{{provider}} blocked the request with its content filter.",
+      "content-filter_unnamed": "The provider blocked the request with its content filter.",
       "bad-request": "{{provider}} refused the request (HTTP {{status}}).",
+      "bad-request_unnamed": "The provider refused the request (HTTP {{status}}).",
       "provider-disabled": "The provider {{provider}} is disabled. Enable it in Settings → Providers or choose another model.",
       "unknown-provider": "The provider of this model is not configured any more. Pick another model in Settings → Models."
     }

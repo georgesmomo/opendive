@@ -11,6 +11,7 @@ import { Page, PageHeader, Row, Section } from './components/layout';
 import { useServices } from './lib/services';
 import { openExternal } from './lib/shell';
 import { isTauri } from '@/app/window-kind';
+import { fmtDateTime } from '@/i18n/format';
 
 export const REPO_URL = 'https://github.com/georgesmomo/opendive';
 
@@ -70,9 +71,15 @@ function CopyInfoButton({ build, system, runtime, logPath, language }: { build: 
 
 function WhatsNew({ version }: { version: string }) {
   const { t, i18n } = useTranslation('settingsPages');
-  const notes = releaseNotesFor(version, i18n.resolvedLanguage ?? 'en');
+  const lng = i18n.resolvedLanguage ?? 'en';
+  const notes = releaseNotesFor(version, lng);
+  // the notes exist in English and French only: other languages read the English text, marked as
+  // such (left to right inside a right-to-left page, English hyphenation and fonts)
+  const notesLang = lng === 'fr' ? 'fr' : 'en';
+  const date = notes?.date ? new Date(`${notes.date}T12:00:00`) : null;
+  const shownDate = date && !Number.isNaN(date.getTime()) ? fmtDateTime(date, { dateStyle: 'long' }) : notes?.date;
   return (
-    <Section title={t('about.whatsNewTitle', { version })} description={notes?.date ? t('about.releasedOn', { date: notes.date }) : undefined} id="whats-new">
+    <Section title={t('about.whatsNewTitle', { version })} description={shownDate ? t('about.releasedOn', { date: shownDate }) : undefined} id="whats-new">
       {notes ? (
         <div className="space-y-4 px-4 py-3" data-testid="release-notes">
           {[...notes.groups]
@@ -80,7 +87,7 @@ function WhatsNew({ version }: { version: string }) {
             .map((g) => (
               <div key={g.kind}>
                 <h3 className="mb-1.5 text-sm font-semibold text-brand-text">{t(`about.noteKinds.${g.kind}`)}</h3>
-                <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-faint">
+                <ul className="list-disc space-y-1.5 ps-5 text-sm marker:text-faint" lang={notesLang === lng ? undefined : notesLang} dir={notesLang === lng ? undefined : 'ltr'}>
                   {g.items.map((item) => (
                     <li key={item}>{item}</li>
                   ))}

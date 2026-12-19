@@ -10,6 +10,7 @@ import { BrandMark } from '@/components/brand';
 import { cn } from '@/lib/utils';
 import type { TranscriptItem } from '@/app/transcript';
 import { buildStepSentence } from '@/app/step-sentence';
+import { fmtSeconds, fmtSize } from '@/i18n/format';
 import { formatBytes, formatDuration, usageParts } from './format';
 import { usePanel } from './context';
 import { Markdown } from './markdown';
@@ -57,9 +58,9 @@ function Card({ tone, icon, title, children, testId, className }: { tone: Tone; 
 export function UserMessage({ item }: { item: Item<'user'> }) {
   const { t } = useTranslation('panel');
   return (
-    <div className="od-enter flex justify-end pl-10" data-testid="user-message">
-      <div className="max-w-full select-text whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-base text-white shadow-sm dark:bg-surface-2 dark:text-foreground dark:ring-1 dark:ring-line">
-        {item.via === 'voice' && <Mic aria-label={t('transcript.viaVoice')} className="mr-1.5 inline size-3.5 -translate-y-px text-brand" />}
+    <div className="od-enter flex justify-end ps-10" data-testid="user-message">
+      <div dir="auto" className="max-w-full select-text whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-ink px-3.5 py-2 text-base text-white shadow-sm dark:bg-surface-2 dark:text-foreground dark:ring-1 dark:ring-line">
+        {item.via === 'voice' && <Mic aria-label={t('transcript.viaVoice')} className="me-1.5 inline size-3.5 -translate-y-px text-brand" />}
         {item.text}
       </div>
     </div>
@@ -79,9 +80,9 @@ export function AssistantMessage({ item }: { item: Item<'assistant'> }) {
   return (
     <div className="od-enter flex gap-2.5" data-testid="assistant-message">
       <AssistantAvatar />
-      <div className="min-w-0 flex-1 select-text break-words pt-0.5 text-base leading-relaxed text-foreground">
+      <div dir="auto" className="min-w-0 flex-1 select-text break-words pt-0.5 text-base leading-relaxed text-foreground">
         <Markdown text={item.text} />
-        {item.streaming && <span aria-hidden className="ml-0.5 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-brand [animation:od-pulse-dot_0.9s_ease-in-out_infinite]" />}
+        {item.streaming && <span aria-hidden className="ms-0.5 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-brand [animation:od-pulse-dot_0.9s_ease-in-out_infinite]" />}
       </div>
     </div>
   );
@@ -115,7 +116,7 @@ function StepIcon({ Icon, state }: { Icon: typeof Wrench; state: Item<'tool'>['s
       )}
     >
       <Icon aria-hidden className="size-3.5" />
-      <span className="absolute -bottom-0.5 -right-0.5 grid size-3.5 place-items-center rounded-full bg-[var(--panel-bg)]">
+      <span className="absolute -bottom-0.5 -end-0.5 grid size-3.5 place-items-center rounded-full bg-[var(--panel-bg)]">
         {state === 'running' && <LoaderCircle aria-label={t('tool.running')} className="size-3 animate-spin text-brand" />}
         {state === 'ok' && <CircleCheck aria-label={t('tool.ok')} className="size-3 text-good [animation:od-pop_0.35s_ease-out]" />}
         {state === 'failed' && <CircleAlert aria-label={t('tool.failed')} className="size-3 text-danger" />}
@@ -137,17 +138,17 @@ export function ToolChip({ item }: { item: Item<'tool'> }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="group flex w-full items-center gap-2.5 rounded-xl py-1 pl-0.5 pr-1.5 text-left transition-colors hover:bg-surface-2"
+        className="group flex w-full items-center gap-2.5 rounded-xl py-1 ps-0.5 pe-1.5 text-start transition-colors hover:bg-surface-2"
       >
         <StepIcon Icon={Icon} state={item.state} />
         <span className={cn('min-w-0 flex-1 truncate text-sm', item.state === 'failed' ? 'text-danger' : item.state === 'running' ? 'font-medium text-foreground' : 'text-foreground/90')}>
           {sentence}
         </span>
-        {ms !== undefined && ms >= 100 && <span className="shrink-0 text-2xs tabular-nums text-faint">{(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s</span>}
-        <ChevronRight aria-hidden className={cn('size-3.5 shrink-0 text-faint opacity-0 transition group-hover:opacity-100', open && 'rotate-90 opacity-100')} />
+        {ms !== undefined && ms >= 100 && <span className="shrink-0 text-2xs tabular-nums text-faint">{fmtSeconds(ms / 1000, ms < 10_000 ? 1 : 0)}</span>}
+        <ChevronRight aria-hidden className={cn('size-3.5 shrink-0 text-faint opacity-0 transition group-hover:opacity-100 rtl:-scale-x-100', open && 'rotate-90 opacity-100')} />
       </button>
       {open && (
-        <div className="od-enter mb-1 ml-[38px] mt-0.5 space-y-1 rounded-lg border border-line bg-surface-sunken p-2.5 font-mono text-2xs text-dim">
+        <div className="od-enter mb-1 ms-[38px] mt-0.5 space-y-1 rounded-lg border border-line bg-surface-sunken p-2.5 font-mono text-2xs text-dim">
           <div className="text-faint">{item.call.name}</div>
           {hasInput && <pre className="od-scroll max-h-32 overflow-auto whitespace-pre-wrap break-all">{JSON.stringify(item.call.input, null, 2)}</pre>}
           {item.result && <div className={item.state === 'failed' ? 'text-danger' : 'text-foreground'}>{item.result}</div>}
@@ -161,15 +162,15 @@ export function ToolChip({ item }: { item: Item<'tool'> }) {
 export function FrameNote({ item, count = 1 }: { item: Item<'frame'>; count?: number }) {
   const { t } = useTranslation('panel');
   return (
-    <div className="od-enter flex items-center gap-2.5 py-0.5 pl-0.5 text-xs text-faint" data-testid="frame-note">
+    <div className="od-enter flex items-center gap-2.5 py-0.5 ps-0.5 text-xs text-faint" data-testid="frame-note">
       <span aria-hidden className="relative z-[1] grid size-7 shrink-0 place-items-center">
         <span className="grid size-5 place-items-center rounded-full bg-surface-sunken">
           <Camera className="size-3" />
         </span>
       </span>
-      <span className="min-w-0 truncate" title={t('frame.note', { reason: t(`frame.reason.${item.reason}`), size: `${item.width}×${item.height}`, bytes: formatBytes(item.bytes) })}>
+      <span className="min-w-0 truncate" title={t('frame.note', { reason: t(`frame.reason.${item.reason}`), size: fmtSize(item.width, item.height), bytes: formatBytes(item.bytes) })}>
         {t(count > 1 ? 'frame.lookedMany' : 'frame.looked', { count })}
-        <span className="text-faint/80"> · {item.width}×{item.height}</span>
+        <span className="text-faint/80"> · {fmtSize(item.width, item.height)}</span>
       </span>
     </div>
   );
@@ -178,7 +179,7 @@ export function FrameNote({ item, count = 1 }: { item: Item<'frame'>; count?: nu
 export function SkillNote({ item }: { item: Item<'skill'> }) {
   const { t } = useTranslation('panel');
   return (
-    <div className="od-enter flex items-center gap-2.5 py-0.5 pl-0.5 text-sm text-brand-text" data-testid="skill-note">
+    <div className="od-enter flex items-center gap-2.5 py-0.5 ps-0.5 text-sm text-brand-text" data-testid="skill-note">
       <span aria-hidden className="relative z-[1] grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft ring-4 ring-[var(--panel-bg)]">
         <Sparkles className="size-3.5" />
       </span>
@@ -190,7 +191,7 @@ export function SkillNote({ item }: { item: Item<'skill'> }) {
 /** Vertical rail that ties consecutive steps together. */
 export function Timeline({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex flex-col gap-0.5 before:absolute before:bottom-3.5 before:left-[14.5px] before:top-3.5 before:w-px before:bg-line" data-testid="timeline">
+    <div className="relative flex flex-col gap-0.5 before:absolute before:bottom-3.5 before:start-[14.5px] before:top-3.5 before:w-px before:bg-line" data-testid="timeline">
       {children}
     </div>
   );
@@ -204,13 +205,13 @@ function Countdown({ expiresAt }: { expiresAt: number }) {
   if (total <= 0) return null;
   return (
     <div aria-hidden className="mt-3 h-1 overflow-hidden rounded-full bg-warn/15">
-      <div className="h-full origin-left rounded-full bg-warn" style={{ animation: `od-countdown ${total}ms linear forwards` }} />
+      <div className="h-full origin-left rounded-full bg-warn rtl:origin-right" style={{ animation: `od-countdown ${total}ms linear forwards` }} />
     </div>
   );
 }
 
 function Kbd({ children, className }: { children: ReactNode; className?: string }) {
-  return <kbd className={cn('ml-1 rounded-md px-1.5 py-px font-mono text-2xs font-medium', className)}>{children}</kbd>;
+  return <kbd dir="ltr" className={cn('ms-1 rounded-md px-1.5 py-px font-mono text-2xs font-medium', className)}>{children}</kbd>;
 }
 
 export function ConfirmationCard({ item }: { item: Item<'confirmation'> }) {
@@ -224,7 +225,7 @@ export function ConfirmationCard({ item }: { item: Item<'confirmation'> }) {
   }, [pending]);
   if (!pending) {
     return (
-      <div className="od-enter flex items-center gap-2.5 py-0.5 pl-0.5 text-sm text-dim" data-testid="confirmation-done">
+      <div className="od-enter flex items-center gap-2.5 py-0.5 ps-0.5 text-sm text-dim" data-testid="confirmation-done">
         <span aria-hidden className="grid size-7 shrink-0 place-items-center">
           {item.state === 'approved' ? <CircleCheck className="size-4 text-good" /> : <X className="size-4 text-danger" />}
         </span>
@@ -260,20 +261,28 @@ export function QuestionCard({ item }: { item: Item<'question'> }) {
   const [text, setText] = useState('');
   if (item.state === 'answered') {
     return (
-      <div className="od-enter flex items-start gap-2.5 py-0.5 pl-0.5 text-sm text-dim" data-testid="question-done">
+      <div className="od-enter flex items-start gap-2.5 py-0.5 ps-0.5 text-sm text-dim" data-testid="question-done">
         <span aria-hidden className="grid size-7 shrink-0 place-items-center">
           <MessageCircleQuestion className="size-4" />
         </span>
-        <span className="select-text pt-1">
+        <span dir="auto" className="select-text pt-1">
           {item.text}
-          {item.answer && <span className="font-medium text-foreground"> {'→'} {item.answer}</span>}
+          {item.answer && (
+            <span className="font-medium text-foreground">
+              {' '}
+              <span aria-hidden className="inline-block rtl:-scale-x-100">
+                {'→'}
+              </span>{' '}
+              <bdi>{item.answer}</bdi>
+            </span>
+          )}
         </span>
       </div>
     );
   }
   return (
     <Card tone="brand" icon={<MessageCircleQuestion />} title={t('question.title')} testId="question-card">
-      <p className="select-text text-base text-foreground">{item.text}</p>
+      <p dir="auto" className="select-text text-base text-foreground">{item.text}</p>
       {item.choices && item.choices.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('question.choices')}>
           {item.choices.map((c) => (
@@ -332,7 +341,7 @@ export function TakeoverCard({ item }: { item: Item<'takeover'> }) {
   const panel = usePanel();
   if (item.state !== 'active') {
     return (
-      <div className="od-enter flex items-center gap-2.5 py-0.5 pl-0.5 text-sm text-dim" data-testid="takeover-done" data-state={item.state} role="note" aria-label={t(`takeover.${item.state}`)}>
+      <div className="od-enter flex items-center gap-2.5 py-0.5 ps-0.5 text-sm text-dim" data-testid="takeover-done" data-state={item.state} role="note" aria-label={t(`takeover.${item.state}`)}>
         <span aria-hidden className="grid size-7 shrink-0 place-items-center">
           <Hand className="size-4" />
         </span>
@@ -370,7 +379,7 @@ export function ErrorCard({ item }: { item: Item<'error'> }) {
   const panel = usePanel();
   return (
     <Card tone="danger" icon={<CircleAlert />} title={t('error.title')} testId="error-card">
-      <p className="select-text break-words text-sm text-dim">{item.message}</p>
+      <p dir="auto" className="select-text break-words text-sm text-dim">{item.message}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {item.recoverable && (
           <Button className="h-8" onClick={() => panel.retry()}>
@@ -400,7 +409,7 @@ function UsageLine({ usage }: { usage: Item<'usage'>['usage'] }) {
 
 export function UsageNote({ item }: { item: Item<'usage'> }) {
   return (
-    <div className="od-enter flex items-center gap-1.5 pl-[38px] text-2xs text-faint">
+    <div className="od-enter flex items-center gap-1.5 ps-[38px] text-2xs text-faint">
       <Coins aria-hidden className="size-3" />
       <UsageLine usage={item.usage} />
     </div>
@@ -420,9 +429,9 @@ export function DoneNote({ item }: { item: Item<'done'> }) {
         <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-good text-white dark:text-surface [animation:od-pop_0.4s_ease-out]">
           <Check className="size-4" strokeWidth={3} />
         </span>
-        <span className="min-w-0 flex-1 select-text text-base font-semibold text-foreground">{item.summary}</span>
+        <span dir="auto" className="min-w-0 flex-1 select-text text-base font-semibold text-foreground">{item.summary}</span>
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[38px] text-xs text-dim">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 ps-[38px] text-xs text-dim">
         <span className="inline-flex items-center gap-1">
           <Footprints aria-hidden className="size-3.5 text-faint" />
           {t('done.stats', { count: item.steps, duration: formatDuration(item.durationMs) })}

@@ -1,0 +1,424 @@
+{
+  "status": {
+    "idle": "준비됨",
+    "listening": "듣는 중",
+    "transcribing": "받아쓰는 중",
+    "thinking": "생각 중",
+    "acting": "작업 중",
+    "speaking": "말하는 중",
+    "awaiting-confirmation": "승인 필요",
+    "awaiting-user": "답변 필요",
+    "paused": "일시정지됨",
+    "error": "오류",
+    "stopped": "준비됨 · 작업 중지됨"
+  },
+  "mode": {
+    "label": "모드",
+    "act": "실행",
+    "guide": "안내",
+    "ask": "질문",
+    "actHint": "실행: 에이전트가 대신 처리해요",
+    "guideHint": "안내: 에이전트가 클릭할 위치를 알려 줘요",
+    "askHint": "질문: 에이전트가 화면에 대한 질문에만 답해요"
+  },
+  "capture": {
+    "capture": "캡처",
+    "video": "비디오",
+    "captureHint": "화면이 바뀔 때 스크린샷을 찍어요",
+    "videoHint": "비디오 모드: 화면을 계속 스트리밍해요 (비용이 더 들어요)"
+  },
+  "voice": {
+    "unavailable": "음성을 사용할 수 없어요",
+    "hold": "누르고 말하기",
+    "tapToTalk": "클릭하고 말하세요 (다시 클릭하면 중지)",
+    "tapToStopHint": "말을 멈추면 자동으로 끝나요. 마이크를 다시 클릭해도 돼요",
+    "startListening": "듣기 시작",
+    "stopListening": "듣기 중지",
+    "idleHint": "음성 모드: 마이크를 클릭하고 말하세요. 말을 멈추면 자동으로 끝나요 (또는 누르고 말하기 단축키를 누르고 있으세요)",
+    "openSettings": "음성 설정",
+    "openProviders": "공급자",
+    "conversation": {
+      "listening": "듣는 중…",
+      "working": "처리 중…",
+      "speaking": "답하는 중…",
+      "muted": "마이크 음소거됨",
+      "hint": "그냥 말하세요 · Esc: 입력으로 돌아가기",
+      "speakingHint": "마이크 꺼짐 · 눌러서 말 끊기",
+      "mutedHint": "마이크를 눌러 다시 말하세요",
+      "mute": "마이크 음소거 (음성 모드 유지)",
+      "unmute": "마이크 음소거 해제",
+      "interrupt": "답변을 끊고 말하기",
+      "pausedSpoken": "마우스를 사용해서 작업을 일시정지했어요. “계속”이라고 말하거나 계속 버튼을 누르세요.",
+      "pausedByVoiceSpoken": "일시정지했어요. 이어가려면 “계속”, 끝내려면 “중지”라고 말하세요.",
+      "autoMuted": "마이크 음소거됨 (작업 중)",
+      "textOnlyHint": "텍스트로 답해요",
+      "replyAloudOff": "음성 답변 끄기 (텍스트로 답변)",
+      "replyAloudOn": "음성 답변 켜기",
+      "doneSpoken": "완료했어요.",
+      "errorSpoken": "끝내지 못했어요. {{message}}",
+      "confirmSpoken": "이 단계를 진행하기 전에 승인이 필요해요. 예 또는 아니요로 말해 주세요.",
+      "needsModelsStt": "음성 모드에는 음성 인식 모델이 필요해요. 설정 → 모델에서 음성 인식 모델을 고르거나, 설정 → 음성에서 기기 내 모델을 설치하세요.",
+      "needsModelsTts": "음성 모드에는 음성 합성 모델이 필요해요. 설정 → 모델에서 음성 합성 모델을 고르거나, 설정 → 음성에서 기기 내 모델을 설치하세요.",
+      "needsModelsBoth": "음성 모드에는 음성 인식 및 음성 합성 모델이 필요해요. 설정 → 모델에서 해당 역할의 모델을 고르거나, 설정 → 음성에서 기기 내 모델을 설치하세요.",
+      "openModels": "모델"
+    },
+    "isolation": {
+      "voice": "음성",
+      "noise": "소음",
+      "meterHint": "음성 분리: 색이 있는 막대는 내 목소리로 인식한 소리, 회색은 소음과 먼 곳의 목소리예요 (설정 → 음성 → 음성 분리)",
+      "duringTask": "언제든 말하세요",
+      "duringTaskCommands": "지금은 “중지”, “잠깐” 등만 가능",
+      "adapted": "작은 목소리를 인식했어요",
+      "ignored": {
+        "far-voice": "무시함: 먼 목소리",
+        "noise-transcript": "무시함: 소음",
+        "busy": "무시함: 명령만 가능",
+        "unclear": "무시함: 너무 짧음"
+      },
+      "command": {
+        "stop": "음성으로 중지함",
+        "pause": "음성으로 일시정지함 · “계속”이라고 말하세요",
+        "resume": "계속함",
+        "confirm": "음성으로 승인함",
+        "deny": "음성으로 거부함",
+        "steer": "들었어요, 반영 중",
+        "mute": "음성으로 마이크 음소거함"
+      }
+    },
+    "notices": {
+      "quiet-voice": "또렷하지만 멀리서 들리는 목소리라서 무시했어요. 내 목소리였다면 마이크에 더 가까이 가거나, 입력 볼륨을 높이거나, 음성 분리 강도를 낮추세요 (설정 → 음성).",
+      "low-input": "소리가 거의 들리지 않아요. 마이크 소리가 매우 작아요. 시스템 사운드 설정에서 입력 볼륨을 높이거나 음성 설정에서 다른 마이크를 선택하세요."
+    },
+    "state": {
+      "off": "음성 꺼짐",
+      "idle": "들을 준비됨",
+      "armed": "명령을 기다리는 중",
+      "listening": "듣는 중…",
+      "transcribing": "받아쓰는 중…",
+      "waiting-agent": "전송함, 에이전트 대기 중",
+      "speaking": "말하는 중…"
+    },
+    "phase": {
+      "off": "음성 꺼짐",
+      "idle": "준비됨",
+      "listening": "듣는 중…",
+      "transcribing": "받아쓰는 중…",
+      "thinking": "생각 중…",
+      "speaking": "말하는 중…",
+      "error": "음성 문제"
+    },
+    "errors": {
+      "voice-disabled": "음성이 꺼져 있어요. 음성 설정에서 켜세요.",
+      "realtime-unavailable": "실시간 음성 엔진은 아직 사용할 수 없어요. 음성 설정에서 파이프라인 엔진을 선택하세요.",
+      "no-device": "마이크를 찾을 수 없어요. 마이크를 연결하거나 음성 설정에서 다른 입력 장치를 선택하세요.",
+      "permission": "OpenDive가 마이크를 사용할 수 없어요. 시스템 설정에서 마이크 접근을 허용한 다음 다시 시도하세요.",
+      "device": "마이크가 작동을 멈췄어요 ({{detail}}). 음성 설정에서 입력 장치를 확인하세요.",
+      "no-audio": "마이크에서 소리가 전혀 들어오지 않아요. 음소거되어 있지 않은지, 올바른 입력 장치가 선택되어 있는지 확인하세요.",
+      "no-speech": "아무 소리도 듣지 못했어요. 마이크를 클릭하고 말하거나 음성 설정에서 마이크 레벨을 확인하세요.",
+      "too-short": "녹음된 내용이 없어요. 말하는 동안 누르고 말하기 키를 누르고 있거나, 마이크를 한 번만 클릭하세요.",
+      "empty-transcript": "무언가 들렸지만 알아듣지 못했어요. 마이크에 조금 더 가까이 대고 다시 시도해 주세요.",
+      "stt": "음성 인식에 실패했어요: {{detail}}",
+      "stt-timeout": "음성 인식이 너무 오래 걸려요. 연결을 확인하거나 다른 음성 인식 모델을 선택하세요.",
+      "tts": "음성 합성에 실패했어요: {{detail}}",
+      "playback": "스피커로 답변을 재생하지 못했어요: {{detail}}",
+      "agent": "요청을 보내지 못했어요: {{detail}}",
+      "conversation-stopped": "연속으로 여러 번 실패해서 음성 모드를 종료했어요 (이전 메시지를 확인하세요). 연결이나 설정을 확인한 다음 “음성으로 전환”을 다시 클릭하세요."
+    }
+  },
+  "composer": {
+    "label": "OpenDive에게 보낼 메시지",
+    "placeholder": "화면에서 할 일을 요청하거나 /로 스킬 선택",
+    "placeholder_act": "무엇을 할까요? /로 스킬 선택",
+    "placeholder_guide": "무엇을 배우고 싶으세요?",
+    "placeholder_ask": "화면에 있는 내용을 물어보세요",
+    "steer": "실행 중인 작업에 지시 추가",
+    "send": "보내기",
+    "switchToText": "입력으로 전환",
+    "switchToVoice": "음성으로 전환"
+  },
+  "slash": { "label": "스킬", "help": "↑ ↓ 선택 · Tab 또는 Enter 삽입 · Esc 닫기" },
+  "newConversation": {
+    "label": "새 대화",
+    "tooltip": "새 대화 ({{keys}})",
+    "voiceHint": "음성 대화 중에는 사용할 수 없어요",
+    "voiceBlocked": "먼저 음성 대화를 종료(Esc)한 다음 새 대화를 시작하세요.",
+    "confirmTitle": "작업이 실행 중이에요",
+    "confirmText": "새 대화를 시작하면 작업이 중지돼요. 이 대화는 설정 › 기록에 남아요.",
+    "confirmStart": "중지하고 시작",
+    "confirmCancel": "취소"
+  },
+  "header": {
+    "pause": "일시정지",
+    "resume": "계속",
+    "stop": "중지",
+    "settings": "설정",
+    "collapse": "대화 숨기기",
+    "expand": "대화 표시",
+    "pin": "항상 위에 표시",
+    "unpin": "항상 위에 표시 해제",
+    "minimize": "최소화",
+    "hide": "트레이로 숨기기",
+    "model": "모델: {{model}}",
+    "modelHint": "사용 중인 모델 · 클릭하여 변경"
+  },
+  "run": { "step": "{{n}}단계", "stepOf": "{{n}}/{{max}}단계" },
+  "dismiss": "닫기",
+  "version": {
+    "aria": "OpenDive 버전 {{version}}. 정보 열기",
+    "hint": "클릭하면 자세한 내용과 릴리스 노트를 볼 수 있어요"
+  },
+  "updateNotice": {
+    "text": "OpenDive가 {{version}} 버전으로 업데이트되었어요.",
+    "action": "새로운 기능 보기"
+  },
+  "empty": {
+    "title": "무엇을 도와드릴까요?",
+    "lead": {
+      "act": "화면을 보고 마우스와 키보드를 대신 사용해요. 할 일을 쉬운 말로 설명해 주세요.",
+      "guide": "아무것도 건드리지 않고, 클릭할 위치를 단계별로 알려 드려요.",
+      "ask": "화면에 있는 무엇이든 물어보세요. 답변만 하고 클릭은 하지 않아요."
+    },
+    "try": "예시",
+    "examples": {
+      "act": [
+        "계산기를 열어 12 × 30을 계산해 주세요",
+        "바탕화면의 스크린샷 파일 이름을 날짜로 바꿔 주세요",
+        "마지막 이메일에 답장해서 참석한다고 알려 주세요",
+        "시스템 설정에서 다크 모드를 켜 주세요"
+      ],
+      "guide": [
+        "배경화면을 바꾸는 방법을 알려 주세요",
+        "Wi-Fi 설정은 어디에 있나요?",
+        "이 문서를 PDF로 내보내려면 어떻게 하나요?"
+      ],
+      "ask": [
+        "지금 화면에 무엇이 있나요?",
+        "이 페이지를 세 가지로 요약해 주세요",
+        "이 오류 메시지는 무슨 뜻인가요?"
+      ]
+    },
+    "shortcuts": {
+      "toggle": "OpenDive 표시/숨기기",
+      "talk": "누르고 말하기",
+      "stop": "에이전트 중지",
+      "skills": "스킬 실행"
+    }
+  },
+  "shortcutFailures": {
+    "text": "다음 단축키를 등록하지 못했어요: {{ids}}. 다른 앱이 이미 사용 중일 수 있어요.",
+    "action": "변경하기"
+  },
+  "setup": {
+    "title": "모델을 연결해서 시작하세요",
+    "hint": "설정에서 공급자와 모델을 선택하세요.",
+    "action": "설정하기"
+  },
+  "boot": {
+    "failed": "OpenDive를 시작할 수 없어요",
+    "retry": "다시 시도"
+  },
+  "transcript": {
+    "label": "대화",
+    "emptyTitle": "무엇을 할까요?",
+    "emptyHint": "할 일을 설명하거나, 마이크를 누르고 말하세요. Esc를 두 번 누르면 언제든 중지할 수 있어요.",
+    "viaVoice": "음성으로 말함",
+    "thinking": "생각 중",
+    "jumpToLatest": "최근 활동"
+  },
+  "tool": { "running": "실행 중", "ok": "완료", "failed": "실패" },
+  "step": {
+    "target": { "label": "“{{label}}”", "element": "요소 #{{n}}", "here": "현재 위치" },
+    "direction": { "up": "위로", "down": "아래로", "left": "왼쪽으로", "right": "오른쪽으로" },
+    "keys": {
+      "enter": "Enter", "return": "Enter", "escape": "Esc", "esc": "Esc", "tab": "Tab", "space": "Space", "backspace": "Backspace",
+      "delete": "Delete", "insert": "Insert", "home": "Home", "end": "End", "pageup": "Page Up", "pagedown": "Page Down",
+      "up": "위쪽 화살표", "down": "아래쪽 화살표", "left": "왼쪽 화살표", "right": "오른쪽 화살표",
+      "ctrl": "Ctrl", "control": "Ctrl", "shift": "Shift", "alt": "Alt", "meta": "Meta", "super": "Super", "cmd": "Cmd", "cmdorctrl": "Ctrl/Cmd"
+    },
+    "screenshot": { "now": "화면 확인", "ok": "화면 확인 완료" },
+    "click": {
+      "single": { "now": "{{target}} 클릭", "ok": "{{target}} 클릭 완료" },
+      "double": { "now": "{{target}} 더블 클릭", "ok": "{{target}} 더블 클릭 완료" },
+      "triple": { "now": "{{target}} 트리플 클릭", "ok": "{{target}} 트리플 클릭 완료" },
+      "right": { "now": "{{target}} 오른쪽 클릭", "ok": "{{target}} 오른쪽 클릭 완료" },
+      "middle": { "now": "{{target}} 가운데 클릭", "ok": "{{target}} 가운데 클릭 완료" }
+    },
+    "type": {
+      "plain": { "now": "“{{text}}” 입력", "ok": "“{{text}}” 입력 완료" },
+      "into": { "now": "{{target}}에 “{{text}}” 입력", "ok": "{{target}}에 “{{text}}” 입력 완료" }
+    },
+    "press": {
+      "key": { "now": "{{combo}} 누르기", "ok": "{{combo}} 누르기 완료" },
+      "shortcut": { "now": "{{combo}} 누르기", "ok": "{{combo}} 누르기 완료" }
+    },
+    "scroll": {
+      "plain": { "now": "{{direction}} 스크롤", "ok": "{{direction}} 스크롤 완료" },
+      "over": { "now": "{{target}}에서 {{direction}} 스크롤", "ok": "{{target}}에서 {{direction}} 스크롤 완료" }
+    },
+    "drag": { "now": "{{from}} → {{to}} 드래그", "ok": "{{from}} → {{to}} 드래그 완료" },
+    "move_mouse": { "now": "{{target}} 가리키기", "ok": "{{target}} 가리키기 완료" },
+    "open_app": { "now": "{{name}} 열기", "ok": "{{name}} 열기 완료" },
+    "list_windows": { "now": "열린 창 목록 보기", "ok": "열린 창 목록 확인 완료" },
+    "focus_window": { "now": "창 전환: {{id}}", "ok": "창 전환 완료: {{id}}" },
+    "wait": {
+      "plain": { "now": "{{s}}초 대기", "ok": "{{s}}초 대기 완료" },
+      "untilChange": { "now": "화면이 바뀔 때까지 최대 {{s}}초 대기", "ok": "화면이 바뀔 때까지 대기 완료 (최대 {{s}}초)" }
+    },
+    "read_clipboard": { "now": "클립보드 읽기", "ok": "클립보드 읽기 완료" },
+    "write_clipboard": { "now": "클립보드에 “{{text}}” 복사", "ok": "클립보드에 “{{text}}” 복사 완료" },
+    "annotate": {
+      "now_other": "화면에 주석 {{count}}개 표시",
+      "ok_other": "화면에 주석 {{count}}개 표시 완료"
+    },
+    "clear_annotations": { "now": "주석 지우기", "ok": "주석 지우기 완료" },
+    "ask_user": { "now": "질문: {{question}}", "ok": "질문함: {{question}}" },
+    "use_skill": { "now": "스킬 “{{id}}” 사용", "ok": "스킬 “{{id}}” 사용 완료" },
+    "read_skill_resource": { "now": "스킬 파일 {{path}} 읽기", "ok": "스킬 파일 {{path}} 읽기 완료" },
+    "done": { "now": "완료", "ok": "완료" },
+    "read_page": {
+      "all": { "now": "페이지 읽기", "ok": "페이지 읽기 완료" },
+      "find": { "now": "페이지에서 “{{text}}” 찾기", "ok": "페이지에서 “{{text}}” 찾기 완료" }
+    },
+    "activate_item": {
+      "label": { "now": "“{{label}}” 열기", "ok": "“{{label}}” 열기 완료" },
+      "number": { "now": "페이지 항목 #{{n}} 열기", "ok": "페이지 항목 #{{n}} 열기 완료" }
+    },
+    "open_url": { "now": "주소 {{url}} 열기", "ok": "주소 {{url}} 열기 완료" },
+    "note": { "now": "메모 작성", "ok": "메모 작성 완료" }
+  },
+  "frame": {
+    "note": "스크린샷 ({{reason}}) · {{size}} · {{bytes}}",
+    "looked": "화면 확인 완료",
+    "lookedMany": "화면 확인 완료 ×{{count}}",
+    "reason": {
+      "initial": "첫 확인",
+      "changed": "화면 변경",
+      "after-action": "작업 후",
+      "requested": "요청됨",
+      "interval": "새로 고침"
+    }
+  },
+  "skill": { "activated": "스킬: {{name}}" },
+  "confirmation": {
+    "title": "이 작업을 승인할까요?",
+    "approve": "승인",
+    "deny": "거부",
+    "approved": "승인함: {{action}}",
+    "denied": "거부함: {{action}}",
+    "expired": "응답 없음: {{action}}",
+    "kinds": {
+      "send-message": "민감한 작업: 메시지 전송",
+      "delete": "민감한 작업: 삭제",
+      "payment": "민감한 작업: 결제 또는 구매",
+      "credentials": "민감한 작업: 비밀번호 또는 인증 정보",
+      "install": "민감한 작업: 소프트웨어 설치",
+      "shell": "민감한 작업: 셸 명령",
+      "publish": "민감한 작업: 게시 또는 공유",
+      "system-settings": "민감한 작업: 시스템 설정 변경"
+    }
+  },
+  "question": {
+    "title": "OpenDive에 추가 정보가 필요해요",
+    "choices": "추천 답변",
+    "answerLabel": "내 답변",
+    "placeholder": "답변을 입력하세요",
+    "send": "답하기"
+  },
+  "takeover": {
+    "title": "일시정지: 직접 제어 중",
+    "byMouse": "에이전트가 마우스를 쓰는 중에 마우스를 움직여서 대기하고 있어요. 계속을 클릭하면 이어서 진행하고, 중지를 클릭하면 작업을 끝내요.",
+    "byKeyboard": "에이전트가 키보드를 쓰는 중에 입력해서 대기하고 있어요. 계속을 클릭하면 이어서 진행하고, 중지를 클릭하면 작업을 끝내요.",
+    "resume": "계속",
+    "stop": "중지",
+    "autoResume": "{{s}}초 후 자동으로 계속해요…",
+    "stayPaused": "일시정지 유지",
+    "resolved": "직접 제어했고, 에이전트가 작업을 이어갔어요.",
+    "stopped": "직접 제어했고, 작업이 중지되었어요.",
+    "ended": "직접 제어했고, 작업이 끝났어요."
+  },
+  "blocked": { "title": "작업이 차단됨" },
+  "blockedReason": {
+    "blockList": "“{{app}}” 앱은 차단 앱 목록에 있어서 에이전트가 건드리지 않아요. 설정 → 안전에서 목록을 바꿀 수 있어요.",
+    "allowList": "“{{app}}” 앱은 허용 앱 목록(설정 → 안전)에 없어서 에이전트가 건드리지 않아요.",
+    "self": "에이전트는 OpenDive 창에서는 작업하지 않아요.",
+    "unknownApp": "대상 앱을 확인할 수 없고 허용된 앱만 제어할 수 있어서 작업을 거부했어요.",
+    "stepLimit": "단계 제한({{n}}단계)에 도달해서 작업을 중지해요. 설정 → 안전에서 제한을 높일 수 있어요.",
+    "mode": "이 모드에서는 허용되지 않는 작업이에요.",
+    "sessionBudget": "세션 지출 한도에 도달했어요 (${{spent}} / ${{cap}}). 작업을 중지해요. 계속하려면 설정 → 안전 → 예산에서 한도를 높이거나 해제하세요.",
+    "dailyBudget": "일일 지출 한도에 도달했어요 (${{spent}} / ${{cap}}). 작업을 중지해요. 계속하려면 설정 → 안전 → 예산에서 한도를 높이거나 해제하세요."
+  },
+  "error": { "title": "문제가 발생했어요", "retry": "다시 시도", "openSettings": "설정 열기" },
+  "usage": {
+    "line_other": "모델 호출 {{count}}회 · 입력 {{input}} · 출력 {{output}}"
+  },
+  "done": { "stats_other": "{{count}}단계 · {{duration}}" },
+  "errors": {
+    "loop": {
+      "failure": "모델이 실패하는 작업({{what}})을 계속 반복해서 작업을 중지했어요. 요청을 다르게 표현하거나 더 성능이 좋은 모델을 사용해 보세요.",
+      "no-effect": "모델이 화면에 아무 변화도 주지 못하는 작업({{what}})을 계속 반복해서 작업을 중지했어요. 요청을 다르게 표현하거나 더 성능이 좋은 모델을 사용해 보세요."
+    },
+    "capture": { "failed": "화면 캡처에 실패했어요: {{error}}" },
+    "detail": "(공급자 메시지: {{detail}})",
+    "retryAfter": "약 {{s}}초 후에 다시 시도하세요.",
+    "visionPrefix": "비전 모델:",
+    "modelIssue": {
+      "text": "{{role}} {{reason}} {{fix}}",
+      "role": {
+        "orchestrator": "오케스트레이터 모델: {{model}}({{provider}}).",
+        "vision": "비전 모델: {{model}}({{provider}}).",
+        "fast": "빠른 모델: {{model}}({{provider}})."
+      },
+      "reason": {
+        "realtime-only": "이 모델은 실시간 음성 대 음성 모델이라서 채팅 요청에 답할 수 없어요.",
+        "stt-only": "이 모델은 음성 인식 모델이라서 채팅 모델이 아니에요.",
+        "tts-only": "이 모델은 음성 합성 모델이라서 채팅 모델이 아니에요.",
+        "audio-chat": "이 모델은 오디오 채팅 모델이라서 스크린샷을 읽거나 도구를 호출할 수 없어요.",
+        "search-no-tools": "이 모델은 웹 검색 모델이라서 도구를 호출할 수 없어요.",
+        "image-model": "이 모델은 이미지를 생성하는 모델이라서 채팅 모델이 아니에요.",
+        "embedding-model": "이 모델은 임베딩 모델이라서 채팅 모델이 아니에요.",
+        "moderation-model": "이 모델은 콘텐츠 검토 모델이라서 채팅 모델이 아니에요.",
+        "no-tools": "이 모델은 도구를 호출할 수 없어서 클릭하거나 입력할 수 없어요.",
+        "no-vision": "이 모델은 이미지를 읽을 수 없어요.",
+        "not-chat": "이 모델은 채팅 모델이 아니에요."
+      }
+    },
+    "roleRefused": {
+      "orchestrator": "작업을 시작하지 못했어요. 오케스트레이터 모델 {{model}}은(는) 여기서 사용할 수 없어요. 메시지 입력란 위의 안내에서 한 번에 해결할 수 있어요.",
+      "vision": "작업을 시작하지 못했어요. 비전 모델 {{model}}은(는) 여기서 사용할 수 없어요. 메시지 입력란 위의 안내에서 한 번에 해결할 수 있어요.",
+      "fast": "작업을 시작하지 못했어요. 빠른 모델 {{model}}은(는) 여기서 사용할 수 없어요. 메시지 입력란 위의 안내에서 한 번에 해결할 수 있어요."
+    },
+    "role": {
+      "fix": "{{model}} 모델로 바꾸려면 “수정”을 클릭하거나 설정 → 모델로 이동하세요.",
+      "fixManual": "설정 → 모델에서 다른 모델을 선택하세요.",
+      "missing-orchestrator": "오케스트레이터 모델이 설정되지 않았어요. 설정 → 모델에서 선택하세요.",
+      "fixButton": "수정: {{model}} 사용",
+      "openModels": "모델 설정 열기"
+    },
+    "llm": {
+      "invalid-key": "{{provider}}에서 API 키(HTTP {{status}})를 거부했어요. 설정 → 공급자에서 키가 올바르고 활성 상태이며 이 모델을 사용할 수 있는지 확인하세요.",
+      "missing-key": "{{provider}}에는 API 키가 필요해요. 설정 → 공급자에서 추가하세요.",
+      "model-not-found": "{{provider}}에서 이 계정에 모델 “{{model}}”을 제공하지 않아요. 설정 → 모델에서 다른 모델을 선택하세요.",
+      "quota": "{{provider}}: 계정의 크레딧이 소진되었거나 한도를 초과했어요. 공급자 웹사이트에서 크레딧을 충전하거나 한도를 높인 다음 다시 시도하세요.",
+      "rate-limit": "{{provider}}에 요청이 너무 많아요 (속도 제한). 잠시 기다린 후 다시 시도하세요.",
+      "unreachable": "{{provider}}에 연결할 수 없어요. 인터넷 연결, 기본 URL, 프록시나 방화벽을 확인하세요.",
+      "timeout": "{{provider}}에서 제때 응답하지 않았어요. 다시 시도하세요.",
+      "bad-base-url": "{{provider}}에서 “찾을 수 없음”이라고 답했어요. 설정 → 공급자의 기본 URL이 잘못되었을 가능성이 높아요.",
+      "server-error": "{{provider}}에서 내부 오류가 발생했어요 (HTTP {{status}}). 잠시 후 다시 시도하세요.",
+      "content-filter": "{{provider}}에서 콘텐츠 필터로 요청을 차단했어요.",
+      "bad-request": "{{provider}}에서 요청을 거부했어요 (HTTP {{status}}).",
+      "invalid-key_unnamed": "공급자가 API 키(HTTP {{status}})를 거부했어요. 설정 → 공급자에서 키가 올바르고 활성 상태이며 이 모델을 사용할 수 있는지 확인하세요.",
+      "missing-key_unnamed": "이 공급자에는 API 키가 필요해요. 설정 → 공급자에서 추가하세요.",
+      "model-not-found_unnamed": "공급자가 이 계정에 모델 “{{model}}”을(를) 제공하지 않아요. 설정 → 모델에서 다른 모델을 선택하세요.",
+      "quota_unnamed": "공급자 계정의 크레딧이 소진되었거나 한도를 초과했어요. 공급자 웹사이트에서 크레딧을 충전하거나 한도를 높인 다음 다시 시도하세요.",
+      "rate-limit_unnamed": "공급자에 요청이 너무 많아요 (속도 제한). 잠시 기다린 후 다시 시도하세요.",
+      "unreachable_unnamed": "공급자에 연결할 수 없어요. 인터넷 연결, 기본 URL, 프록시나 방화벽을 확인하세요.",
+      "timeout_unnamed": "공급자가 제때 응답하지 않았어요. 다시 시도하세요.",
+      "bad-base-url_unnamed": "공급자가 “찾을 수 없음”이라고 답했어요. 설정 → 공급자의 기본 URL이 잘못되었을 가능성이 높아요.",
+      "server-error_unnamed": "공급자에서 내부 오류가 발생했어요 (HTTP {{status}}). 잠시 후 다시 시도하세요.",
+      "content-filter_unnamed": "공급자가 콘텐츠 필터로 요청을 차단했어요.",
+      "bad-request_unnamed": "공급자가 요청을 거부했어요 (HTTP {{status}}).",
+      "provider-disabled": "{{provider}} 공급자가 비활성화되어 있어요. 설정 → 공급자에서 활성화하거나 다른 모델을 선택하세요.",
+      "unknown-provider": "이 모델의 공급자가 더 이상 설정되어 있지 않아요. 설정 → 모델에서 다른 모델을 선택하세요."
+    }
+  }
+}

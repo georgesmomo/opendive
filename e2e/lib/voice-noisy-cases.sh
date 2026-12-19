@@ -34,10 +34,10 @@ noisy_enter_voice() {
   links() { pw-dump 2>/dev/null | python3 -I "$E2E_ROOT/e2e/lib/pw_links.py" "$APP_PID"; }
   mic_links() { links | grep -c "^in .*<- ${RIG_ID}_mic" || true; }
   sleep 2
-  ui_tap --role button --exact "Passer à la voix" || fail "could not click 'Passer à la voix'"
+  ui_tap --role button --exact "$(L "Switch to voice" "Passer à la voix")" || fail "could not click the switch-to-voice button"
   for _ in $(seq 12); do (( $(mic_links) > 0 )) && break; sleep 0.25; done
   (( $(mic_links) > 0 )) && pass "'Passer à la voix': microphone open" || fail "'Passer à la voix': no capture stream"
-  ui_wait_text "J’écoute" 5 && pass "listening (J’écoute…)" || fail "no 'J’écoute'"
+  ui_wait_text "$(L "Listening" "J’écoute")" 5 && pass "listening ($(L "Listening" "J’écoute")…)" || fail "no listening text"
 }
 
 # noisy_bg <name> <kind> <dB> <secs> — background noise file, played with rig_say_bg.
@@ -74,7 +74,9 @@ noisy_case() {
       ;;
     task-noise | task-stop)
       ANSWER_HINT[1]="nuageux|lyon"
-      $MIX "$OUT/in-1.wav" --bg none --secs 4.2 --channels 2 --speech u-meteo@200@-22 >>"$OUT/in.json"
+      # E2E_TASK_REQUEST / E2E_TASK_STOP: other recordings (a WAV path) for the request and the spoken
+      # stop, e.g. Russian or Japanese ones with E2E_VOICE_LANGUAGE=ru|ja (non-Latin command words)
+      $MIX "$OUT/in-1.wav" --bg none --secs 4.2 --channels 2 --speech "${E2E_TASK_REQUEST:-u-meteo}@200@-22" >>"$OUT/in.json"
       # what the room does during the task, one file per sound, played one after the other
       $MIX "$OUT/d-room.wav" --bg room --bg-db -38 --secs 4 --channels 2 >>"$OUT/in.json"
       $MIX "$OUT/d-keys.wav" --bg keyboard --bg-db -22 --secs 4 --channels 2 >>"$OUT/in.json"
@@ -85,7 +87,7 @@ noisy_case() {
       # 0.3.1: the user's own follow-up sentence now steers the task (case task-steer); here a café
       # takes its place: three far voices at once, 12 dB under the user's voice.
       $MIX "$OUT/d-suite.wav" --bg babble --bg-db -34 --secs 4 --channels 2 >>"$OUT/in.json"
-      $MIX "$OUT/d-arrete.wav" --bg none --secs 1.6 --channels 2 --speech u-arrete@200@-22 >>"$OUT/in.json"
+      $MIX "$OUT/d-arrete.wav" --bg none --secs 2.4 --channels 2 --speech "${E2E_TASK_STOP:-u-arrete}@200@-22" >>"$OUT/in.json"
       noisy_enter_voice
       local before_users t0 i
       before_users=$(count_audit user-message)
@@ -145,8 +147,8 @@ noisy_case() {
       (( $(count_audit user-message) == 1 )) && pass "the spoken request started the task" || { fail "no task started"; return; }
       for i in $(seq 40); do (( $(count_audit tool-call) >= 1 )) && break; sleep 0.25; done
       shot 1-task-running
-      ui_text "Parlez quand vous voulez" && pass "strip while the task runs: 'Parlez quand vous voulez…' (no « dites arrête »)" || fail "strip: no 'Parlez quand vous voulez' while the task runs"
-      ui_text "dites « arrête »" && fail "the old « dites arrête » wording is still shown" || pass "no « dites « arrête » » wording"
+      ui_text "$(L "Talk any time" "Parlez quand vous voulez")" && pass "strip while the task runs: '$(L "Talk any time" "Parlez quand vous voulez")…' (no « say stop »)" || fail "strip: no 'talk any time' text while the task runs"
+      ui_text "$(L "say “stop”" "dites « arrête »")" && fail "the old « say stop » wording is still shown" || pass "no « say stop » wording"
       for f in d-room d-tv d-babble d-keys; do rig_say "$OUT/$f.wav"; sleep 0.3; done
       (( $(count_audit user-message) == 1 )) && pass "noise, TV, babble, typing during the task: no message" || fail "noise became a message: $(audit user-message | cut -f2- | tr '\n' '|')"
       local stt_before; stt_before=$(stt_count)
@@ -189,9 +191,9 @@ noisy_case() {
       for i in $(seq 60); do (( $(count_audit user-message) >= 1 )) && break; sleep 0.25; done
       (( $(count_audit user-message) == 1 )) && pass "the spoken request started the task" || { fail "no task started"; return; }
       for i in $(seq 40); do (( $(count_audit tool-call) >= 1 )) && break; sleep 0.25; done
-      ui_tap --role button --exact "Couper le micro (rester en mode vocal)" && pass "mute button reachable by name during the task" || fail "no mute button"
+      ui_tap --role button --exact "$(L "Mute the microphone (stay in voice mode)" "Couper le micro (rester en mode vocal)")" && pass "mute button reachable by name during the task" || fail "no mute button"
       wait_mic closed 3 && pass "mute: capture stream closed" || fail "mute: capture still open"
-      ui_wait_text "Micro coupé" 4 && pass "the strip says 'Micro coupé'" || fail "no 'Micro coupé'"
+      ui_wait_text "$(L "Microphone muted" "Micro coupé")" 4 && pass "the strip says '$(L "Microphone muted" "Micro coupé")'" || fail "no 'muted' text"
       shot 1-muted-during-task
       local stt0; stt0=$(stt_count)
       rig_say "$OUT/d-arrete.wav"; rig_say "$OUT/d-suite.wav"
@@ -209,7 +211,7 @@ noisy_case() {
       done
       "$BIN" --shortcut voiceToggle >>"$OUT/toggle.log" 2>&1
       wait_mic open 4 && pass "unmute with the voice shortcut: capture stream back" || fail "voice shortcut did not unmute"
-      ui_wait_text "J’écoute" 4 && pass "the strip listens again" || fail "no 'J’écoute' after unmute"
+      ui_wait_text "$(L "Listening" "J’écoute")" 4 && pass "the strip listens again" || fail "no listening text after unmute"
       shot 2-unmuted
       # a long answer, then the speaker button while it plays
       local users; users=$(count_audit user-message)
@@ -220,13 +222,13 @@ noisy_case() {
       sleep 1.2
       shot 3-strip-speaking-two-controls
       (( $(out_links) > 0 )) && pass "the long answer is playing (output stream)" || fail "no output stream for the long answer"
-      ui_tap --role button --exact "Couper les réponses parlées (répondre par écrit)" && pass "speaker button reachable by name" || fail "no speaker button"
+      ui_tap --role button --exact "$(L "Turn spoken answers off (answer in text)" "Couper les réponses parlées (répondre par écrit)")" && pass "speaker button reachable by name" || fail "no speaker button"
       local stopped=0
       for i in $(seq 8); do (( $(out_links) == 0 )) && { stopped=1; break; }; sleep 0.25; done
       (( stopped )) && pass "spoken answers off while it speaks: playback stopped within $(( i * 250 )) ms" || fail "playback still running after the speaker button"
       grep -q '"replyAloud": *false' "$XDG_DATA_HOME/dev.opendive.app/settings.json" && pass "spoken answers off saved in the settings" || fail "replyAloud not saved"
       audit assistant-message | tail -1 | grep -q "mairie" && pass "the long answer stays as text in the panel (it was cut aloud after < 2 s of a ≈ 15 s answer)" || fail "no text answer: $(audit assistant-message | tail -1 | cut -c1-80)"
-      ui_wait_text "Réactiver les réponses parlées" 3 && pass "the speaker button now offers 'Réactiver les réponses parlées'" || fail "speaker button state not updated"
+      ui_wait_text "$(L "Turn spoken answers on" "Réactiver les réponses parlées")" 3 && pass "the speaker button now offers '$(L "Turn spoken answers on" "Réactiver les réponses parlées")'" || fail "speaker button state not updated"
       settle 1
       shot 4-replies-off
       ;;
@@ -304,17 +306,17 @@ noisy_case() {
       ui_backend "${E2E_UI_BACKEND:-x11}"
       $MIX "$OUT/talk.wav" --bg keyboard --bg-db -26 --secs 9 --channels 2 --speech "$E2E_ROOT/e2e/fixtures/fr-calcul.wav@1500@-22" --speech "$E2E_ROOT/e2e/fixtures/fr-capitale.wav@5000@-22" >>"$OUT/in.json"
       "$BIN" --settings voice >>"$OUT/toggle.log" 2>&1
-      ui_wait_text "Isolation de la voix" 20 && pass "Settings → Voix shows 'Isolation de la voix'" || fail "no 'Isolation de la voix' section"
-      # the section is below the first one: scroll with the wheel over the page until "Tester" shows
-      read -r SX SY <<<"$(ui_find --role combobox "Déclenchement")" || { SX=960; SY=550; }
-      if ui_seek "$SX" "$SY" --role button --exact "Tester"; then
+      ui_wait_text "$(L "Voice isolation" "Isolation de la voix")" 20 && pass "Settings → Voice shows the voice isolation section" || fail "no voice isolation section"
+      # the section is below the first one: scroll with the wheel over the page until "Test" shows
+      read -r SX SY <<<"$(ui_find --role combobox "$(L "Trigger" "Déclenchement")")" || { SX=960; SY=550; }
+      if ui_seek "$SX" "$SY" --role button --exact "$(L "Test" "Tester")"; then
         sleep 1
         shot 1-isolation-section
-        ui_text "Stricte" && pass "the levels are listed (Stricte…)" || fail "no level labels"
+        ui_text "$(L "Strict" "Stricte")" && pass "the levels are listed ($(L "Strict" "Stricte")…)" || fail "no level labels"
         rig_say_bg "$OUT/talk.wav"
         sleep 3.5
         shot 2-meter-while-talking
-        ui_tap --role button --exact "Maximale" && pass "level 'Maximale' chosen while the test runs" || fail "no 'Maximale' button"
+        ui_tap --role button --exact "$(L "Maximum" "Maximale")" && pass "level max chosen while the test runs" || fail "no max level button"
         sleep 2.5
         shot 3-meter-max
         wait "$RIG_SAY_PID" 2>/dev/null

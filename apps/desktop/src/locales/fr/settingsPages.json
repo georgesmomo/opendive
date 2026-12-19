@@ -12,8 +12,18 @@
       "max": "Doit valoir au plus {{max}}."
     }
   },
+  "general": {
+    "title": "Général",
+    "description": "Langue et apparence d’OpenDive.",
+    "languageHint": "La langue du panneau, de ces réglages, du calque à l’écran et du menu de la zone de notification. Le changement est immédiat, sans redémarrage. La langue dans laquelle vous parlez se règle dans Voix.",
+    "followSystem": "Suivre le système ({{language}})",
+    "incomplete": "traduction incomplète",
+    "pseudo": "test seulement",
+    "themeHint": "Clair, sombre, ou comme votre bureau."
+  },
   "getStarted": {
-    "title": "Premiers pas",
+    "languageHint": "Choisissez la langue d’OpenDive. Vous pourrez la changer plus tard dans Réglages → Général.",
+    "title":"Premiers pas",
     "description": "Quelques étapes pour relier OpenDive à un modèle de langage et lui permettre de voir et de piloter votre écran. Vous pouvez tout passer et y revenir plus tard.",
     "stepsLabel": "Étapes de la configuration",
     "alreadyDoneTitle": "Configuration terminée",
@@ -157,6 +167,7 @@
     "headersHint": "Envoyés avec chaque requête. Non secrets : mettez les identifiants dans le champ clé API.",
     "models": "Modèles",
     "modelCount_one": "{{count}} modèle",
+    "modelCount_many": "{{count}} de modèles",
     "modelCount_other": "{{count}} modèles",
     "source": {
       "live": "Récupérés à l'instant chez le fournisseur.",
@@ -169,6 +180,7 @@
     "testOk": "Connecté",
     "testLatency": "{{ms}} ms",
     "testModels_one": "{{count}} modèle disponible",
+    "testModels_many": "{{count}} de modèles disponibles",
     "testModels_other": "{{count}} modèles disponibles",
     "testFailed": "Échec de la connexion",
     "speechNoTest": "Les fournisseurs vocaux se vérifient depuis les réglages de la voix.",
@@ -186,6 +198,7 @@
     "remove": "Supprimer",
     "removeHint": "Supprime le fournisseur et sa clé stockée.",
     "removeBound_one": "Utilisé par {{count}} rôle de modèle : il sera vidé.",
+    "removeBound_many": "Utilisé par {{count}} de rôles de modèles : ils seront vidés.",
     "removeBound_other": "Utilisé par {{count}} rôles de modèles : ils seront vidés.",
     "confirmRemove": "Oui, supprimer"
   },
@@ -526,6 +539,7 @@
     "language": "Langue parlée",
     "languageHint": "La langue dans laquelle vous parlez à OpenDive : la reconnaissance vocale l’attend et la réponse est lue dans cette langue.",
     "languageHintAuto": "La reconnaissance vocale devine la langue à chaque phrase. Avec un micro faible ou bruité, elle peut se tromper (texte en coréen, en japonais…) : choisissez plutôt votre langue.",
+    "langSystem": "Langue du système ({{language}})",
     "langUi": "Même langue que l’interface ({{language}})",
     "langAuto": "Détection automatique",
     "isolation": {
@@ -595,7 +609,7 @@
     "voiceTest": {
       "ok": "Lu avec {{engine}}.",
       "empty": "Le moteur vocal n'a renvoyé aucun son.",
-      "playbackFailed": "les haut-parleurs n'ont pas pu le lire ({{detail}})",
+      "playbackError": "La voix a été générée, mais les haut-parleurs n’ont pas pu la lire ({{detail}}).",
       "failed": "Échec du test : {{detail}}"
     },
     "level": "Niveau du microphone",
@@ -668,14 +682,15 @@
     "invalid": "Cette combinaison n'est pas valide.",
     "duplicate": "Déjà utilisée par : {{others}}.",
     "conflictsSummary_one": "{{count}} conflit de raccourci : la même combinaison est utilisée deux fois.",
-    "conflictsSummary_other": "{{count}} conflits de raccourcis : la même combinaison est utilisée deux fois.",
+    "conflictsSummary_many": "{{count}} de conflits de raccourcis : la même combinaison est utilisée deux fois.",
+    "conflictsSummary_other":"{{count}} conflits de raccourcis : la même combinaison est utilisée deux fois.",
     "notRegistered": "Le système a refusé ce raccourci : une autre application l'utilise peut-être déjà. Essayez-en un autre.",
     "failedTitle": "Certains raccourcis n'ont pas pu être enregistrés",
     "failed": "Non enregistrés : {{ids}}.",
     "waylandTitle": "Raccourcis globaux sous Wayland",
     "wayland": "Sous GNOME et les autres bureaux Wayland, une application ne peut pas toujours capter les touches globalement : les raccourcis peuvent ne fonctionner que lorsqu'une fenêtre OpenDive a le focus.",
-    "waylandCli": "Solution qui marche toujours : dans les réglages clavier de votre bureau, associez un raccourci personnalisé à la commande",
-    "waylandEscape": "Appuyer deux fois sur Échap n'arrête pas l'agent pendant qu'il agit sous Wayland : cliquez sur Stop dans le panneau, ou associez un raccourci personnalisé à",
+    "waylandCommand": "Solution qui marche toujours : dans les réglages clavier de votre bureau, associez un raccourci personnalisé à la commande <0>{{command}}</0>.",
+    "waylandStop": "Appuyer deux fois sur Échap n'arrête pas l'agent pendant qu'il agit sous Wayland : cliquez sur Stop dans le panneau, ou associez un raccourci personnalisé à <0>{{command}}</0>.",
     "waylandPtt": "Le push-to-talk ne peut pas être associé ainsi (il faut détecter l'appui et le relâchement) : utilisez le bouton micro du panneau.",
     "gnomeNone": "Pas encore de raccourci GNOME pour le panneau.",
     "gnomeInstalled": "Raccourci GNOME actif : {{binding}} affiche ou masque le panneau.",
@@ -686,7 +701,8 @@
     "gnomeFailed": "Le raccourci GNOME n'a pas pu être modifié : {{error}}",
     "bindPortal": "Faire fonctionner les raccourcis partout",
     "portalBound_one": "{{count}} raccourci associé via le portail du bureau.",
-    "portalBound_other": "{{count}} raccourcis associés via le portail du bureau."
+    "portalBound_many": "{{count}} de raccourcis associés via le portail du bureau.",
+    "portalBound_other":"{{count}} raccourcis associés via le portail du bureau."
   },
   "safety": {
     "title": "Sécurité et applications",
@@ -787,6 +803,7 @@
     "builtin": "intégrée",
     "user": "à vous",
     "warnings_one": "{{count}} avertissement",
+    "warnings_many": "{{count}} d’avertissements",
     "warnings_other": "{{count}} avertissements",
     "enabledLabel": "Activer {{name}}",
     "edit": "Modifier",
@@ -864,7 +881,8 @@
     "chooseZip": "Choisir un zip...",
     "importAck": "Je comprends et relirai les compétences importées avant de les activer.",
     "imported_one": "{{count}} compétence importée : {{ids}}. Relisez-la dans la liste.",
-    "imported_other": "{{count}} compétences importées : {{ids}}. Relisez-les dans la liste.",
+    "imported_many": "{{count}} de compétences importées : {{ids}}. Relisez-les dans la liste.",
+    "imported_other":"{{count}} compétences importées : {{ids}}. Relisez-les dans la liste.",
     "importedNone": "Rien n'a été importé."
   },
   "instructions": {
@@ -892,7 +910,8 @@
     "description": "Les sessions passées avec leur coût, et le journal de ce que l'agent a fait. Tout est stocké sur cet ordinateur.",
     "sessionsTitle": "Sessions",
     "sessionsSummary_one": "{{count}} session, {{cost}} au total",
-    "sessionsSummary_other": "{{count}} sessions, {{cost}} au total",
+    "sessionsSummary_many": "{{count}} de sessions, {{cost}} au total",
+    "sessionsSummary_other":"{{count}} sessions, {{cost}} au total",
     "noSessions": "Aucune session pour l'instant.",
     "when": "Quand",
     "session": "Session",
@@ -925,7 +944,7 @@
     "reset": "Rétablir les valeurs par défaut",
     "resetHint": "Restaure tous les réglages, y compris les fournisseurs et les raccourcis.",
     "resetConfirmTitle": "Réinitialiser tous les réglages ?",
-    "resetConfirm": "Tous les fournisseurs, modèles, raccourcis et préférences reviennent à leurs valeurs par défaut. Vos compétences et votre historique ne sont pas touchés.",
+    "resetConfirm": "Tous les fournisseurs, modèles, raccourcis et préférences reviennent à leurs valeurs par défaut. La langue de l’interface, vos compétences et votre historique ne sont pas touchés.",
     "resetKeys": "Supprimer aussi les clés API stockées",
     "confirmReset": "Oui, réinitialiser",
     "resetDone": "Réglages rétablis par défaut."

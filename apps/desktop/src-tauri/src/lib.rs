@@ -19,6 +19,7 @@ pub mod error;
 pub mod focus;
 pub mod gnome_keys;
 pub mod history;
+pub mod i18n;
 pub mod native;
 pub mod platform_env;
 pub mod secrets;

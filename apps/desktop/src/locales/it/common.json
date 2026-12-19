@@ -1,0 +1,25 @@
+{
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "Agente che usa il computer",
+    "comment": "Agente open source che vede lo schermo, ascolta e usa il computer con il modello che preferisci",
+    "keywords": "agente;assistente;voce;automazione;ia;",
+    "actionToggle": "Mostra o nascondi il pannello",
+    "actionSettings": "Impostazioni",
+    "actionStop": "Ferma l'agente"
+  },
+  "tray": {
+    "hide": "Nascondi",
+    "show": "Mostra OpenDive",
+    "alwaysOnTop": "Sempre in primo piano",
+    "mode": "Modalità",
+    "act": "Agire",
+    "guide": "Guidare",
+    "ask": "Chiedere",
+    "pause": "Pausa",
+    "resume": "Riprendi",
+    "stop": "Stop",
+    "settings": "Impostazioni…",
+    "quit": "Esci da OpenDive"
+  }
+}

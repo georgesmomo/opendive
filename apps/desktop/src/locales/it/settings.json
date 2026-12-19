@@ -1,0 +1,25 @@
+{
+  "title": "Impostazioni di OpenDive",
+  "nav": "Sezioni delle impostazioni",
+  "sidebarSubtitle": "Impostazioni",
+  "versionAria": "OpenDive versione {{version}}. Apri Informazioni",
+  "language": "Lingua",
+  "theme": "Tema",
+  "system": "Sistema",
+  "light": "Chiaro",
+  "dark": "Scuro",
+  "pages": {
+    "general": "Generale",
+    "get-started": "Primi passi",
+    "providers": "Fornitori",
+    "models": "Modelli",
+    "capture": "Cattura schermo",
+    "voice": "Voce",
+    "shortcuts": "Scorciatoie",
+    "safety": "Sicurezza",
+    "skills": "Skills",
+    "instructions": "Istruzioni",
+    "history": "Cronologia",
+    "about": "Informazioni"
+  }
+}

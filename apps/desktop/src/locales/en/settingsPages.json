@@ -12,7 +12,17 @@
       "max": "Must be at most {{max}}."
     }
   },
+  "general": {
+    "title": "General",
+    "description": "Language and appearance of OpenDive.",
+    "languageHint": "The language of the panel, these settings, the screen overlay and the tray menu. It changes right away, no restart needed. The language you speak is set in Voice.",
+    "followSystem": "Follow the system ({{language}})",
+    "incomplete": "translation incomplete",
+    "pseudo": "test only",
+    "themeHint": "Light, dark, or the same as your desktop."
+  },
   "getStarted": {
+    "languageHint": "Choose the language of OpenDive. You can change it later in Settings → General.",
     "title": "Get started",
     "description": "A few steps to connect OpenDive to a language model and let it see and control your screen. You can skip anything and come back later.",
     "stepsLabel": "Setup steps",
@@ -526,6 +536,7 @@
     "language": "Spoken language",
     "languageHint": "The language you speak to OpenDive: speech recognition expects it and answers are read in it.",
     "languageHintAuto": "Speech recognition guesses the language of every sentence. With a quiet or noisy microphone it can get it wrong (Korean or Japanese text…): prefer choosing your language.",
+    "langSystem": "System language ({{language}})",
     "langUi": "Same as the interface ({{language}})",
     "langAuto": "Automatic detection",
     "isolation": {
@@ -595,7 +606,7 @@
     "voiceTest": {
       "ok": "Played with {{engine}}.",
       "empty": "The voice engine returned no audio.",
-      "playbackFailed": "the speakers could not play it ({{detail}})",
+      "playbackError": "The voice was generated, but the speakers could not play it ({{detail}}).",
       "failed": "Test failed: {{detail}}"
     },
     "level": "Microphone level",
@@ -674,8 +685,8 @@
     "failed": "Not registered: {{ids}}.",
     "waylandTitle": "Global shortcuts on Wayland",
     "wayland": "On GNOME and other Wayland desktops, an app cannot always grab keys globally: shortcuts may only work while an OpenDive window has focus.",
-    "waylandCli": "Fallback that always works: in your desktop's keyboard settings, bind a custom shortcut to the command",
-    "waylandEscape": "Pressing Escape twice does not stop the agent while it acts on Wayland: click Stop in the panel, or bind a custom shortcut to",
+    "waylandCommand": "Fallback that always works: in your desktop's keyboard settings, bind a custom shortcut to the command <0>{{command}}</0>.",
+    "waylandStop": "Pressing Escape twice does not stop the agent while it acts on Wayland: click Stop in the panel, or bind a custom shortcut to <0>{{command}}</0>.",
     "waylandPtt": "Push-to-talk cannot be bound this way (it needs the key press and release): use the microphone button in the panel.",
     "gnomeNone": "No GNOME shortcut for the panel yet.",
     "gnomeInstalled": "GNOME shortcut active: {{binding}} shows or hides the panel.",
@@ -925,7 +936,7 @@
     "reset": "Reset to defaults",
     "resetHint": "Restores every setting, including providers and shortcuts.",
     "resetConfirmTitle": "Reset all settings?",
-    "resetConfirm": "All providers, models, shortcuts and preferences go back to their defaults. Your skills and history are not touched.",
+    "resetConfirm": "All providers, models, shortcuts and preferences go back to their defaults. The interface language, your skills and history are not touched.",
     "resetKeys": "Also delete the stored API keys",
     "confirmReset": "Yes, reset",
     "resetDone": "Settings reset to defaults."

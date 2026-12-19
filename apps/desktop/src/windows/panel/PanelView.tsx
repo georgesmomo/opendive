@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, Minus, Pause, Pin, PinOff, Play, Settings as SettingsIcon, Sparkles, Square, SquarePen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { StatusIndicator } from './StatusIndicator';
 import { UpdateNotice } from './UpdateNotice';
 import { VersionLabel } from './VersionLabel';
 import { formatCost } from './format';
+import { fmtClock, fmtFraction, fmtInt, isolate } from '@/i18n/format';
 import { Transcript } from './Transcript';
 
 export const PANEL_WIDTH = 440;
@@ -140,7 +141,7 @@ function Header() {
   const inVoice = usePanelState((s) => s.voice.conversation);
   const drag = useHeaderDrag(() => panel.claimKeyboard());
   return (
-    <div {...drag} className="flex h-12 shrink-0 items-center gap-2 pl-3.5 pr-2">
+    <div {...drag} className="flex h-12 shrink-0 items-center gap-2 ps-3.5 pe-2">
       {/* pointer-events-none lets the header (the drag region) receive the press; only the version label takes clicks. */}
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
         <div className="flex shrink-0 items-center gap-2">
@@ -193,20 +194,83 @@ function stepCount(items: readonly TranscriptItem[]): number {
   return n;
 }
 
-const fmtClock = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
-
-/** Time since this element mounted (it is mounted when a task starts). */
-function Elapsed() {
+/** Milliseconds since the calling component mounted (it is mounted when a task starts), every second. */
+function useElapsed(): number {
   const [ms, setMs] = useState(0);
   useEffect(() => {
     const start = Date.now();
     const id = setInterval(() => setMs(Date.now() - start), 1000);
     return () => clearInterval(id);
   }, []);
-  return <>{fmtClock(ms)}</>;
+  return ms;
+}
+
+/**
+ * Step / cost / time of the running task, from the whole line to the shortest form: the time goes
+ * first, then the cost, then "Step 3/50" becomes "3/50". The status pill and the Stop button never shrink.
+ */
+function RunProgress({ calls, steps, maxSteps, cost }: { calls: number; steps: number; maxSteps: number; cost: number | undefined }) {
+  const { t } = useTranslation('panel');
+  const elapsed = useElapsed();
+  const step = calls > 0 ? t('run.stepOf', { n: calls, max: maxSteps }) : steps > 0 ? t('run.step', { n: steps }) : '';
+  const short = calls > 0 ? fmtFraction(calls, maxSteps) : steps > 0 ? fmtInt(steps) : '';
+  const money = cost !== undefined && cost > 0 ? (formatCost(cost) ?? '') : '';
+  const clock = fmtClock(elapsed);
+  const line = (...parts: string[]) =>
+    parts
+      .filter(Boolean)
+      .map((p) => isolate(p))
+      .join(' · ');
+  const variants = [line(step, money, clock), line(step, money), line(step), line(short)].filter((v, i, a) => v && a.indexOf(v) === i);
+  return <FitLine variants={variants} className="text-2xs tabular-nums text-faint" testId="run-progress" />;
+}
+
+/**
+ * The longest of `variants` (longest first) that fits the room left in the row, without ever
+ * pushing its neighbours; the first variant (the whole line) in a tooltip. When none fits, nothing
+ * is shown. Measured on hidden copies, again whenever the row is resized or the texts change.
+ */
+function FitLine({ variants, className, testId }: { variants: string[]; className?: string; testId?: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const copies = useRef<HTMLSpanElement>(null);
+  const [pick, setPick] = useState(0);
+  const key = variants.join('\u0001');
+  useLayoutEffect(() => {
+    const el = box.current;
+    const m = copies.current;
+    if (!el || !m) return;
+    const measure = () => {
+      const room = el.clientWidth;
+      if (!room) return setPick(0); // not laid out (tests, hidden window): keep the whole line
+      const widths = [...m.children].map((c) => (c as HTMLElement).getBoundingClientRect().width);
+      const i = widths.findIndex((w) => w <= room + 0.5);
+      setPick(i < 0 ? variants.length : i);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the variants
+  }, [key]);
+  const shown = variants[pick] ?? '';
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span ref={box} className={cn('relative min-w-0 flex-1 overflow-hidden whitespace-nowrap text-end', className)} data-testid={testId} aria-label={variants[0]}>
+          <span ref={copies} aria-hidden className="pointer-events-none invisible absolute end-0 top-0 flex flex-col items-end">
+            {variants.map((v, i) => (
+              <span key={i} className="whitespace-nowrap">
+                {v}
+              </span>
+            ))}
+          </span>
+          <span data-shown>{shown}</span>
+        </span>
+      </TooltipTrigger>
+      {variants[0] && <TooltipContent side="bottom">{variants[0]}</TooltipContent>}
+    </Tooltip>
+  );
 }
 
 /** Live status line: the status pill, and while a task runs the step / time and Pause / Stop. */
@@ -227,7 +291,7 @@ function StatusRow() {
   return (
     <div className="relative shrink-0 px-3 pb-2">
       <div className="flex h-[34px] items-center gap-2">
-        <StatusIndicator status={status} detail={detail} className="min-w-0 shrink" />
+        <StatusIndicator status={status} detail={detail} />
         {skill && (
           // Compact: the skill is also written out in the timeline ("Skill: …").
           <Tooltip>
@@ -240,15 +304,8 @@ function StatusRow() {
             <TooltipContent side="bottom">{t('skill.activated', { name: skill.name })}</TooltipContent>
           </Tooltip>
         )}
-        <div className="flex-1" />
+        {task ? <RunProgress calls={calls} steps={steps} maxSteps={maxSteps} cost={cost} /> : <div className="flex-1" />}
         {!running && <ModelChip className="max-w-[170px]" />}
-        {task && (
-          <span className="shrink-0 text-2xs tabular-nums text-faint" data-testid="run-progress">
-            {calls > 0 ? `${t('run.stepOf', { n: calls, max: maxSteps })} · ` : steps > 0 ? `${t('run.step', { n: steps })} · ` : ''}
-            {cost !== undefined && cost > 0 && `${formatCost(cost)} · `}
-            <Elapsed />
-          </span>
-        )}
         {task && (
           <IconButton label={t(status === 'paused' ? 'header.resume' : 'header.pause')} onClick={() => (status === 'paused' ? panel.resume() : panel.pause())} testId="pause-button">
             {status === 'paused' ? <Play /> : <Pause />}

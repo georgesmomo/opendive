@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { fmtNumber } from '@/i18n/format';
 import { Row } from './layout';
 
 export function SwitchRow({
@@ -136,8 +137,8 @@ export function NumberControl({
     const n = Number(raw);
     if (raw.trim() === '' || !Number.isFinite(n)) return { ok: false, msg: t('common.errors.number') };
     if (integer && !Number.isInteger(n)) return { ok: false, msg: t('common.errors.integer') };
-    if (min !== undefined && n < min) return { ok: false, msg: t('common.errors.min', { min }) };
-    if (max !== undefined && n > max) return { ok: false, msg: t('common.errors.max', { max }) };
+    if (min !== undefined && n < min) return { ok: false, msg: t('common.errors.min', { min: fmtNumber(min) }) };
+    if (max !== undefined && n > max) return { ok: false, msg: t('common.errors.max', { max: fmtNumber(max) }) };
     return { ok: true, n };
   };
 
@@ -153,7 +154,7 @@ export function NumberControl({
         step={step}
         disabled={disabled}
         aria-invalid={bad || undefined}
-        className={cn('w-28 text-right tabular-nums', className)}
+        className={cn('w-28 text-end tabular-nums', className)}
         onChange={(e) => {
           setText(e.target.value);
           const r = validate(e.target.value);
@@ -218,7 +219,7 @@ export function SliderRow({
         aria-label={typeof label === 'string' ? label : undefined}
         onValueChange={([v]) => v !== undefined && onChange(v)}
       />
-      <span className="w-14 text-right text-xs tabular-nums text-dim">{format ? format(value) : value}</span>
+      <span className="w-14 text-end text-xs tabular-nums text-dim">{format ? format(value) : value}</span>
     </Row>
   );
 }
@@ -322,7 +323,7 @@ export function ChipList({
       {values.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label={ariaLabel}>
           {values.map((v) => (
-            <li key={v} className="flex items-center gap-1 rounded-md border border-line bg-surface-2 py-0.5 pl-2 pr-0.5 text-xs">
+            <li key={v} className="flex items-center gap-1 rounded-md border border-line bg-surface-2 py-0.5 ps-2 pe-0.5 text-xs">
               <span className="max-w-60 truncate">{v}</span>
               <button
                 type="button"

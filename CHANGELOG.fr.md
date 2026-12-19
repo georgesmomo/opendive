@@ -11,6 +11,29 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
+### Ajouté
+
+- Réglages → Général, une nouvelle première page : la langue de l'interface (« Language · Langue », chaque langue écrite dans sa propre langue) et le thème. La liste des langues est aussi sur le premier écran de l'assistant de configuration, et la barre latérale indique la langue actuelle. Le changement s'applique aussitôt au panneau, aux Réglages, au calque à l'écran et au menu de la zone de notification, sans redémarrage.
+- Dix langues d'interface de plus : espagnol, portugais (Brésil), allemand, italien, chinois (simplifié), japonais, coréen, hindi, russe et arabe (de droite à gauche). Ce sont des traductions automatiques, pas encore relues par des locuteurs natifs : signalez un mot faux ou bizarre (README). Les commandes vocales (stop, attends, reprends, oui, non, coupe le micro) sont comprises dans chacune, vérifiées avec de vrais moteurs de reconnaissance vocale. Ajouter ou corriger une langue ne demande que des fichiers de données (docs/TRANSLATING.md). Les notes « Nouveautés » restent en anglais pour les langues autres que l'anglais et le français.
+
+### Modifié
+
+- Les nombres, montants, pourcentages, tailles, durées et dates suivent la langue de l'interface (virgule décimale, symbole monétaire là où la langue le place, chiffres latins partout).
+- La ligne d'état du panneau montre toujours l'état en entier (« Réponse attendue ») ; quand la place manque, la ligne étape / coût / temps s'efface d'abord (le temps, puis le coût, puis « 3/50 »), la ligne complète restant dans une infobulle.
+- Commandes vocales : les mots de politesse fonctionnent collés à la commande en chinois, japonais et coréen (« 请停止 », « 止めてください »), les graphies que les moteurs confondent sont acceptées (arabe ة/ه, hindi बन्द/बंद, caractères chinois traditionnels), et une phrase qui se termine seulement par un mot de commande n'est plus prise pour du bruit dans d'autres écritures.
+- Les messages sont des phrases entières dans toutes les langues (plus de morceaux collés, comme « la reconnaissance vocale et la synthèse vocale », ni de nom de rôle glissé dans une phrase).
+- L'interface est désormais en anglais par défaut, quelle que soit la langue du système. Si vous n'aviez jamais choisi de langue (l'ancien défaut suivait le système), OpenDive s'ouvre en anglais après cette mise à jour : choisissez la vôtre dans Réglages → Général. Une langue que vous aviez choisie est conservée, et « Suivre le système » reste proposé.
+- La langue parlée suit désormais par défaut celle de votre bureau (« Langue du système » dans Réglages → Voix), indépendamment de la langue de l'interface : avec une interface en anglais, un francophone est toujours transcrit en français. Une langue parlée que vous aviez choisie est conservée.
+- « Rétablir les valeurs par défaut » garde la langue de l'interface.
+
+### Corrigé
+
+- Français : les nombres en millions prennent la bonne forme du pluriel (« 1 000 000 de modèles »).
+- Voix : le texte de la bande vocale (« Micro fermé · touchez-le pour m'interrompre ») n'est plus coupé ; il passe sur deux lignes si besoin.
+- Voix : un « non, ne fais pas ça » dit sur une carte d'accord (« не надо », « 不用了 ») refuse l'action au lieu d'arrêter toute la tâche.
+
 ## [0.4.1] - 2026-12-19
 
 ### Ajouté
@@ -123,7 +146,8 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 - Interface en anglais et en français, thèmes clair et sombre, aucune télémétrie.
 - Paquets Linux : `.deb` et AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/georgesmomo/opendive/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/georgesmomo/opendive/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0

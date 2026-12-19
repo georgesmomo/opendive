@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Loader2, Mic, MicOff, Volume2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-  createTtsEngine, DEFAULT_ISOLATION, isRealtimeSupported, ISOLATION_LEVELS, resolveIsolation, resolveVoiceLanguage,
+  createTtsEngine, DEFAULT_ISOLATION, isRealtimeSupported, ISOLATION_LEVELS, LANGUAGES, resolveIsolation, resolveVoiceLanguage,
   type AudioDevice, type InputProbe, type LocalModelStatus, type VoiceIsolation, type VoiceTrigger,
 } from '@opendive/core';
 import { Badge } from '@/components/ui/badge';
@@ -11,10 +11,15 @@ import { cn } from '@/lib/utils';
 import { useSettings } from '@/settings/store';
 import { NumberRow, SelectRow, SwitchRow, TextRow } from './components/fields';
 import { Notice, Page, PageHeader, Row, Section } from './components/layout';
+import { fmtInt, fmtPercent, unitLabel } from '@/i18n/format';
 import { errMessage } from './lib/shell';
 import { useServices } from './lib/services';
+import { voiceLanguageLabel } from './lib/voiceLanguage';
 
-const LANGS = ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'sv', 'ru', 'uk', 'tr', 'ar', 'hi', 'ja', 'ko', 'zh'];
+/** Spoken languages offered: the interface languages of the registry (their speech code), then a few more the recognisers know. */
+const REGISTRY_SPEECH = [...new Set(LANGUAGES.filter((l) => !l.pseudo).map((l) => l.speech))];
+const LANGS = [...REGISTRY_SPEECH, ...['nl', 'pl', 'sv', 'uk', 'tr'].filter((c) => !REGISTRY_SPEECH.includes(c))];
+const speechName = (code: string) => LANGUAGES.find((l) => !l.pseudo && l.speech === code && l.code.split('-')[0] === code)?.nativeName;
 const DEFAULT_DEVICE = '__default__';
 
 const PSEUDO = /^(null|lavrate|samplerate|speexrate|speex|upmix|vdownmix|usbstream|oss|jack|dmix|dsnoop|front|surround\d*|iec958|hdmi|sysdefault|plughw|hw|default:|cards|pipewire$|discard)/i;
@@ -155,10 +160,13 @@ const MIC_TEST_MS = 6000;
 export function micTestVerdict(p: InputProbe): { ok: boolean; key: string; values: Record<string, string | number> } {
   const device = p.device;
   if (!p.samples) return { ok: false, key: 'noAudio', values: { device } };
-  if (p.maxGapMs > 1000) return { ok: false, key: 'choppy', values: { device, gap: p.maxGapMs } };
-  if (p.levelMax < 0.15) return { ok: false, key: 'quiet', values: { device, db: Math.round(p.peakDbfs) } };
-  return { ok: true, key: 'ok', values: { device, db: Math.round(p.rmsDbfs), peak: Math.round(p.peakDbfs) } };
+  if (p.maxGapMs > 1000) return { ok: false, key: 'choppy', values: { device, gap: fmtInt(p.maxGapMs) } };
+  if (p.levelMax < 0.15) return { ok: false, key: 'quiet', values: { device, db: fmtInt(p.peakDbfs) } };
+  return { ok: true, key: 'ok', values: { device, db: fmtInt(p.rmsDbfs), peak: fmtInt(p.peakDbfs) } };
 }
+
+/** The voice was made but the speakers could not play it (its message is the whole sentence shown). */
+class PlaybackError extends Error {}
 
 function VoiceTest() {
   const { t } = useTranslation('settingsPages');
@@ -183,14 +191,15 @@ function VoiceTest() {
         try {
           await platform.audio.play(chunk);
         } catch (e) {
-          throw new Error(t('voice.voiceTest.playbackFailed', { detail: errMessage(e) }), { cause: e });
+          // a whole sentence of its own (not a fragment slipped into "Test failed: …")
+          throw new PlaybackError(t('voice.voiceTest.playbackError', { detail: errMessage(e) }), { cause: e });
         }
         chunks++;
       }
       if (!chunks) throw new Error(t('voice.voiceTest.empty'));
       setResult(t('voice.voiceTest.ok', { engine: engine.id }));
     } catch (e) {
-      setError(t('voice.voiceTest.failed', { detail: errMessage(e) }));
+      setError(e instanceof PlaybackError ? e.message : t('voice.voiceTest.failed', { detail: errMessage(e) }));
     } finally {
       setBusy(false);
     }
@@ -260,7 +269,7 @@ function LocalModels() {
                 </Badge>
               </div>
               <div className="text-xs text-dim">
-                {t('voice.size', { mb: Math.round(m.sizeMb) })} · {m.installed ? t('voice.installed') : t('voice.notInstalled')}
+                {t('voice.size', { mb: fmtInt(m.sizeMb) })} · {m.installed ? t('voice.installed') : t('voice.notInstalled')}
               </div>
               {errors[m.id] && (
                 <p role="alert" className="mt-1 text-xs text-danger">
@@ -275,7 +284,7 @@ function LocalModels() {
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-sunken">
                   <div className="h-full bg-brand" style={{ width: `${Math.round((m.progress ?? 0) * 100)}%` }} />
                 </div>
-                <span className="w-9 text-right text-xs tabular-nums text-dim">{Math.round((m.progress ?? 0) * 100)}%</span>
+                <span className="w-10 text-end text-xs tabular-nums text-dim">{fmtPercent(m.progress ?? 0)}</span>
               </div>
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={() => void download(m.id)}>
@@ -381,7 +390,7 @@ function IsolationSection() {
       </Row>
       <Row
         label={t('voice.isolation.meter')}
-        hint={testing ? t('voice.isolation.meterTalk', { pct: counts.total ? Math.round((100 * counts.voice) / counts.total) : 0 }) : t('voice.isolation.meterHint')}
+        hint={testing ? t('voice.isolation.meterTalk', { pct: fmtInt(counts.total ? (100 * counts.voice) / counts.total : 0) }) : t('voice.isolation.meterHint')}
         error={error}
       >
         <div className="flex items-center gap-3">
@@ -443,13 +452,17 @@ export function VoicePage() {
     } catch {
       names = null;
     }
-    const codes = LANGS.includes(voice.language) || voice.language === 'auto' || voice.language === 'ui' ? LANGS : [...LANGS, voice.language];
-    // "Same as the interface" names the language it resolves to right now.
-    const uiCode = resolveVoiceLanguage({ general: { language: uiLanguage }, voice: { language: 'ui' } });
+    const pseudo = ['system', 'ui', 'auto'];
+    const codes = LANGS.includes(voice.language) || pseudo.includes(voice.language) ? LANGS : [...LANGS, voice.language];
+    // "System language" and "Same as the interface" name the language they resolve to right now.
     return [
-      { value: 'ui', label: t('voice.langUi', { language: uiCode ? (names?.of(uiCode) ?? uiCode) : '?' }) },
-      { value: 'auto', label: t('voice.langAuto') },
-      ...codes.map((c) => ({ value: c, label: `${names?.of(c) ?? c} (${c})` })),
+      ...pseudo.map((value) => ({ value, label: voiceLanguageLabel(t, value, uiLanguage, i18n.language) })),
+      // the language in its own name (registry), then in the reader's language: "Deutsch — allemand (de)"
+      ...codes.map((c) => {
+        const own = speechName(c);
+        const local = names?.of(c) ?? c;
+        return { value: c, label: own && own !== local ? `${own} — ${local} (${c})` : `${local} (${c})` };
+      }),
     ];
   }, [i18n.language, t, voice.language, uiLanguage]);
 
@@ -499,7 +512,7 @@ export function VoicePage() {
         <SwitchRow label={t('voice.speak')} hint={t('voice.speakHint')} checked={voice.speakResponses} onChange={(v) => update({ voice: { speakResponses: v } })} />
         <SwitchRow label={t('voice.alwaysSpeak')} hint={t('voice.alwaysSpeakHint')} checked={voice.alwaysSpeak ?? false} disabled={!voice.speakResponses} onChange={(v) => update({ voice: { alwaysSpeak: v } })} />
         <SwitchRow label={t('voice.bargeIn')} hint={t('voice.bargeInHint')} checked={voice.bargeIn} onChange={(v) => update({ voice: { bargeIn: v, bargeInSet: true } })} />
-        <NumberRow label={t('voice.endOfSpeech')} hint={t('voice.endOfSpeechHint')} unit="ms" value={voice.endOfSpeechMs} min={200} max={5000} step={50} integer onCommit={(v) => update({ voice: { endOfSpeechMs: v } })} />
+        <NumberRow label={t('voice.endOfSpeech')} hint={t('voice.endOfSpeechHint')} unit={unitLabel('millisecond')} value={voice.endOfSpeechMs} min={200} max={5000} step={50} integer onCommit={(v) => update({ voice: { endOfSpeechMs: v } })} />
       </Section>
 
       <Section title={t('voice.devicesTitle')}>

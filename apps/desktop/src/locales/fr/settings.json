@@ -9,6 +9,7 @@
   "light": "Clair",
   "dark": "Sombre",
   "pages": {
+    "general": "Général",
     "get-started": "Premiers pas",
     "providers": "Fournisseurs",
     "models": "Modèles",

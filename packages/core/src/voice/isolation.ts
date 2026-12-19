@@ -17,6 +17,8 @@ import type { PcmChunk, SegmentStats, VoiceIsolation } from '../contracts/platfo
 import type { VoiceSettings } from '../contracts/settings';
 import { bytesToInt16, chunkBytes, pcmChunkFromInt16 } from './pcm';
 import { normalizeText } from './wake';
+import { commandKeys, hasPhraseKey, isPhrase, noisePatterns } from './phrases';
+import { LANGUAGES, languageInfo } from '../i18n/languages';
 
 export const ISOLATION_LEVELS: readonly VoiceIsolation[] = ['off', 'light', 'standard', 'strict', 'max'];
 export const DEFAULT_ISOLATION: VoiceIsolation = 'strict';
@@ -173,39 +175,25 @@ export function focusNearVoice(chunk: PcmChunk, level: VoiceIsolation): { chunk:
 
 export type TaskCommand = 'stop' | 'pause' | 'resume' | 'yes' | 'no';
 
-const PHRASES: Record<TaskCommand, string[]> = {
-  stop: [
-    'stop', 'stop it', 'stop that', 'stop now', 'stop the task', 'stop everything', 'please stop', 'cancel', 'cancel that', 'cancel it', 'cancel the task', 'abort', 'never mind', 'nevermind', 'enough', 'that s enough', 'thats enough',
-    'arrete', 'arrete toi', 'arrete ca', 'arrete tout', 'arrete la tache', 'arretez', 'arretez tout', 'stoppe', 'stop la tache', 'annule', 'annuler', 'annule tout', 'annule la tache', 'laisse tomber', 'ca suffit', 'c est bon arrete', 'non arrete', 'non stop',
-  ],
-  pause: [
-    'pause', 'wait', 'wait a second', 'wait a minute', 'hold on', 'hold on a second', 'pause it', 'pause the task', 'one moment', 'one second',
-    'attends', 'attendez', 'attends une seconde', 'attends un peu', 'attends deux secondes', 'attends un instant', 'mets en pause', 'met en pause', 'pause s il te plait', 'un instant', 'une seconde', 'une minute', 'minute',
-  ],
-  resume: [
-    'resume', 'continue', 'go on', 'carry on', 'keep going', 'go ahead',
-    'reprends', 'reprend', 'reprenez', 'reprendre', 'continue', 'continuez', 'vas y', 'allez y', 'tu peux reprendre', 'tu peux continuer', 'c est bon reprends', 'c est bon continue', 'on continue', 'on reprend',
-  ],
-  yes: ['yes', 'yes please', 'yeah', 'yep', 'ok', 'okay', 'confirm', 'confirmed', 'go ahead', 'do it', 'oui', 'oui vas y', 'oui oui', 'ouais', 'd accord', 'daccord', 'ok vas y', 'vas y', 'confirme', 'je confirme', 'valide', 'c est bon', 'oui c est bon'],
-  no: ['no', 'no thanks', 'nope', 'don t', 'dont', 'deny', 'non', 'non merci', 'surtout pas', 'refuse', 'je refuse', 'pas maintenant'],
-};
-
-const commandKey = (text: string) =>
-  normalizeText(text.replace(/[-’']/g, ' '))
-    .replace(/^(?:ok|okay|hey|please|stp|s il te plait|s il vous plait|euh|alors)\s+(?=\S)/, '')
-    .replace(/\s+(?:please|stp|s il te plait|s il vous plait|now|maintenant|tout de suite)$/, '')
-    // "arrête, arrête" / "stop stop stop"
-    .replace(/\b(\w+)(?:\s+\1\b)+/g, '$1');
-
 /**
  * The command a whole utterance is, or `null` ("arrête", "Stop !", "attends", "reprends",
- * "oui", "non"…). `for`: which commands count in this situation (a "continue" is not a "yes").
+ * "oui", "non"…, in any registered language: ./phrases.ts). `for`: which commands count in this
+ * situation (a "continue" is not a "yes").
  */
 export function taskCommand(text: string, allowed: readonly TaskCommand[] = ['stop', 'pause', 'resume']): TaskCommand | null {
-  const k = commandKey(text);
-  if (!k) return null;
-  for (const c of allowed) if (PHRASES[c].includes(k)) return c;
-  return null;
+  // from the whole utterance to the command without its politeness words: the first key that is a command wins
+  for (const k of commandKeys(text)) for (const c of allowed) if (hasPhraseKey(c, k)) return c;
+  // the same command said twice in other words, one clause each ("Yes, sure.", "いいえ、結構です")
+  const clauses = text
+    .split(/[.!?;…,、，。！？；]+/u)
+    .map((p) => p.trim())
+    .filter((p) => /[\p{L}\p{N}]/u.test(p));
+  if (clauses.length < 2 || clauses.length > 3) return null;
+  const each = clauses.map((p) => {
+    for (const k of commandKeys(p)) for (const c of allowed) if (hasPhraseKey(c, k)) return c;
+    return null;
+  });
+  return each[0] && each.every((c) => c === each[0]) ? each[0] : null;
 }
 
 /**
@@ -225,16 +213,9 @@ export function taskCommandIn(text: string, allowed: readonly TaskCommand[] = ['
 
 // ───────────── noise transcripts ─────────────
 
+// Subtitle credits / sign-offs a recogniser produces on noise or silence are per language
+// (`noise` of each voice.json, ./phrases.ts); these are the same in every language.
 const NOISE_TEXT = [
-  // subtitle credits / sign-offs Whisper produces on noise or silence
-  /sous-?titr(es|age)/i,
-  /amara\.org/i,
-  /merci d'avoir regard/i,
-  /thanks? (you )?for watching/i,
-  /subtitles? by/i,
-  /please subscribe/i,
-  /abonnez-vous/i,
-  /^\W*(you|thank you|thanks|merci|merci beaucoup|bye|au revoir|hmm+|mmh+|euh+|ah+|oh+|uh+|um+)\W*$/i,
   // sound descriptions: "[Musique]", "(applaudissements)", "*rires*", "♪"
   /^\s*[[(*♪].*[\])*♪]\s*$/u,
   /^[\s♪♫]+$/u,
@@ -251,7 +232,7 @@ export function isNoiseTranscript(text: string, language?: string): boolean {
   const t = text.trim();
   if (!t) return false;
   if (!/\p{L}/u.test(t)) return true;
-  if (NOISE_TEXT.some((r) => r.test(t))) return true;
+  if (NOISE_TEXT.some((r) => r.test(t)) || noisePatterns().some((r) => r.test(t))) return true;
   // Spelled-out single letters: 4 or more letters each followed by a dot / space / dash.
   const compact = t.replace(/\s+/g, '');
   if (/^(?:\p{L}[.\-·]){3,}\p{L}?[.!?]?$/u.test(compact)) return true;
@@ -266,12 +247,38 @@ export function isNoiseTranscript(text: string, language?: string): boolean {
     const top = Math.max(...counts.values());
     if (counts.size <= 2 && top >= 3) return true;
   }
-  if (language && /^(fr|en|es|de|it|pt|nl)\b/i.test(language)) {
+  // A transcript mostly written in a script the spoken language does not use (Hangul for French,
+  // Cyrillic for Japanese): the recogniser guessed on noise. Scripts from the language registry;
+  // Latin letters are always accepted (names, brands, "OK").
+  const scripts = expectedScripts(language);
+  if (scripts) {
     const letters = [...t].filter((c) => /\p{L}/u.test(c));
-    const foreign = letters.filter((c) => /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Thai}\p{Script=Hebrew}]/u.test(c));
+    const foreign = letters.filter((c) => !/\p{Script=Latin}/u.test(c) && !scripts.some((s) => scriptTest(s).test(c)));
     if (letters.length && foreign.length / letters.length > 0.5) return true;
   }
   return false;
+}
+
+function expectedScripts(language: string | undefined): string[] | undefined {
+  if (!language) return undefined;
+  const info = languageInfo(language) ?? LANGUAGES.find((l) => !l.pseudo && l.speech === language.toLowerCase().split(/[-_]/)[0]);
+  if (info) return info.scripts;
+  // a language outside the registry written in Latin letters (Dutch, Polish…)
+  return /^(nl|pl|sv|da|no|nb|fi|cs|sk|ro|hu|tr|id|ms|ca|hr|sl|et|lv|lt|vi|af|cy|gl|is|sw|tl)\b/i.test(language) ? ['Latin'] : undefined;
+}
+
+const scriptRes = new Map<string, RegExp>();
+function scriptTest(script: string): RegExp {
+  let r = scriptRes.get(script);
+  if (!r) {
+    try {
+      r = new RegExp(`\\p{Script=${script}}`, 'u');
+    } catch {
+      r = /(?!)/u;
+    }
+    scriptRes.set(script, r);
+  }
+  return r;
 }
 
 /**
@@ -284,17 +291,9 @@ export function isSteerSentence(text: string): boolean {
   return words.length >= 2 && words.join('').length >= 6;
 }
 
-const MUTE_PHRASES = [
-  'coupe le micro', 'coupe le micro s il te plait', 'coupe ton micro', 'coupe le son du micro', 'coupe le microphone', 'micro coupe', 'mets le micro en sourdine', 'ferme le micro', 'arrete d ecouter', 'arrete de m ecouter', 'n ecoute plus',
-  'mute', 'mute the mic', 'mute the microphone', 'mute mic', 'stop listening', 'turn off the mic', 'turn off the microphone',
-];
-
 /** "Coupe le micro" / "mute the mic": mutes the conversation microphone (the task goes on). */
 export function isMuteCommand(text: string): boolean {
-  const k = normalizeText(text.replace(/[-’']/g, ' '))
-    .replace(/^(?:ok|okay|hey|please|stp|alors|bon)\s+(?=\S)/, '')
-    .replace(/\s+(?:please|stp|s il te plait|s il vous plait|maintenant)$/, '');
-  return MUTE_PHRASES.includes(k);
+  return isPhrase('mute', text);
 }
 
 /** A sentence clear enough to steer a running task (opt-in `duringTask: 'steer'`). */

@@ -1,4 +1,25 @@
 {
-  "languageName": "Français",
-  "appName": "OpenDive"
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "Agent qui utilise l'ordinateur",
+    "comment": "Agent open source qui voit l'écran, écoute et utilise l'ordinateur, avec le modèle de votre choix",
+    "keywords": "agent;assistant;voix;automatisation;ia;",
+    "actionToggle": "Afficher ou masquer le panneau",
+    "actionSettings": "Réglages",
+    "actionStop": "Arrêter l'agent"
+  },
+  "tray": {
+    "hide": "Masquer",
+    "show": "Afficher OpenDive",
+    "alwaysOnTop": "Toujours au premier plan",
+    "mode": "Mode",
+    "act": "Agir",
+    "guide": "Guider",
+    "ask": "Demander",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "stop": "Arrêter",
+    "settings": "Réglages…",
+    "quit": "Quitter OpenDive"
+  }
 }

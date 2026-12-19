@@ -291,6 +291,7 @@ xdotool key ctrl+a; xdotool type --delay 20 "$OUT/export.json"; sleep 0.5; xdoto
 [[ -s "$OUT/export.json" ]] && pass "Exporter les réglages writes the chosen file" || fail "export file not written"
 grep -q '"Serveur simulé"' "$OUT/export.json" 2>/dev/null && pass "… with the settings in it" || fail "export file content"
 grep -q "sk-e2e-secret" "$OUT/export.json" 2>/dev/null && fail "the export contains the API key" || pass "… and no API key"
+page "Général"
 pick "Thème" "Sombre"
 grep -q '"theme": *"dark"' "$SJ" && pass "theme changed before the import" || fail "theme not changed"
 sleep 1; shot 09b-dark-theme  # the version in the panel header and in the sidebar footer, dark (read on the capture)
@@ -321,7 +322,7 @@ page "Instructions"
 page "Historique"
 stap --role button --exact "Rétablir les valeurs par défaut"; sleep 1
 stap --role button --exact "Oui, réinitialiser"; sleep 2
-ui_wait_text "Connectez un modèle pour commencer" 10 && pass "Rétablir les valeurs par défaut: no provider left, the panel asks to connect a model" || fail "reset did not reset"
+ui_wait_text "Connectez un modèle pour commencer" 10 && pass "Rétablir les valeurs par défaut: no provider left, the panel asks to connect a model (still in French: the interface language is kept)" || fail "reset did not reset (or dropped the French interface)"
 # The GTK file dialog started gvfs network discovery (wsdd) on the sandbox's bus: it outlives the
 # sandbox and keeps the log pipe (and the shared lock) open. Stop it.
 pkill -f "wsdd.*$XDG_RUNTIME_DIR" 2>/dev/null; pkill -f "gvfsd.*$XDG_RUNTIME_DIR" 2>/dev/null

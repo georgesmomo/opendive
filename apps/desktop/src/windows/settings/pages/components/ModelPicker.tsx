@@ -106,8 +106,8 @@ function BrowseDialog({
         </DialogHeader>
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-dim" />
-            <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('models.search')} aria-label={t('models.search')} className="pl-8" />
+            <Search className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-dim" />
+            <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('models.search')} aria-label={t('models.search')} className="ps-8" />
           </div>
           <Button type="button" variant="outline" size="icon" onClick={refresh} aria-label={t('models.refresh')} title={t('models.refresh')}>
             {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
@@ -136,7 +136,7 @@ function BrowseDialog({
                             onPick(m.id);
                             onOpenChange(false);
                           }}
-                          className={cn('flex w-full items-center justify-between gap-3 rounded px-2 py-1.5 text-left hover:bg-surface-2', m.id === current && 'bg-brand-soft', fit === 'incompatible' && 'opacity-70')}
+                          className={cn('flex w-full items-center justify-between gap-3 rounded px-2 py-1.5 text-start hover:bg-surface-2', m.id === current && 'bg-brand-soft', fit === 'incompatible' && 'opacity-70')}
                         >
                           <span className="min-w-0">
                             <span className="block truncate font-mono text-xs">{m.id}</span>

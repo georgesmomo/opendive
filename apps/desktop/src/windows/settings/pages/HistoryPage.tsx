@@ -10,13 +10,16 @@ import { cn } from '@/lib/utils';
 import { SelectControl } from './components/fields';
 import { Notice, Page, PageHeader, Row, Section } from './components/layout';
 import { pickTextFile, saveTextFile } from './lib/files';
+import { fmtDateTime, fmtInt, fmtUsd } from '@/i18n/format';
 import { errMessage } from './lib/shell';
 import { useServices } from './lib/services';
 
 const ALL = '__all__';
 const PAGE = 100;
 
-export const formatCost = (usd?: number): string => (usd === undefined ? '-' : usd === 0 ? '$0' : usd < 0.01 ? '<$0.01' : `$${usd.toFixed(usd < 1 ? 3 : 2)}`);
+/** Session costs in the interface language ("$0.012", "0,012 $", "< $0.01"). */
+export const formatCost = (usd?: number): string =>
+  usd === undefined ? '-' : usd === 0 ? fmtUsd(0, 0) : usd < 0.01 ? `< ${fmtUsd(0.01)}` : fmtUsd(usd, usd < 1 ? 3 : 2);
 
 function Sessions({ selected, onSelect, refreshKey }: { selected: string | null; onSelect: (id: string | null) => void; refreshKey: number }) {
   const { t } = useTranslation('settingsPages');
@@ -34,7 +37,7 @@ function Sessions({ selected, onSelect, refreshKey }: { selected: string | null;
       alive = false;
     };
   }, [services, refreshKey]);
-  const fmt = useMemo(() => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }), []);
+  const fmt = useMemo(() => ({ format: (d: number) => fmtDateTime(d, { dateStyle: 'medium', timeStyle: 'short' }) }), []);
   const total = (rows ?? []).reduce((a, r) => a + (r.costUsd ?? 0), 0);
 
   return (
@@ -47,13 +50,13 @@ function Sessions({ selected, onSelect, refreshKey }: { selected: string | null;
       {rows?.length === 0 && !error && <p className="px-4 py-3 text-sm text-dim">{t('history.noSessions')}</p>}
       {rows && rows.length > 0 && (
         <div className="od-scroll max-h-72 overflow-y-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-start text-xs">
             <thead className="sticky top-0 bg-surface text-dim">
               <tr>
                 <th className="px-4 py-2 font-medium">{t('history.when')}</th>
                 <th className="py-2 font-medium">{t('history.session')}</th>
-                <th className="py-2 text-right font-medium">{t('history.tokens')}</th>
-                <th className="px-4 py-2 text-right font-medium">{t('history.cost')}</th>
+                <th className="py-2 text-end font-medium">{t('history.tokens')}</th>
+                <th className="px-4 py-2 text-end font-medium">{t('history.cost')}</th>
               </tr>
             </thead>
             <tbody>
@@ -61,15 +64,15 @@ function Sessions({ selected, onSelect, refreshKey }: { selected: string | null;
                 <tr key={r.id} className={cn('cursor-pointer border-t border-line hover:bg-surface-2', selected === r.id && 'bg-brand-soft')} onClick={() => onSelect(selected === r.id ? null : r.id)}>
                   <td className="whitespace-nowrap px-4 py-2 text-dim">{fmt.format(r.startedAt)}</td>
                   <td className="max-w-64 truncate py-2">
-                    <button type="button" className="max-w-full truncate text-left outline-none focus-visible:underline" aria-pressed={selected === r.id} onClick={(e) => (e.stopPropagation(), onSelect(selected === r.id ? null : r.id))}>
+                    <button type="button" className="max-w-full truncate text-start outline-none focus-visible:underline" aria-pressed={selected === r.id} onClick={(e) => (e.stopPropagation(), onSelect(selected === r.id ? null : r.id))}>
                       {r.title || r.id}
                     </button>{' '}
-                    <span className="text-dim">· {r.mode}</span>
+                    <span className="text-dim">· {t(`panel:mode.${r.mode}`, { defaultValue: r.mode })}</span>
                   </td>
-                  <td className="py-2 text-right tabular-nums text-dim">
-                    {r.inputTokens.toLocaleString()} / {r.outputTokens.toLocaleString()}
+                  <td className="py-2 text-end tabular-nums text-dim">
+                    {fmtInt(r.inputTokens)} / {fmtInt(r.outputTokens)}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums">{formatCost(r.costUsd)}</td>
+                  <td className="px-4 py-2 text-end tabular-nums">{formatCost(r.costUsd)}</td>
                 </tr>
               ))}
             </tbody>
@@ -109,7 +112,7 @@ function AuditLog({ sessionId, refreshKey }: { sessionId: string | null; refresh
 
   const kinds = useMemo(() => [...new Set(entries.map((e) => e.kind))].sort(), [entries]);
   const shown = entries.filter((e) => (kind === ALL || e.kind === kind) && (!q.trim() || `${e.summary} ${e.model ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())));
-  const fmt = useMemo(() => new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'medium' }), []);
+  const fmt = useMemo(() => ({ format: (d: number) => fmtDateTime(d, { dateStyle: 'short', timeStyle: 'medium' }) }), []);
 
   return (
     <Section
@@ -202,7 +205,12 @@ export function HistoryPage() {
     if (alsoKeys && services) {
       await Promise.all(settings.providers.map((p) => (p.apiKeyRef ? services.platform.secrets.delete(p.apiKeyRef).catch(() => undefined) : undefined)));
     }
-    replace(defaultSettings());
+    // Everything goes back to its default except the interface language: the user keeps reading the
+    // screen they just confirmed in (a French user is not dropped into English).
+    const fresh = defaultSettings();
+    fresh.general.language = settings.general.language;
+    if (settings.general.languageSet) fresh.general.languageSet = true;
+    replace(fresh);
     setConfirm(null);
     setMsg({ tone: 'good', text: t('history.resetDone') });
   };
@@ -252,7 +260,7 @@ export function HistoryPage() {
           <div className="space-y-2 px-4 py-3">
             <Notice tone={pending.issues.length ? 'warn' : 'info'} title={t('history.importReady', { name: pending.name })}>
               {pending.issues.length > 0 ? (
-                <ul className="list-disc pl-4">
+                <ul className="list-disc ps-4">
                   {pending.issues.slice(0, 12).map((i) => (
                     <li key={i}>{i}</li>
                   ))}

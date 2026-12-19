@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import type { Settings } from '../contracts/settings';
+import { languageInfo } from '../i18n/languages';
 
 export const SETTINGS_VERSION = 1 as const;
 
@@ -147,7 +148,8 @@ const shortcutsSchema = z.object({
 export const settingsSchema = z.object({
   version: z.literal(SETTINGS_VERSION),
   general: z.object({
-    language: z.enum(['system', 'en', 'fr']),
+    language: z.string().refine((v) => v === 'system' || languageInfo(v) !== undefined, { message: 'not a registered language (i18n/languages.json)' }),
+    languageSet: z.boolean().optional(),
     theme: z.enum(['system', 'light', 'dark']),
     launchAtLogin: z.boolean(),
     window: z.object({

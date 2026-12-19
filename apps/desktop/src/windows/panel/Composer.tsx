@@ -232,11 +232,12 @@ function VoiceStrip({ voice, hint, testId, className }: { voice: VoiceUiState; h
       role={voice.conversation ? 'status' : undefined}
       aria-live={voice.conversation ? 'polite' : undefined}
     >
-      <Waveform level={voice.level} mode={waveMode(voice)} bars={22} {...(voice.voiced !== undefined ? { voiced: voice.voiced } : {})} className="h-7 shrink-0" />
+      <Waveform level={voice.level} mode={waveMode(voice)} bars={16} {...(voice.voiced !== undefined ? { voiced: voice.voiced } : {})} className="h-7 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className={cn('truncate text-sm font-medium', voice.state === 'transcribing' ? 'od-shimmer-text' : 'text-foreground')}>{label}</p>
+        {/* the hint may take two lines (longer in most languages than in English): never cut */}
         {h.text && (
-          <p className={cn('truncate text-2xs', h.tone === 'command' ? 'font-medium text-brand-text' : h.tone === 'ignored' ? 'italic text-faint' : 'text-faint')} data-testid={h.tone ? `voice-${h.tone}` : undefined}>
+          <p className={cn('line-clamp-2 text-2xs leading-tight', h.tone === 'command' ? 'font-medium text-brand-text' : h.tone === 'ignored' ? 'italic text-faint' : 'text-faint')} data-testid={h.tone ? `voice-${h.tone}` : undefined}>
             {h.text}
           </p>
         )}
@@ -508,6 +509,7 @@ export function Composer() {
         ) : (
           <textarea
             ref={ref}
+            dir="auto"
             rows={1}
             value={text}
             onChange={(e) => {

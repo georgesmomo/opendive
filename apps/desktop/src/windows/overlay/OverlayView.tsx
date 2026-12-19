@@ -34,6 +34,7 @@ function Stroke({ children }: { children: (p: { stroke: string; width: number })
 function Label({ x, y, text }: { x: number; y: number; text: string }) {
   return (
     <div
+      dir="auto"
       className="absolute max-w-[320px] rounded-md px-2 py-1 text-[13px] font-medium leading-tight shadow-lg"
       style={{ left: x, top: y, background: 'oklch(0.232 0.012 245 / 0.94)', color: 'white', border: `1px solid ${STROKE}` }}
     >

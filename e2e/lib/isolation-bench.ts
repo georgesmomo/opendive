@@ -19,6 +19,10 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { SegmentStats, VoiceIsolation } from '../../packages/core/src/contracts/platform';
 import { analyseSpeech, base64ToBytes, focusNearVoice, gateUtterance, isNoiseTranscript, NearVoiceTracker, normaliseSpeech, pcmChunkFromInt16 } from '../../packages/core/src/voice/index';
+import { registerVoicePhrasesFromLocales } from '../../packages/core/test/support/voice-phrases';
+
+// the noise-transcript patterns are per language (locales/<lang>/voice.json), as in the app
+registerVoicePhrasesFromLocales();
 
 function wavHead(n: number): Buffer {
   const h = Buffer.alloc(44);

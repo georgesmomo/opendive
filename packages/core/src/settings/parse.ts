@@ -6,6 +6,7 @@
  */
 import type { z } from 'zod';
 import type { Settings } from '../contracts/settings';
+import { canonicalLanguage } from '../i18n/languages';
 import { defaultSettings } from './defaults';
 import { SETTINGS_VERSION, settingsSchema } from './schema';
 
@@ -168,9 +169,18 @@ export function parseSettings(raw: unknown): ParseResult {
 
 /** Cross-field repairs that a per-field schema cannot express. */
 function normalise(s: Settings, issues: string[]): void {
+  // Interface language: "system" was the default until 0.4.1 (French on a French desktop). The
+  // interface is English by default now; a "system" the user never picked becomes English, once
+  // (a deliberate choice carries `languageSet` and is never touched).
+  if (s.general.language === 'system' && s.general.languageSet !== true) s.general.language = 'en';
+  // "pt-br" / "pt_BR" (hand-edited file, import) → the registry's spelling "pt-BR".
+  if (s.general.language !== 'system') s.general.language = canonicalLanguage(s.general.language) ?? 'en';
   // Voice language: "auto" was the default until Dec 2026 and made Whisper guess (Korean for a
-  // French speaker on a noisy laptop mic). Never chosen by the user → follow the interface.
-  if (s.voice.language.trim().toLowerCase() === 'auto' && s.voice.languageSet !== true) s.voice.language = 'ui';
+  // French speaker on a noisy laptop mic); "ui" (same as the interface) until 0.4.1, which would
+  // send a French speaker's speech as English now that the interface is English by default.
+  // Never chosen by the user → the desktop's language.
+  const voiceLang = s.voice.language.trim().toLowerCase();
+  if ((voiceLang === 'auto' || voiceLang === 'ui') && s.voice.languageSet !== true) s.voice.language = 'system';
   // Barge-in (interrupt the spoken answer by speaking) was on by default until Dec 2026: with laptop
   // speakers and no echo cancellation the answer interrupts itself. Never chosen → off (headset only).
   if (s.voice.bargeIn && s.voice.bargeInSet !== true) s.voice.bargeIn = false;

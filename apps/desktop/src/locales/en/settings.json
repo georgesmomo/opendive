@@ -9,6 +9,7 @@
   "light": "Light",
   "dark": "Dark",
   "pages": {
+    "general": "General",
     "get-started": "Get started",
     "providers": "Providers",
     "models": "Models",

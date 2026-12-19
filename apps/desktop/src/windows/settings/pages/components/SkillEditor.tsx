@@ -199,7 +199,7 @@ export function SkillEditor({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          <ArrowLeft /> {t('skills.back')}
+          <ArrowLeft className="rtl:-scale-x-100" /> {t('skills.back')}
         </Button>
         <div className="flex items-center gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
@@ -212,7 +212,7 @@ export function SkillEditor({
       </div>
       {problems.length > 0 && (
         <Notice tone="warn">
-          <ul className="list-disc pl-4">
+          <ul className="list-disc ps-4">
             {problems.map((p) => (
               <li key={p}>{p}</li>
             ))}
@@ -222,7 +222,7 @@ export function SkillEditor({
       {error && <Notice tone="danger">{error}</Notice>}
       {warnings.length > 0 && (
         <Notice tone="warn" title={t('skills.warnings', { count: warnings.length })}>
-          <ul className="list-disc pl-4" aria-label={t('skills.parseWarnings')}>
+          <ul className="list-disc ps-4" aria-label={t('skills.parseWarnings')}>
             {warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}

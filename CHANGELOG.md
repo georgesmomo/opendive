@@ -11,6 +11,29 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
+### Added
+
+- Settings → General, a new first page: the interface language ("Language · Langue", every language written in its own name) and the theme. The language list is also on the first screen of the set-up wizard, and the sidebar shows the current language. A change applies at once to the panel, Settings, the overlay and the tray menu, without a restart.
+- Ten more interface languages: Spanish, Portuguese (Brazil), German, Italian, Chinese (Simplified), Japanese, Korean, Hindi, Russian and Arabic (right to left). They are machine translations, not yet reviewed by native speakers: please report a wrong or odd word (README). The voice commands (stop, wait, go on, yes, no, mute) are understood in every one of them, checked with real speech recognisers. Adding or fixing a language is data files only (docs/TRANSLATING.md). The "What's new" notes stay in English for languages other than English and French.
+
+### Changed
+
+- Numbers, amounts, percentages, sizes, durations and dates follow the interface language (decimal comma, currency sign where the language puts it, Latin digits everywhere).
+- The status row of the panel always shows the whole status ("Needs your answer"); when space is short, the step / cost / time line gives way first (time, then cost, then "3/50"), with the full line in a tooltip.
+- Voice commands: politeness words now work glued to the command in Chinese, Japanese and Korean ("请停止", "止めてください"), spellings recognisers mix up are accepted (Arabic ة/ه, Hindi बन्द/बंद, Traditional Chinese characters), and a phrase that only ends with a command word is no longer taken for silence noise in other scripts.
+- Messages are whole sentences in every language (no more pieces glued together, e.g. "speech recognition and speech synthesis", or a role name inside a sentence).
+- The interface is now in English by default, whatever the system's language. If you never chose a language (the old default followed the system), OpenDive opens in English after this update: pick yours in Settings → General. A language you chose yourself is kept, and "Follow the system" is still offered.
+- The spoken language now follows your desktop's language by default ("System language" in Settings → Voice), independently of the interface language, so a French speaker with an English interface is still transcribed in French. A spoken language you chose yourself is kept.
+- "Reset to defaults" keeps the interface language.
+
+### Fixed
+
+- French: counts in the millions now use the right plural form ("1 000 000 de modèles").
+- Voice: the text of the voice strip ("Mic closed · tap it to interrupt me") is no longer cut; it takes two lines when needed.
+- Voice: a "don't" said on an approval card ("не надо", "不用了") now denies the action instead of stopping the whole task.
+
 ## [0.4.1] - 2026-12-19
 
 ### Added
@@ -123,7 +146,8 @@ entries in French: the app shows these notes in Settings > About.
 - English and French interface, light and dark themes, no telemetry.
 - Linux packages: `.deb` and AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/georgesmomo/opendive/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/georgesmomo/opendive/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0

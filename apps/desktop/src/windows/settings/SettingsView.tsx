@@ -1,19 +1,20 @@
 import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  History, Info, KeyRound, Layers, ListChecks, Mic, Rocket, ScanEye, ShieldCheck, Sparkles, Keyboard, type LucideIcon,
+  History, Info, KeyRound, Languages, Layers, ListChecks, Mic, Rocket, ScanEye, ShieldCheck, SlidersHorizontal, Sparkles, Keyboard, type LucideIcon,
 } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { BrandMark, Wordmark } from '@/components/brand';
 import { VersionTag } from '@/components/version';
 import { useBuildInfo } from '@/lib/build-info';
 import { getBus, isSettingsPageId, SETTINGS_PAGES, type Bus, type SettingsPageId } from '@/app/bus';
-import { availableLanguages } from '@/i18n';
+import { languageInfo } from '@opendive/core';
+import { LANGUAGE_LABEL } from '@/components/LanguagePicker';
 import { useSettings } from '@/settings/store';
 import { settingsPageComponents } from './pages';
 
 export const PAGE_ICON: Record<SettingsPageId, LucideIcon> = {
+  general: SlidersHorizontal,
   'get-started': Rocket,
   providers: KeyRound,
   models: Layers,
@@ -45,8 +46,6 @@ export function SettingsView({ bus = getBus(), onNavigate, pages = settingsPageC
   const { t } = useTranslation('settings');
   const onboardingDone = useSettings((s) => s.settings.onboardingDone);
   const language = useSettings((s) => s.settings.general.language);
-  const theme = useSettings((s) => s.settings.general.theme);
-  const update = useSettings((s) => s.update);
   const build = useBuildInfo();
   const [requested, setRequested] = useState<SettingsPageId | null>(pageFromSearch(initialSearch) ?? null);
   const page: SettingsPageId = requested ?? (onboardingDone ? 'providers' : 'get-started');
@@ -75,11 +74,10 @@ export function SettingsView({ bus = getBus(), onNavigate, pages = settingsPageC
   }, [page, t]);
 
   const Page = pages[page];
-  const languages = availableLanguages();
 
   return (
     <div className="flex h-screen w-screen bg-background text-foreground" data-testid="settings-shell">
-      <aside className="flex w-[232px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+      <aside className="flex w-[232px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar">
         <div className="flex h-16 items-center gap-2.5 px-4">
           <BrandMark className="size-8" />
           <div className="min-w-0 leading-tight">
@@ -99,11 +97,11 @@ export function SettingsView({ bus = getBus(), onNavigate, pages = settingsPageC
                 data-page={id}
                 onClick={() => setRequested(id)}
                 className={cn(
-                  'relative flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors',
+                  'relative flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-start text-sm transition-colors',
                   active ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : 'text-dim hover:bg-surface-sunken hover:text-foreground',
                 )}
               >
-                {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-brand" />}
+                {active && <span aria-hidden className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-brand" />}
                 <Icon aria-hidden className={cn('size-4 shrink-0', active && 'text-brand-text')} />
                 <span className="truncate">{t(`pages.${id}`)}</span>
               </button>
@@ -111,41 +109,29 @@ export function SettingsView({ bus = getBus(), onNavigate, pages = settingsPageC
           })}
         </nav>
         <div className="space-y-2 border-t border-sidebar-border p-3">
-          <label className="block space-y-1 text-2xs text-faint">
-            <span>{t('language')}</span>
-            <Select value={language} onValueChange={(v) => update({ general: { language: v as 'system' | 'en' | 'fr' } })}>
-              <SelectTrigger size="sm" className="w-full" aria-label={t('language')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="system">{t('system')}</SelectItem>
-                {languages.map((l) => (
-                  <SelectItem key={l.code} value={l.code}>
-                    {l.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label className="block space-y-1 text-2xs text-faint">
-            <span>{t('theme')}</span>
-            <Select value={theme} onValueChange={(v) => update({ general: { theme: v as 'system' | 'light' | 'dark' } })}>
-              <SelectTrigger size="sm" className="w-full" aria-label={t('theme')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="system">{t('system')}</SelectItem>
-                <SelectItem value="light">{t('light')}</SelectItem>
-                <SelectItem value="dark">{t('dark')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </label>
+          {/* Always readable whatever the current language: "Language · Langue", opens General. */}
+          <button
+            type="button"
+            data-testid="sidebar-language"
+            onClick={() => setRequested('general')}
+            className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-2 rounded-md px-1 py-1 text-start text-2xs text-faint transition-colors hover:bg-surface-sunken hover:text-foreground"
+          >
+            <Languages aria-hidden className="size-3.5 shrink-0" />
+            {/* "Language · Langue:" is left-to-right text, the name in its own direction: both isolated,
+                so that in a right-to-left interface the label stays first (at the right) with its colon. */}
+            <span className="truncate">
+              <bdi dir="ltr">{LANGUAGE_LABEL}:</bdi>{' '}
+              <bdi className="text-foreground" lang={language === 'system' ? undefined : language}>
+                {language === 'system' ? t('system') : (languageInfo(language)?.nativeName ?? language)}
+              </bdi>
+            </span>
+          </button>
           <button
             type="button"
             data-testid="sidebar-version"
             aria-label={t('versionAria', { version: build.version })}
             onClick={() => setRequested('about')}
-            className="-mx-1 flex w-[calc(100%+0.5rem)] items-center rounded-md px-1 py-1 text-left transition-colors hover:bg-surface-sunken"
+            className="-mx-1 flex w-[calc(100%+0.5rem)] items-center rounded-md px-1 py-1 text-start transition-colors hover:bg-surface-sunken"
           >
             <VersionTag />
           </button>

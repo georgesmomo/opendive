@@ -17,5 +17,6 @@ export * from './agent';
 export * from './capture';
 export * from './safety';
 export * from './voice';
+export * from './i18n/languages';
 
-export const CORE_VERSION = '0.4.1';
+export const CORE_VERSION = '0.5.0';

@@ -1,0 +1,25 @@
+{
+  "title": "OpenDive सेटिंग्स",
+  "nav": "सेटिंग्स के अनुभाग",
+  "sidebarSubtitle": "सेटिंग्स",
+  "versionAria": "OpenDive संस्करण {{version}}। परिचय खोलें",
+  "language": "भाषा",
+  "theme": "थीम",
+  "system": "सिस्टम",
+  "light": "लाइट",
+  "dark": "डार्क",
+  "pages": {
+    "general": "सामान्य",
+    "get-started": "शुरुआत",
+    "providers": "प्रदाता",
+    "models": "मॉडल",
+    "capture": "स्क्रीन कैप्चर",
+    "voice": "वॉइस",
+    "shortcuts": "शॉर्टकट",
+    "safety": "सुरक्षा",
+    "skills": "स्किल्स",
+    "instructions": "निर्देश",
+    "history": "इतिहास",
+    "about": "परिचय"
+  }
+}

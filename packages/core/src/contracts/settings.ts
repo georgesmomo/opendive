@@ -102,13 +102,14 @@ export interface VoiceSettings {
   /** User-editable activation phrase for the wake-word trigger. */
   wakePhrase: string;
   /**
-   * Spoken language: "ui" (default: same as the interface language), "auto" (the recogniser
-   * detects it) or a BCP-47 / ISO 639-1 code ("fr", "en-US").
+   * Spoken language: "system" (default since 0.4.2: the desktop's language when speech recognition
+   * supports it, independently of the interface language), "ui" (same as the interface), "auto"
+   * (the recogniser detects it) or a BCP-47 / ISO 639-1 code ("fr", "en-US").
    */
   language: string;
   /**
-   * True once the user picked `language` in Settings → Voice. A saved "auto" without it is the
-   * old default (never chosen) and is migrated to "ui" when the settings are read.
+   * True once the user picked `language` in Settings → Voice. A saved "auto" or "ui" without it is
+   * an old default (never chosen) and is migrated to "system" when the settings are read.
    */
   languageSet?: boolean;
   speakResponses: boolean;
@@ -192,7 +193,17 @@ export interface ShortcutSettings {
 export interface Settings {
   version: 1;
   general: {
-    language: 'system' | 'en' | 'fr';
+    /**
+     * Interface language: a code of the language registry (`i18n/languages.json`: "en", "fr",
+     * "pt-BR"…) or `system`. English by default (since 0.4.2); `system` follows the desktop locale
+     * (English when the registry has no complete translation for it) and is only ever an explicit choice.
+     */
+    language: string;
+    /**
+     * True once the user picked `language` (Settings → General, first-run wizard). A saved `system`
+     * without it is the pre-0.4.2 default (never chosen) and is migrated to `en` when read.
+     */
+    languageSet?: boolean;
     theme: 'system' | 'light' | 'dark';
     launchAtLogin: boolean;
     /** The floating panel's behaviour as a window. Applied by the desktop shell at startup and live. */

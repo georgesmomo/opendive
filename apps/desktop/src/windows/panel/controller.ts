@@ -9,7 +9,7 @@
  * the same with the real session and with the demo session.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { AgentEvent, AgentMode, AgentStatus, IgnoredReason, Skill, Unsubscribe, VoiceErrorCode, VoiceEvent, VoiceState } from '@opendive/core';
+import { LANGUAGES, resolveVoiceLanguage, type AgentEvent, type AgentMode, type AgentStatus, type IgnoredReason, type Skill, type Unsubscribe, type VoiceErrorCode, type VoiceEvent, type VoiceState } from '@opendive/core';
 import i18n from '@/i18n';
 import {
   initialTranscript, isRunning, lastUserText, markConfirmationResolved, markQuestionAnswered, reduceEvent, type TranscriptItem, type TranscriptState,
@@ -221,6 +221,15 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
   const { runtime, settings, shell, bus } = deps;
   const { session } = runtime;
   const getSettings = () => settings.getState().settings;
+  // Phrases the panel says aloud are heard, not read: in the language the user speaks (Settings →
+  // Voice) when the interface has it, so an English interface does not answer a French speaker in English.
+  const spokenT = (key: string, opts: Record<string, unknown> = {}): string => {
+    const code = resolveVoiceLanguage(getSettings())?.toLowerCase();
+    // the speech code ("pt") → the interface language that has those strings ("pt-BR")
+    const spoken = code ? LANGUAGES.find((l) => !l.pseudo && (l.code.toLowerCase() === code || l.speech === code.split('-')[0]) && i18n.hasResourceBundle(l.code, 'panel')) : undefined;
+    const lng = spoken?.code ?? i18n.language;
+    return i18n.getFixedT(lng)(key, opts);
+  };
 
   const readExpanded = (): boolean => {
     try {
@@ -340,7 +349,7 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     if (status === 'paused' && prevStatus !== 'paused' && get().voice.conversation) {
       const c = get().voice.command;
       const byVoice = c?.command === 'pause' && Date.now() - c.at < 3000;
-      void runtime.voice?.say(i18n.t(byVoice ? 'panel:voice.conversation.pausedByVoiceSpoken' : 'panel:voice.conversation.pausedSpoken')).catch(() => undefined);
+      void runtime.voice?.say(spokenT(byVoice ? 'panel:voice.conversation.pausedByVoiceSpoken' : 'panel:voice.conversation.pausedSpoken')).catch(() => undefined);
     }
     prevStatus = status;
   };
@@ -371,12 +380,12 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     if (e.type === 'user-message') spokeSinceUser = false;
     else if (e.type === 'assistant-message' || e.type === 'question') spokeSinceUser = true;
     else if (e.type === 'done') {
-      if (!spokeSinceUser) sayInConversation(i18n.t('panel:voice.conversation.doneSpoken'));
+      if (!spokeSinceUser) sayInConversation(spokenT('panel:voice.conversation.doneSpoken'));
       spokeSinceUser = true;
     } else if (e.type === 'error') {
-      sayInConversation(i18n.t('panel:voice.conversation.errorSpoken', { message: shown.type === 'error' ? shown.message : e.message }));
+      sayInConversation(spokenT('panel:voice.conversation.errorSpoken', { message: shown.type === 'error' ? shown.message : e.message }));
       spokeSinceUser = true;
-    } else if (e.type === 'confirmation-request') sayInConversation(i18n.t('panel:voice.conversation.confirmSpoken'));
+    } else if (e.type === 'confirmation-request') sayInConversation(spokenT('panel:voice.conversation.confirmSpoken'));
   };
 
   // "Very low input" hint while a tap-to-talk turn listens: ~4 s with the meter at the bottom.
@@ -529,11 +538,12 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     const local = await Promise.resolve()
       .then(() => runtime.platform.audio.localModels())
       .catch(() => []);
-    const missing: string[] = [];
-    if (!s.roles.stt && !local.some((m) => m.kind === 'stt' && m.installed)) missing.push(i18n.t('panel:voice.conversation.stt'));
-    if (!s.roles.tts && !local.some((m) => m.kind === 'tts' && m.installed)) missing.push(i18n.t('panel:voice.conversation.tts'));
-    if (!missing.length) return null;
-    return { text: i18n.t('panel:voice.conversation.needsModels', { what: missing.join(i18n.t('panel:voice.conversation.and')) }), page: 'models', label: i18n.t('panel:voice.conversation.openModels') };
+    const noStt = !s.roles.stt && !local.some((m) => m.kind === 'stt' && m.installed);
+    const noTts = !s.roles.tts && !local.some((m) => m.kind === 'tts' && m.installed);
+    if (!noStt && !noTts) return null;
+    // one whole sentence per case (never "X" + " and " + "Y" glued together: not translatable)
+    const key = noStt && noTts ? 'needsModelsBoth' : noStt ? 'needsModelsStt' : 'needsModelsTts';
+    return { text: i18n.t(`panel:voice.conversation.${key}`), page: 'models', label: i18n.t('panel:voice.conversation.openModels') };
   };
 
   const enterConversation = async () => {
@@ -590,6 +600,15 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
         .then((o) => (compactWhileActing = (o as { nativeBackend?: string }).nativeBackend === 'gnome-wayland'))
         .catch(() => undefined);
       subs.push(session.on(onEvent));
+      // Interface language changed: cards whose text the panel translated (errors, safety refusals)
+      // are rebuilt from the session's events in the new language, never left in the old one.
+      const relocalize = () => {
+        let t = initialTranscript(session.status);
+        for (const e of session.history()) t = reduceEvent(t, localizeAgentError(e));
+        set({ transcript: t });
+      };
+      i18n.on('languageChanged', relocalize);
+      subs.push(() => i18n.off('languageChanged', relocalize));
       if (runtime.voice) subs.push(runtime.voice.on(onVoice));
       subs.push(runtime.platform.system.onShortcut((id, phase) => api.handleShortcut(id, phase)));
       subs.push(shell.tray.onAction((a) => {

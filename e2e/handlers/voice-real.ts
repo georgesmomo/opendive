@@ -5,7 +5,7 @@
  *   E2E_VOICE_TRIGGER   push-to-talk (mic button = tap to talk, default) | hands-free
  *   E2E_VOICE_LANGUAGE  voice.language to seed; unset = not seeded (the app default applies);
  *                       E2E_VOICE_LANGUAGE_SET=1 also seeds languageSet (an explicit user choice)
- *   E2E_UI_LANGUAGE     general.language (default fr)
+ *   E2E_UI_LANGUAGE     general.language, seeded as the user's choice; unset = English (the app default)
  *   E2E_STT_MODEL       whisper-1 | gpt-4o-mini-transcribe …   E2E_TTS_MODEL tts-1 …
  *   E2E_AGENT           mock (default: scripted French answer) | openai (real model through the relay)
  *   E2E_AGENT_MODEL     gpt-5.4-mini
@@ -17,7 +17,8 @@ const lang = process.env.E2E_VOICE_LANGUAGE;
 const realAgent = process.env.E2E_AGENT === 'openai';
 const scenario: Scenario = {
   settings: {
-    general: { language: process.env.E2E_UI_LANGUAGE ?? 'fr' },
+    // Unset: the app default (English) as on a fresh profile; set: an explicit choice of the user.
+    general: process.env.E2E_UI_LANGUAGE ? { language: process.env.E2E_UI_LANGUAGE, languageSet: true } : { language: 'en' },
     providers: [
       { id: 'mock', kind: 'openai-compatible', label: 'Mock server', enabled: true, baseUrl: '$MOCK', apiKeyRef: 'mock-api-key' },
       { id: 'openai', kind: 'openai', label: 'OpenAI', enabled: true, baseUrl: '$RELAY/v1', apiKeyRef: 'mock-api-key' },
@@ -38,7 +39,7 @@ const scenario: Scenario = {
       ...(process.env.E2E_DURING_TASK ? { duringTask: process.env.E2E_DURING_TASK, duringTaskSet: true } : {}),
       // E2E_REPLY_ALOUD=0: spoken answers off (the strip's speaker button), seeded.
       ...(process.env.E2E_REPLY_ALOUD === '0' ? { replyAloud: false } : {}),
-      // E2E_VOICE_LANGUAGE_SET=1: the user chose it (an unchosen "auto" is migrated to "ui").
+      // E2E_VOICE_LANGUAGE_SET=1: the user chose it (an unchosen "auto" or "ui" is migrated to "system").
       ...(lang !== undefined ? { language: lang, ...(process.env.E2E_VOICE_LANGUAGE_SET ? { languageSet: true } : {}) } : {}),
     },
     roles: {
@@ -64,7 +65,7 @@ const scenario: Scenario = {
     }
     // a long spoken answer (the speaker button must stop it at once)
     // (E2E_LONG_ANSWER=1: any other request gets it — Whisper mishears the "mairie" fixture now and then)
-    if (/mairie/.test(t) || (process.env.E2E_LONG_ANSWER === '1' && !/m[ée]t[ée]o|navigateur/.test(t))) {
+    if (/mairie/.test(t) || (process.env.E2E_LONG_ANSWER === '1' && !/m[ée]t[ée]o|navigateur|погод|天気/.test(t))) {
       return {
         delayMs,
         text: 'Le site de la mairie propose les démarches en ligne, les horaires des services, les actualités de la ville et les menus des cantines. On y trouve aussi les comptes rendus des conseils municipaux, les offres d’emploi, et le formulaire pour signaler un problème sur la voie publique.',
@@ -72,7 +73,8 @@ const scenario: Scenario = {
     }
     // Noisy cases of scenario 13: "Ouvre le navigateur et cherche la météo…" = a ~30 s task of
     // steps (waits and scrolls) during which noise, other voices and commands are played.
-    if (/m[ée]t[ée]o|navigateur/.test(t)) {
+    // (also the weather request in Russian / Japanese: the non-Latin task-stop runs, E2E_TASK_REQUEST)
+    if (/m[ée]t[ée]o|navigateur|погод|天気/.test(t)) {
       const steps = Number(process.env.E2E_TASK_STEPS ?? 12);
       if (task.results >= steps) return { delayMs: 300, text: 'Demain à Lyon : nuageux, quinze degrés.', toolCalls: [call('done', { summary: 'Demain à Lyon : nuageux, quinze degrés.' })] };
       // waits only: a click / scroll / key would hit the OpenDive panel in the sandbox (blocked)

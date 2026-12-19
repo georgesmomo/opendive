@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import './i18n';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { DirectionRoot } from '@/components/DirectionRoot';
 import { Toaster } from '@/components/ui/sonner';
 import { currentWindowKind } from './windows';
 
@@ -21,11 +22,13 @@ const Page = pages[kind];
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <TooltipProvider>
-      <Suspense fallback={null}>
-        <Page />
-      </Suspense>
-      {kind === 'settings' && <Toaster />}
-    </TooltipProvider>
+    <DirectionRoot {...(kind === 'overlay' ? { fixed: 'ltr' as const } : {})}>
+      <TooltipProvider>
+        <Suspense fallback={null}>
+          <Page />
+        </Suspense>
+        {kind === 'settings' && <Toaster />}
+      </TooltipProvider>
+    </DirectionRoot>
   </React.StrictMode>,
 );

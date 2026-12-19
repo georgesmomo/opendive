@@ -12,6 +12,8 @@ import { Notice, Page, PageHeader, Row, Section } from './components/layout';
 import { ModelPicker, type PickedModel, type PickerRole } from './components/ModelPicker';
 import { discoverAllModels, useResolvedModel } from './lib/models';
 import { getVoiceRoleTest, useServices } from './lib/services';
+import { voiceLanguageLabel } from './lib/voiceLanguage';
+import { fmtInt, fmtNumber } from '@/i18n/format';
 
 type ChatRole = 'orchestrator' | 'vision' | 'fast';
 type AnyRole = PickerRole;
@@ -32,7 +34,7 @@ function OptionalNumber({ label, hint, value, onCommit, min, max, step, integer,
       <Input
         id={id}
         type="number"
-        className="w-56 text-right tabular-nums"
+        className="w-56 text-end tabular-nums"
         value={text}
         min={min}
         max={max}
@@ -188,9 +190,9 @@ function RoleTest({ role, binding }: { role: AnyRole; binding: ModelBinding }) {
         </Button>
         {res?.ok && (
           <Notice tone="good" role="status">
-            {t('models.test.ok', { ms: res.latencyMs ?? 0 })}
+            {t('models.test.ok', { ms: fmtInt(res.latencyMs ?? 0) })}
             {res.reply ? ` ${t('models.test.reply', { reply: res.reply })}` : ''}
-            {res.audioBytes ? ` ${t('models.test.audio', { kb: (res.audioBytes / 1024).toFixed(1), s: ((res.audioMs ?? 0) / 1000).toFixed(1) })}` : ''}
+            {res.audioBytes ? ` ${t('models.test.audio', { kb: fmtNumber(res.audioBytes / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), s: fmtNumber((res.audioMs ?? 0) / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}` : ''}
             {res.transcript ? ` ${t('models.test.transcript', { text: res.transcript })}` : ''}
             {res.usage?.costUsd !== undefined ? ` ${t('models.test.cost', { cost: res.usage.costUsd.toFixed(5) })}` : ''}
           </Notice>
@@ -229,17 +231,7 @@ function SpokenLanguage() {
     update({ roles: { stt: rest } as Partial<RoleSettings>, ...(moveIt ? { voice: { language: code, languageSet: true } } : {}) });
   }, [legacy, languageSet, stt, update]);
 
-  const name = (code: string | undefined) => {
-    if (!code) return '?';
-    try {
-      return new Intl.DisplayNames([i18n.language], { type: 'language' }).of(code) ?? code;
-    } catch {
-      return code;
-    }
-  };
-  const v = voiceLanguage?.trim().toLowerCase() || 'ui';
-  const uiCode = (uiLanguage === 'system' ? (typeof navigator !== 'undefined' ? navigator.language : undefined) : uiLanguage)?.split(/[-_]/)[0];
-  const label = v === 'ui' ? t('voice.langUi', { language: name(uiCode) }) : v === 'auto' ? t('voice.langAuto') : name(v);
+  const label = voiceLanguageLabel(t, voiceLanguage, uiLanguage, i18n.language);
   const openVoice = () => getBus().publish({ type: 'open-settings', page: 'voice' }, { self: true });
   return (
     <Row label={t('voice.language')} hint={t('models.sttLanguageFromVoice')}>
@@ -396,7 +388,7 @@ export function Presets({ compact = false }: { compact?: boolean }) {
             type="button"
             disabled={!services || busy !== null || providers.filter((x) => x.enabled).length === 0}
             onClick={() => void apply(p.id)}
-            className="flex flex-col items-start gap-1 rounded-lg border border-line p-3 text-left outline-none hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex flex-col items-start gap-1 rounded-lg border border-line p-3 text-start outline-none hover:bg-surface-2 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="flex items-center gap-2 text-sm font-medium">
               {busy === p.id ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-brand" />} {t(`models.presets.${p.id}.name`)}

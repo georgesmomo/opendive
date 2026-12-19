@@ -33,18 +33,23 @@ const DOT: Record<StatusTone, string> = {
   danger: 'bg-danger',
 };
 
-/** Live status pill: colour per state, a breathing dot with a halo while the agent works. */
+/**
+ * Live status pill: colour per state, a breathing dot with a halo while the agent works. The label is
+ * always shown whole (it never shrinks: the neighbours of the status row give way first); a detail
+ * after it is cut with an ellipsis.
+ */
 export function StatusIndicator({ status, detail, className }: { status: AgentStatus; detail?: string; className?: string }) {
   const { t } = useTranslation('panel');
   const tone = STATUS_TONE[status];
-  const label = t(`status.${status}`);
-  // Known machine details from the core get a translation; anything else is shown as given.
-  if (detail === 'stopped') detail = t('statusDetail.stopped');
+  // A task stopped by the user: its own label (one translatable string), not "Ready" + a detail word.
+  const stopped = status === 'idle' && detail === 'stopped';
+  const label = stopped ? t('status.stopped') : t(`status.${status}`);
+  if (stopped) detail = undefined;
   const full = detail ? `${label}: ${detail}` : label;
   const live = LIVE.has(status);
   return (
     <div
-      className={cn('flex h-7 min-w-0 items-center gap-2 rounded-full pl-2.5 pr-3 transition-colors duration-300', PILL[tone], className)}
+      className={cn('flex h-7 shrink-0 items-center gap-2 rounded-full ps-2.5 pe-3 transition-colors duration-300', PILL[tone], className)}
       role="status"
       aria-live="polite"
       data-status={status}
@@ -58,10 +63,10 @@ export function StatusIndicator({ status, detail, className }: { status: AgentSt
           style={live ? { animation: 'od-pulse-dot 1.3s ease-in-out infinite' } : WAITING.has(status) ? { animation: 'od-pulse-dot 2.2s ease-in-out infinite' } : undefined}
         />
       </span>
-      <span className="truncate text-xs leading-none">
-        <span className="font-semibold">{label}</span>
-        {detail && <span className="font-normal opacity-80"> · {detail}</span>}
+      <span className="shrink-0 whitespace-nowrap text-xs font-semibold leading-none" data-testid="status-label">
+        {label}
       </span>
+      {detail && <span className="-ms-1 min-w-0 max-w-[10rem] truncate text-xs font-normal leading-none opacity-80">{` · ${detail}`}</span>}
     </div>
   );
 }

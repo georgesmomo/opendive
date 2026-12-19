@@ -2,6 +2,68 @@
   "generatedBy": "scripts/version.mjs from CHANGELOG.md and CHANGELOG.fr.md: do not edit",
   "releases": [
     {
+      "version": "0.5.0",
+      "date": "2026-12-19",
+      "en": [
+        {
+          "kind": "added",
+          "items": [
+            "Settings → General, a new first page: the interface language (\"Language · Langue\", every language written in its own name) and the theme. The language list is also on the first screen of the set-up wizard, and the sidebar shows the current language. A change applies at once to the panel, Settings, the overlay and the tray menu, without a restart.",
+            "Ten more interface languages: Spanish, Portuguese (Brazil), German, Italian, Chinese (Simplified), Japanese, Korean, Hindi, Russian and Arabic (right to left). They are machine translations, not yet reviewed by native speakers: please report a wrong or odd word (README). The voice commands (stop, wait, go on, yes, no, mute) are understood in every one of them, checked with real speech recognisers. Adding or fixing a language is data files only (docs/TRANSLATING.md). The \"What's new\" notes stay in English for languages other than English and French."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Numbers, amounts, percentages, sizes, durations and dates follow the interface language (decimal comma, currency sign where the language puts it, Latin digits everywhere).",
+            "The status row of the panel always shows the whole status (\"Needs your answer\"); when space is short, the step / cost / time line gives way first (time, then cost, then \"3/50\"), with the full line in a tooltip.",
+            "Voice commands: politeness words now work glued to the command in Chinese, Japanese and Korean (\"请停止\", \"止めてください\"), spellings recognisers mix up are accepted (Arabic ة/ه, Hindi बन्द/बंद, Traditional Chinese characters), and a phrase that only ends with a command word is no longer taken for silence noise in other scripts.",
+            "Messages are whole sentences in every language (no more pieces glued together, e.g. \"speech recognition and speech synthesis\", or a role name inside a sentence).",
+            "The interface is now in English by default, whatever the system's language. If you never chose a language (the old default followed the system), OpenDive opens in English after this update: pick yours in Settings → General. A language you chose yourself is kept, and \"Follow the system\" is still offered.",
+            "The spoken language now follows your desktop's language by default (\"System language\" in Settings → Voice), independently of the interface language, so a French speaker with an English interface is still transcribed in French. A spoken language you chose yourself is kept.",
+            "\"Reset to defaults\" keeps the interface language."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "French: counts in the millions now use the right plural form (\"1 000 000 de modèles\").",
+            "Voice: the text of the voice strip (\"Mic closed · tap it to interrupt me\") is no longer cut; it takes two lines when needed.",
+            "Voice: a \"don't\" said on an approval card (\"не надо\", \"不用了\") now denies the action instead of stopping the whole task."
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "kind": "added",
+          "items": [
+            "Réglages → Général, une nouvelle première page : la langue de l'interface (« Language · Langue », chaque langue écrite dans sa propre langue) et le thème. La liste des langues est aussi sur le premier écran de l'assistant de configuration, et la barre latérale indique la langue actuelle. Le changement s'applique aussitôt au panneau, aux Réglages, au calque à l'écran et au menu de la zone de notification, sans redémarrage.",
+            "Dix langues d'interface de plus : espagnol, portugais (Brésil), allemand, italien, chinois (simplifié), japonais, coréen, hindi, russe et arabe (de droite à gauche). Ce sont des traductions automatiques, pas encore relues par des locuteurs natifs : signalez un mot faux ou bizarre (README). Les commandes vocales (stop, attends, reprends, oui, non, coupe le micro) sont comprises dans chacune, vérifiées avec de vrais moteurs de reconnaissance vocale. Ajouter ou corriger une langue ne demande que des fichiers de données (docs/TRANSLATING.md). Les notes « Nouveautés » restent en anglais pour les langues autres que l'anglais et le français."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Les nombres, montants, pourcentages, tailles, durées et dates suivent la langue de l'interface (virgule décimale, symbole monétaire là où la langue le place, chiffres latins partout).",
+            "La ligne d'état du panneau montre toujours l'état en entier (« Réponse attendue ») ; quand la place manque, la ligne étape / coût / temps s'efface d'abord (le temps, puis le coût, puis « 3/50 »), la ligne complète restant dans une infobulle.",
+            "Commandes vocales : les mots de politesse fonctionnent collés à la commande en chinois, japonais et coréen (« 请停止 », « 止めてください »), les graphies que les moteurs confondent sont acceptées (arabe ة/ه, hindi बन्द/बंद, caractères chinois traditionnels), et une phrase qui se termine seulement par un mot de commande n'est plus prise pour du bruit dans d'autres écritures.",
+            "Les messages sont des phrases entières dans toutes les langues (plus de morceaux collés, comme « la reconnaissance vocale et la synthèse vocale », ni de nom de rôle glissé dans une phrase).",
+            "L'interface est désormais en anglais par défaut, quelle que soit la langue du système. Si vous n'aviez jamais choisi de langue (l'ancien défaut suivait le système), OpenDive s'ouvre en anglais après cette mise à jour : choisissez la vôtre dans Réglages → Général. Une langue que vous aviez choisie est conservée, et « Suivre le système » reste proposé.",
+            "La langue parlée suit désormais par défaut celle de votre bureau (« Langue du système » dans Réglages → Voix), indépendamment de la langue de l'interface : avec une interface en anglais, un francophone est toujours transcrit en français. Une langue parlée que vous aviez choisie est conservée.",
+            "« Rétablir les valeurs par défaut » garde la langue de l'interface."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "Français : les nombres en millions prennent la bonne forme du pluriel (« 1 000 000 de modèles »).",
+            "Voix : le texte de la bande vocale (« Micro fermé · touchez-le pour m'interrompre ») n'est plus coupé ; il passe sur deux lignes si besoin.",
+            "Voix : un « non, ne fais pas ça » dit sur une carte d'accord (« не надо », « 不用了 ») refuse l'action au lieu d'arrêter toute la tâche."
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.4.1",
       "date": "2026-12-19",
       "en": [

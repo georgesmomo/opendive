@@ -1,0 +1,14 @@
+{
+  "$comment": "Spoken command words of the voice mode, as a speech recogniser writes them for this language (case, accents and punctuation do not matter). Every list is merged with the other languages': a user may speak any registered language. See docs/TRANSLATING.md.",
+  "stop": ["stop", "stop it", "stop that", "stop now", "stop the task", "stop everything", "please stop", "cancel", "cancel that", "cancel it", "cancel the task", "abort", "never mind", "nevermind", "enough", "that's enough", "thats enough"],
+  "pause": ["pause", "wait", "wait a second", "wait a minute", "hold on", "hold on a second", "pause it", "pause the task", "one moment", "one second"],
+  "resume": ["resume", "continue", "go on", "carry on", "keep going", "go ahead"],
+  "yes": ["yes", "yes please", "yeah", "yep", "ok", "okay", "confirm", "confirmed", "go ahead", "do it"],
+  "no": ["no", "no thanks", "nope", "don't", "dont", "deny"],
+  "mute": ["mute", "mute the mic", "mute the microphone", "mute mic", "stop listening", "turn off the mic", "turn off the microphone"],
+  "stopSpeaking": ["stop", "stop it", "stop that", "stop talking", "please stop", "cancel", "cancel that", "never mind", "nevermind", "shut up", "be quiet", "quiet", "enough", "that's enough", "thats enough", "abort"],
+  "resumePaused": ["resume", "continue", "go on", "carry on", "keep going", "go ahead", "go"],
+  "fillersBefore": ["ok", "okay", "hey", "please"],
+  "fillersAfter": ["please", "now"],
+  "noise": ["thanks? (you )?for watching", "subtitles? by", "please subscribe", "^[^\\p{L}\\p{N}]*(you|thank you|thanks|bye|hmm+|mmh+|ah+|oh+|uh+|um+)[^\\p{L}\\p{N}]*$"]
+}

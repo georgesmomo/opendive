@@ -12,7 +12,8 @@ const EXAMPLE_COUNT: Record<AgentMode, number> = { act: 4, guide: 3, ask: 3 };
 export function Keys({ accel, className }: { accel: string; className?: string }) {
   const parts = accel.split('+').map((p) => p.trim()).filter(Boolean);
   return (
-    <span className={cn('inline-flex items-center gap-0.5', className)}>
+    // a key combination reads left to right in every language (Ctrl, then Space), also in Arabic
+    <span dir="ltr" className={cn('inline-flex items-center gap-0.5', className)}>
       {parts.map((p, i) => (
         <kbd key={i} className="min-w-5 rounded-md border border-line-strong bg-surface px-1.5 py-px text-center font-sans text-2xs font-medium text-dim shadow-[0_1px_0_var(--line-strong)]">
           {p}
@@ -62,7 +63,7 @@ export function EmptyState() {
               key={ex}
               type="button"
               onClick={() => use(ex)}
-              className="group flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-left text-sm text-foreground transition-all hover:-translate-y-px hover:border-brand/50 hover:bg-brand-soft hover:shadow-sm"
+              className="group flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-start text-sm text-foreground transition-all hover:-translate-y-px hover:border-brand/50 hover:bg-brand-soft hover:shadow-sm"
             >
               <span className="min-w-0 flex-1">{ex}</span>
               <ArrowUpRight aria-hidden className="size-4 shrink-0 text-faint transition-colors group-hover:text-brand-text" />

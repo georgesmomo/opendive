@@ -1,0 +1,25 @@
+{
+  "title": "إعدادات OpenDive",
+  "nav": "أقسام الإعدادات",
+  "sidebarSubtitle": "الإعدادات",
+  "versionAria": "إصدار OpenDive {{version}}. فتح «حول»",
+  "language": "اللغة",
+  "theme": "المظهر",
+  "system": "النظام",
+  "light": "فاتح",
+  "dark": "داكن",
+  "pages": {
+    "general": "عام",
+    "get-started": "البدء",
+    "providers": "المزوّدون",
+    "models": "النماذج",
+    "capture": "التقاط الشاشة",
+    "voice": "الصوت",
+    "shortcuts": "الاختصارات",
+    "safety": "الأمان",
+    "skills": "المهارات",
+    "instructions": "التعليمات",
+    "history": "السجل",
+    "about": "حول"
+  }
+}

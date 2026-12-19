@@ -1,0 +1,427 @@
+{
+  "status": {
+    "idle": "Bereit",
+    "listening": "Hört zu",
+    "transcribing": "Transkribiert",
+    "thinking": "Denkt nach",
+    "acting": "Handelt",
+    "speaking": "Spricht",
+    "awaiting-confirmation": "Freigabe nötig",
+    "awaiting-user": "Antwort nötig",
+    "paused": "Pausiert",
+    "error": "Fehler",
+    "stopped": "Bereit · Aufgabe gestoppt"
+  },
+  "mode": {
+    "label": "Modus",
+    "act": "Handeln",
+    "guide": "Zeigen",
+    "ask": "Fragen",
+    "actHint": "Handeln: Der Agent erledigt es für dich",
+    "guideHint": "Zeigen: Der Agent zeigt dir, wo du klicken musst",
+    "askHint": "Fragen: Der Agent beantwortet nur Fragen zum Bildschirm"
+  },
+  "capture": {
+    "capture": "Aufnahme",
+    "video": "Video",
+    "captureHint": "Screenshots werden aufgenommen, wenn sich der Bildschirm ändert",
+    "videoHint": "Videomodus: Der Bildschirm wird laufend übertragen (kostet mehr)"
+  },
+  "voice": {
+    "unavailable": "Sprache ist nicht verfügbar",
+    "hold": "Halten zum Sprechen",
+    "tapToTalk": "Klicken und sprechen (zum Beenden erneut klicken)",
+    "tapToStopHint": "Endet von selbst, wenn du eine Pause machst, oder klicke erneut auf das Mikrofon",
+    "startListening": "Zuhören starten",
+    "stopListening": "Zuhören beenden",
+    "idleHint": "Sprachmodus: Klicke auf das Mikrofon und sprich, die Aufnahme endet bei einer Pause (oder halte dein Push-to-Talk-Tastenkürzel gedrückt)",
+    "openSettings": "Spracheinstellungen",
+    "openProviders": "Anbieter",
+    "conversation": {
+      "listening": "Ich höre zu…",
+      "working": "Bin dran…",
+      "speaking": "Ich antworte…",
+      "muted": "Mikrofon stumm",
+      "hint": "Sprich einfach · Esc: zurück zum Tippen",
+      "speakingHint": "Mikrofon zu · Tippen unterbricht mich",
+      "mutedHint": "Tippe aufs Mikrofon, um wieder zu sprechen",
+      "mute": "Mikrofon stummschalten (im Sprachmodus bleiben)",
+      "unmute": "Mikrofon wieder einschalten",
+      "interrupt": "Antwort unterbrechen und sprechen",
+      "pausedSpoken": "Die Aufgabe ist pausiert, weil du die Maus benutzt hast. Sag „weiter“ oder klicke auf Fortsetzen.",
+      "pausedByVoiceSpoken": "Pausiert. Sag „weiter“, um fortzufahren, oder „stopp“, um die Aufgabe zu beenden.",
+      "autoMuted": "Mikrofon stumm (ich arbeite)",
+      "textOnlyHint": "Antworten als Text",
+      "replyAloudOff": "Gesprochene Antworten ausschalten (als Text antworten)",
+      "replyAloudOn": "Gesprochene Antworten einschalten",
+      "doneSpoken": "Erledigt.",
+      "errorSpoken": "Ich konnte nicht fertig werden: {{message}}",
+      "confirmSpoken": "Ich brauche vor diesem Schritt dein Okay: Sag ja oder nein.",
+      "needsModelsStt": "Der Sprachmodus braucht die Spracherkennung: Wähle unter Einstellungen → Modelle ein Spracherkennungsmodell oder installiere das Modell auf dem Gerät unter Einstellungen → Stimme.",
+      "needsModelsTts": "Der Sprachmodus braucht die Sprachausgabe: Wähle unter Einstellungen → Modelle ein Sprachausgabemodell oder installiere das Modell auf dem Gerät unter Einstellungen → Stimme.",
+      "needsModelsBoth": "Der Sprachmodus braucht die Spracherkennung und die Sprachausgabe: Wähle unter Einstellungen → Modelle ein Modell für diese Rollen oder installiere die Modelle auf dem Gerät unter Einstellungen → Stimme.",
+      "openModels": "Modelle"
+    },
+    "isolation": {
+      "voice": "Stimme",
+      "noise": "Geräusche",
+      "meterHint": "Stimmisolierung: Farbige Balken = was als deine Stimme gilt, graue = Geräusche und entfernte Stimmen (Einstellungen → Stimme → Stimmisolierung)",
+      "duringTask": "Sprich jederzeit",
+      "duringTaskCommands": "Jetzt nur „stopp“, „warte“…",
+      "adapted": "Leise Stimme erkannt",
+      "ignored": {
+        "far-voice": "Ignoriert: entfernte Stimme",
+        "noise-transcript": "Ignoriert: Geräusch",
+        "busy": "Ignoriert: nur Befehle",
+        "unclear": "Ignoriert: zu kurz"
+      },
+      "command": {
+        "stop": "Per Sprache gestoppt",
+        "pause": "Per Sprache pausiert · sag „weiter“",
+        "resume": "Fortgesetzt",
+        "confirm": "Per Sprache bestätigt",
+        "deny": "Per Sprache abgelehnt",
+        "steer": "Verstanden, ich passe an",
+        "mute": "Mikrofon per Sprache stummgeschaltet"
+      }
+    },
+    "notices": {
+      "quiet-voice": "Ich höre eine deutliche, aber entfernte Stimme und ignoriere sie. Falls du es warst: Geh näher ans Mikrofon, erhöhe die Eingangslautstärke oder wähle eine schwächere Stimmisolierung (Einstellungen → Stimme).",
+      "low-input": "Ich kann dich kaum hören: Das Mikrofon ist sehr leise. Erhöhe die Eingangslautstärke in den Audioeinstellungen des Systems (oder wähle in den Spracheinstellungen ein anderes Mikrofon)."
+    },
+    "state": {
+      "off": "Sprache ist aus",
+      "idle": "Bereit zum Zuhören",
+      "armed": "Warte auf einen Befehl",
+      "listening": "Hört zu…",
+      "transcribing": "Transkribiert…",
+      "waiting-agent": "Gesendet, warte auf den Agenten",
+      "speaking": "Spricht…"
+    },
+    "phase": {
+      "off": "Sprache ist aus",
+      "idle": "Bereit",
+      "listening": "Hört zu…",
+      "transcribing": "Transkribiert…",
+      "thinking": "Denkt nach…",
+      "speaking": "Spricht…",
+      "error": "Sprachproblem"
+    },
+    "errors": {
+      "voice-disabled": "Sprache ist ausgeschaltet. Schalte sie in den Spracheinstellungen ein.",
+      "realtime-unavailable": "Die Echtzeit-Sprach-Engine ist noch nicht verfügbar: Wähle in den Spracheinstellungen die Pipeline-Engine.",
+      "no-device": "Kein Mikrofon gefunden. Schließe eines an oder wähle in den Spracheinstellungen ein anderes Eingabegerät.",
+      "permission": "OpenDive darf das Mikrofon nicht verwenden. Erlaube den Mikrofonzugriff in den Systemeinstellungen und versuche es dann erneut.",
+      "device": "Das Mikrofon funktioniert nicht mehr ({{detail}}). Prüfe das Eingabegerät in den Spracheinstellungen.",
+      "no-audio": "Das Mikrofon sendet überhaupt keinen Ton. Prüfe, ob es nicht stummgeschaltet ist und das richtige Eingabegerät ausgewählt ist.",
+      "no-speech": "Ich habe nichts gehört. Klicke auf das Mikrofon und sprich, oder prüfe den Mikrofonpegel in den Spracheinstellungen.",
+      "too-short": "Es wurde nichts aufgenommen: Halte die Push-to-Talk-Taste, während du sprichst, oder klicke einfach einmal auf das Mikrofon.",
+      "empty-transcript": "Ich habe etwas gehört, aber keine Wörter erkannt. Versuche es bitte noch einmal, etwas näher am Mikrofon.",
+      "stt": "Die Spracherkennung ist fehlgeschlagen: {{detail}}",
+      "stt-timeout": "Die Spracherkennung braucht zu lange. Prüfe deine Verbindung oder wähle ein anderes Spracherkennungsmodell.",
+      "tts": "Die Sprachausgabe ist fehlgeschlagen: {{detail}}",
+      "playback": "Die Antwort konnte nicht über deine Lautsprecher wiedergegeben werden: {{detail}}",
+      "agent": "Die Anfrage konnte nicht gesendet werden: {{detail}}",
+      "conversation-stopped": "Der Sprachmodus wurde nach mehreren Fehlern in Folge beendet (siehe vorherige Meldung). Prüfe die Verbindung oder die Einstellungen und klicke dann erneut auf „Zum Sprechen“."
+    }
+  },
+  "composer": {
+    "label": "Nachricht an OpenDive",
+    "placeholder": "Frag nach etwas auf deinem Bildschirm oder tippe / für Skills",
+    "placeholder_act": "Was soll ich tun? Tippe / für Skills",
+    "placeholder_guide": "Was möchtest du lernen?",
+    "placeholder_ask": "Frag zu dem, was auf deinem Bildschirm ist",
+    "steer": "Anweisung für die laufende Aufgabe hinzufügen",
+    "send": "Senden",
+    "switchToText": "Zum Tippen",
+    "switchToVoice": "Zum Sprechen"
+  },
+  "slash": { "label": "Skills", "help": "↑ ↓ zum Auswählen · Tab oder Enter zum Einfügen · Esc zum Schließen" },
+  "newConversation": {
+    "label": "Neue Unterhaltung",
+    "tooltip": "Neue Unterhaltung ({{keys}})",
+    "voiceHint": "Im Sprachgespräch nicht verfügbar",
+    "voiceBlocked": "Beende zuerst das Sprachgespräch (Esc), dann starte eine neue Unterhaltung.",
+    "confirmTitle": "Eine Aufgabe läuft",
+    "confirmText": "Eine neue Unterhaltung beendet sie. Diese Unterhaltung bleibt unter Einstellungen › Verlauf erhalten.",
+    "confirmStart": "Stoppen und starten",
+    "confirmCancel": "Abbrechen"
+  },
+  "header": {
+    "pause": "Pause",
+    "resume": "Fortsetzen",
+    "stop": "Stopp",
+    "settings": "Einstellungen",
+    "collapse": "Unterhaltung ausblenden",
+    "expand": "Unterhaltung anzeigen",
+    "pin": "Im Vordergrund halten",
+    "unpin": "Nicht mehr im Vordergrund halten",
+    "minimize": "Minimieren",
+    "hide": "In den Infobereich ausblenden",
+    "model": "Modell: {{model}}",
+    "modelHint": "Verwendetes Modell · zum Ändern klicken"
+  },
+  "run": { "step": "Schritt {{n}}", "stepOf": "Schritt {{n}}/{{max}}" },
+  "dismiss": "Schließen",
+  "version": {
+    "aria": "OpenDive-Version {{version}}. Info öffnen",
+    "hint": "Klicken für Details und Versionshinweise"
+  },
+  "updateNotice": {
+    "text": "OpenDive wurde auf {{version}} aktualisiert.",
+    "action": "Neuerungen ansehen"
+  },
+  "empty": {
+    "title": "Was kann ich für dich tun?",
+    "lead": {
+      "act": "Ich sehe deinen Bildschirm und bediene Maus und Tastatur für dich. Beschreibe die Aufgabe einfach in deinen eigenen Worten.",
+      "guide": "Ich zeige dir Schritt für Schritt, wo du klicken musst – ohne etwas anzufassen.",
+      "ask": "Frag mich zu allem, was auf deinem Bildschirm zu sehen ist. Ich antworte nur und klicke nie."
+    },
+    "try": "Probier mal",
+    "examples": {
+      "act": [
+        "Öffne den Taschenrechner und rechne 12 × 30",
+        "Benenne die Screenshots auf meinem Desktop nach Datum um",
+        "Antworte auf die letzte E-Mail, dass ich dabei bin",
+        "Aktiviere den dunklen Modus in den Systemeinstellungen"
+      ],
+      "guide": [
+        "Zeig mir, wie ich mein Hintergrundbild ändere",
+        "Wo finde ich die WLAN-Einstellungen?",
+        "Wie exportiere ich dieses Dokument als PDF?"
+      ],
+      "ask": [
+        "Was ist gerade auf meinem Bildschirm zu sehen?",
+        "Fasse diese Seite in drei Punkten zusammen",
+        "Was bedeutet diese Fehlermeldung?"
+      ]
+    },
+    "shortcuts": {
+      "toggle": "OpenDive ein- oder ausblenden",
+      "talk": "Push-to-Talk",
+      "stop": "Agent stoppen",
+      "skills": "Skill ausführen"
+    }
+  },
+  "shortcutFailures": {
+    "text": "Diese Tastenkürzel konnten nicht registriert werden: {{ids}}. Vielleicht verwendet sie schon eine andere App.",
+    "action": "Ändern"
+  },
+  "setup": {
+    "title": "Verbinde ein Modell, um loszulegen",
+    "hint": "Wähle in den Einstellungen einen Anbieter und ein Modell.",
+    "action": "Einrichten"
+  },
+  "boot": {
+    "failed": "OpenDive konnte nicht starten",
+    "retry": "Erneut versuchen"
+  },
+  "transcript": {
+    "label": "Unterhaltung",
+    "emptyTitle": "Was soll ich tun?",
+    "emptyHint": "Beschreibe eine Aufgabe oder halte das Mikrofon gedrückt und sprich. Drücke zweimal Esc, um mich jederzeit zu stoppen.",
+    "viaVoice": "Laut gesagt",
+    "thinking": "Denkt nach",
+    "jumpToLatest": "Neueste Aktivität"
+  },
+  "tool": { "running": "Läuft", "ok": "Fertig", "failed": "Fehlgeschlagen" },
+  "step": {
+    "target": { "label": "„{{label}}“", "element": "Element Nr. {{n}}", "here": "die aktuelle Position" },
+    "direction": { "up": "nach oben", "down": "nach unten", "left": "nach links", "right": "nach rechts" },
+    "keys": {
+      "enter": "Enter", "return": "Enter", "escape": "Esc", "esc": "Esc", "tab": "Tab", "space": "Leertaste", "backspace": "Rücktaste",
+      "delete": "Entf", "insert": "Einfg", "home": "Pos1", "end": "Ende", "pageup": "Bild ↑", "pagedown": "Bild ↓",
+      "up": "Hoch", "down": "Runter", "left": "Links", "right": "Rechts",
+      "ctrl": "Strg", "control": "Strg", "shift": "Umschalt", "alt": "Alt", "meta": "Meta", "super": "Super", "cmd": "Cmd", "cmdorctrl": "Strg/Cmd"
+    },
+    "screenshot": { "now": "Bildschirm ansehen", "ok": "Bildschirm angesehen" },
+    "click": {
+      "single": { "now": "Klick auf {{target}}", "ok": "Klick auf {{target}}" },
+      "double": { "now": "Doppelklick auf {{target}}", "ok": "Doppelklick auf {{target}}" },
+      "triple": { "now": "Dreifachklick auf {{target}}", "ok": "Dreifachklick auf {{target}}" },
+      "right": { "now": "Rechtsklick auf {{target}}", "ok": "Rechtsklick auf {{target}}" },
+      "middle": { "now": "Mittelklick auf {{target}}", "ok": "Mittelklick auf {{target}}" }
+    },
+    "type": {
+      "plain": { "now": "„{{text}}“ eingeben", "ok": "„{{text}}“ eingegeben" },
+      "into": { "now": "„{{text}}“ in {{target}} eingeben", "ok": "„{{text}}“ in {{target}} eingegeben" }
+    },
+    "press": {
+      "key": { "now": "{{combo}} drücken", "ok": "{{combo}} gedrückt" },
+      "shortcut": { "now": "{{combo}} drücken", "ok": "{{combo}} gedrückt" }
+    },
+    "scroll": {
+      "plain": { "now": "{{direction}} scrollen", "ok": "{{direction}} gescrollt" },
+      "over": { "now": "{{direction}} scrollen über {{target}}", "ok": "{{direction}} gescrollt über {{target}}" }
+    },
+    "drag": { "now": "{{from}} auf {{to}} ziehen", "ok": "{{from}} auf {{to}} gezogen" },
+    "move_mouse": { "now": "Auf {{target}} zeigen", "ok": "Auf {{target}} gezeigt" },
+    "open_app": { "now": "{{name}} öffnen", "ok": "{{name}} geöffnet" },
+    "list_windows": { "now": "Offene Fenster auflisten", "ok": "Offene Fenster aufgelistet" },
+    "focus_window": { "now": "Zu Fenster {{id}} wechseln", "ok": "Zu Fenster {{id}} gewechselt" },
+    "wait": {
+      "plain": { "now": "{{s}} s warten", "ok": "{{s}} s gewartet" },
+      "untilChange": { "now": "Bis zu {{s}} s auf eine Änderung am Bildschirm warten", "ok": "Auf eine Änderung am Bildschirm gewartet (bis zu {{s}} s)" }
+    },
+    "read_clipboard": { "now": "Zwischenablage lesen", "ok": "Zwischenablage gelesen" },
+    "write_clipboard": { "now": "„{{text}}“ in die Zwischenablage kopieren", "ok": "„{{text}}“ in die Zwischenablage kopiert" },
+    "annotate": {
+      "now_one": "{{count}} Markierung auf dem Bildschirm anzeigen",
+      "now_other": "{{count}} Markierungen auf dem Bildschirm anzeigen",
+      "ok_one": "{{count}} Markierung auf dem Bildschirm angezeigt",
+      "ok_other": "{{count}} Markierungen auf dem Bildschirm angezeigt"
+    },
+    "clear_annotations": { "now": "Markierungen entfernen", "ok": "Markierungen entfernt" },
+    "ask_user": { "now": "Frage: {{question}}", "ok": "Frage: {{question}}" },
+    "use_skill": { "now": "Skill „{{id}}“ verwenden", "ok": "Skill „{{id}}“ verwendet" },
+    "read_skill_resource": { "now": "Skill-Datei {{path}} lesen", "ok": "Skill-Datei {{path}} gelesen" },
+    "done": { "now": "Fertig", "ok": "Fertig" },
+    "read_page": {
+      "all": { "now": "Seite lesen", "ok": "Seite gelesen" },
+      "find": { "now": "Auf der Seite nach „{{text}}“ suchen", "ok": "Auf der Seite nach „{{text}}“ gesucht" }
+    },
+    "activate_item": {
+      "label": { "now": "„{{label}}“ öffnen", "ok": "„{{label}}“ geöffnet" },
+      "number": { "now": "Seitenelement Nr. {{n}} öffnen", "ok": "Seitenelement Nr. {{n}} geöffnet" }
+    },
+    "open_url": { "now": "Adresse {{url}} öffnen", "ok": "Adresse {{url}} geöffnet" },
+    "note": { "now": "Notiz machen", "ok": "Notiz gemacht" }
+  },
+  "frame": {
+    "note": "Screenshot ({{reason}}) · {{size}} · {{bytes}}",
+    "looked": "Bildschirm angesehen",
+    "lookedMany": "Bildschirm angesehen ×{{count}}",
+    "reason": {
+      "initial": "erster Blick",
+      "changed": "Bildschirm geändert",
+      "after-action": "nach der Aktion",
+      "requested": "angefordert",
+      "interval": "Aktualisierung"
+    }
+  },
+  "skill": { "activated": "Skill: {{name}}" },
+  "confirmation": {
+    "title": "Diese Aktion zulassen?",
+    "approve": "Zulassen",
+    "deny": "Ablehnen",
+    "approved": "Zugelassen: {{action}}",
+    "denied": "Abgelehnt: {{action}}",
+    "expired": "Keine Antwort: {{action}}",
+    "kinds": {
+      "send-message": "Sensible Aktion: sendet eine Nachricht",
+      "delete": "Sensible Aktion: löscht etwas",
+      "payment": "Sensible Aktion: Zahlung oder Kauf",
+      "credentials": "Sensible Aktion: Passwort oder Zugangsdaten",
+      "install": "Sensible Aktion: installiert Software",
+      "shell": "Sensible Aktion: Shell-Befehl",
+      "publish": "Sensible Aktion: veröffentlicht oder postet",
+      "system-settings": "Sensible Aktion: ändert Systemeinstellungen"
+    }
+  },
+  "question": {
+    "title": "OpenDive braucht eine Angabe",
+    "choices": "Vorgeschlagene Antworten",
+    "answerLabel": "Deine Antwort",
+    "placeholder": "Antwort eingeben",
+    "send": "Antworten"
+  },
+  "takeover": {
+    "title": "Pausiert: Du hast übernommen",
+    "byMouse": "Du hast die Maus bewegt, während der Agent sie benutzt hat – er wartet jetzt. Klicke auf Fortsetzen, damit er weitermacht, oder auf Stopp, um die Aufgabe zu beenden.",
+    "byKeyboard": "Du hast getippt, während der Agent die Tastatur benutzt hat – er wartet jetzt. Klicke auf Fortsetzen, damit er weitermacht, oder auf Stopp, um die Aufgabe zu beenden.",
+    "resume": "Fortsetzen",
+    "stop": "Stopp",
+    "autoResume": "Automatische Fortsetzung in {{s}} s…",
+    "stayPaused": "Pausiert lassen",
+    "resolved": "Du hast übernommen; der Agent hat weitergemacht.",
+    "stopped": "Du hast übernommen; die Aufgabe wurde gestoppt.",
+    "ended": "Du hast übernommen; die Aufgabe wurde beendet."
+  },
+  "blocked": { "title": "Aktion blockiert" },
+  "blockedReason": {
+    "blockList": "„{{app}}“ steht auf deiner Liste blockierter Apps: Der Agent berührt sie nicht. Die Liste kannst du unter Einstellungen → Sicherheit ändern.",
+    "allowList": "„{{app}}“ steht nicht auf deiner Liste erlaubter Apps (Einstellungen → Sicherheit): Der Agent berührt sie nicht.",
+    "self": "Der Agent handelt nie im OpenDive-Fenster.",
+    "unknownApp": "Die Ziel-App konnte nicht erkannt werden und es dürfen nur erlaubte Apps gesteuert werden: Aktion abgelehnt.",
+    "stepLimit": "Schrittlimit von {{n}} erreicht: Die Aufgabe wird beendet. Das Limit kannst du unter Einstellungen → Sicherheit erhöhen.",
+    "mode": "Diese Aktion ist in diesem Modus nicht erlaubt.",
+    "sessionBudget": "Ausgabenlimit der Sitzung erreicht ({{spent}} $ von {{cap}} $): Die Aufgabe wird beendet. Erhöhe oder entferne das Limit unter Einstellungen → Sicherheit → Budget, um fortzufahren.",
+    "dailyBudget": "Tageslimit für Ausgaben erreicht ({{spent}} $ von {{cap}} $): Die Aufgabe wird beendet. Erhöhe oder entferne das Limit unter Einstellungen → Sicherheit → Budget, um fortzufahren."
+  },
+  "error": { "title": "Etwas ist schiefgelaufen", "retry": "Erneut versuchen", "openSettings": "Einstellungen öffnen" },
+  "usage": {
+    "line_one": "{{count}} Modellaufruf · {{input}} ein · {{output}} aus",
+    "line_other": "{{count}} Modellaufrufe · {{input}} ein · {{output}} aus"
+  },
+  "done": { "stats_one": "{{count}} Schritt · {{duration}}", "stats_other": "{{count}} Schritte · {{duration}}" },
+  "errors": {
+    "loop": {
+      "failure": "Das Modell hat immer wieder dieselbe fehlschlagende Aktion wiederholt ({{what}}); die Aufgabe wurde gestoppt. Formuliere die Anfrage um oder probiere ein leistungsfähigeres Modell.",
+      "no-effect": "Das Modell hat immer wieder dieselbe Aktion ohne Wirkung auf dem Bildschirm wiederholt ({{what}}); die Aufgabe wurde gestoppt. Formuliere die Anfrage um oder probiere ein leistungsfähigeres Modell."
+    },
+    "capture": { "failed": "Die Bildschirmaufnahme ist fehlgeschlagen: {{error}}" },
+    "detail": "(Meldung des Anbieters: {{detail}})",
+    "retryAfter": "Versuche es in etwa {{s}} s erneut.",
+    "visionPrefix": "Vision-Modell:",
+    "modelIssue": {
+      "text": "{{role}} {{reason}} {{fix}}",
+      "role": {
+        "orchestrator": "Das Orchestrator-Modell ist {{model}} ({{provider}}).",
+        "vision": "Das Vision-Modell ist {{model}} ({{provider}}).",
+        "fast": "Das schnelle Modell ist {{model}} ({{provider}})."
+      },
+      "reason": {
+        "realtime-only": "Es ist ein Echtzeit-Sprachmodell (Sprache zu Sprache) und kann keine Chat-Anfragen beantworten.",
+        "stt-only": "Es ist ein Spracherkennungsmodell, kein Chat-Modell.",
+        "tts-only": "Es ist ein Sprachausgabemodell, kein Chat-Modell.",
+        "audio-chat": "Es ist ein Audio-Chat-Modell, das weder Screenshots lesen noch Tools aufrufen kann.",
+        "search-no-tools": "Es ist ein Websuche-Modell, das keine Tools aufrufen kann.",
+        "image-model": "Es erzeugt Bilder und ist kein Chat-Modell.",
+        "embedding-model": "Es ist ein Embedding-Modell, kein Chat-Modell.",
+        "moderation-model": "Es ist ein Moderationsmodell, kein Chat-Modell.",
+        "no-tools": "Es kann keine Tools aufrufen und deshalb weder klicken noch tippen.",
+        "no-vision": "Es kann keine Bilder lesen.",
+        "not-chat": "Es ist kein Chat-Modell."
+      }
+    },
+    "roleRefused": {
+      "orchestrator": "Aufgabe nicht gestartet: Das Orchestrator-Modell {{model}} kann hier nicht verwendet werden. Mit dem Hinweis über dem Eingabefeld behebst du das mit einem Klick.",
+      "vision": "Aufgabe nicht gestartet: Das Vision-Modell {{model}} kann hier nicht verwendet werden. Mit dem Hinweis über dem Eingabefeld behebst du das mit einem Klick.",
+      "fast": "Aufgabe nicht gestartet: Das schnelle Modell {{model}} kann hier nicht verwendet werden. Mit dem Hinweis über dem Eingabefeld behebst du das mit einem Klick."
+    },
+    "role": {
+      "fix": "Verwende stattdessen {{model}}: Klicke auf „Beheben“ oder gehe zu Einstellungen → Modelle.",
+      "fixManual": "Wähle unter Einstellungen → Modelle ein anderes Modell.",
+      "missing-orchestrator": "Es ist kein Orchestrator-Modell festgelegt. Wähle eines unter Einstellungen → Modelle.",
+      "fixButton": "Beheben: {{model}} verwenden",
+      "openModels": "Modelleinstellungen öffnen"
+    },
+    "llm": {
+      "invalid-key": "{{provider}} hat den API-Schlüssel abgelehnt (HTTP {{status}}). Prüfe unter Einstellungen → Anbieter, ob der Schlüssel korrekt und aktiv ist und für dieses Modell verwendet werden darf.",
+      "missing-key": "{{provider}} benötigt einen API-Schlüssel. Füge unter Einstellungen → Anbieter einen hinzu.",
+      "model-not-found": "{{provider}} bietet das Modell „{{model}}“ für dieses Konto nicht an. Wähle unter Einstellungen → Modelle ein anderes Modell.",
+      "quota": "{{provider}}: Das Guthaben des Kontos ist aufgebraucht oder das Kontingent überschritten. Lade Guthaben auf oder erhöhe das Limit auf der Website des Anbieters und versuche es dann erneut.",
+      "rate-limit": "{{provider}} erhält zu viele Anfragen (Ratenbegrenzung). Warte einen Moment und versuche es dann erneut.",
+      "unreachable": "{{provider}} ist nicht erreichbar. Prüfe deine Internetverbindung, die Basis-URL oder einen Proxy bzw. eine Firewall.",
+      "timeout": "{{provider}} hat nicht rechtzeitig geantwortet. Versuche es erneut.",
+      "bad-base-url": "{{provider}} hat mit „nicht gefunden“ geantwortet: Die Basis-URL unter Einstellungen → Anbieter ist wahrscheinlich falsch.",
+      "server-error": "{{provider}} hatte einen internen Fehler (HTTP {{status}}). Versuche es gleich noch einmal.",
+      "content-filter": "{{provider}} hat die Anfrage mit seinem Inhaltsfilter blockiert.",
+      "bad-request": "{{provider}} hat die Anfrage abgelehnt (HTTP {{status}}).",
+      "invalid-key_unnamed": "Der Anbieter hat den API-Schlüssel abgelehnt (HTTP {{status}}). Prüfe unter Einstellungen → Anbieter, ob der Schlüssel korrekt und aktiv ist und für dieses Modell verwendet werden darf.",
+      "missing-key_unnamed": "Dieser Anbieter benötigt einen API-Schlüssel. Füge unter Einstellungen → Anbieter einen hinzu.",
+      "model-not-found_unnamed": "Der Anbieter bietet das Modell „{{model}}“ für dieses Konto nicht an. Wähle unter Einstellungen → Modelle ein anderes Modell.",
+      "quota_unnamed": "Das Guthaben des Anbieterkontos ist aufgebraucht oder das Kontingent überschritten. Lade Guthaben auf oder erhöhe das Limit auf der Website des Anbieters und versuche es dann erneut.",
+      "rate-limit_unnamed": "Der Anbieter erhält zu viele Anfragen (Ratenbegrenzung). Warte einen Moment und versuche es dann erneut.",
+      "unreachable_unnamed": "Der Anbieter ist nicht erreichbar. Prüfe deine Internetverbindung, die Basis-URL oder einen Proxy bzw. eine Firewall.",
+      "timeout_unnamed": "Der Anbieter hat nicht rechtzeitig geantwortet. Versuche es erneut.",
+      "bad-base-url_unnamed": "Der Anbieter hat mit „nicht gefunden“ geantwortet: Die Basis-URL unter Einstellungen → Anbieter ist wahrscheinlich falsch.",
+      "server-error_unnamed": "Der Anbieter hatte einen internen Fehler (HTTP {{status}}). Versuche es gleich noch einmal.",
+      "content-filter_unnamed": "Der Anbieter hat die Anfrage mit seinem Inhaltsfilter blockiert.",
+      "bad-request_unnamed": "Der Anbieter hat die Anfrage abgelehnt (HTTP {{status}}).",
+      "provider-disabled": "Der Anbieter {{provider}} ist deaktiviert. Aktiviere ihn unter Einstellungen → Anbieter oder wähle ein anderes Modell.",
+      "unknown-provider": "Der Anbieter dieses Modells ist nicht mehr eingerichtet. Wähle unter Einstellungen → Modelle ein anderes Modell."
+    }
+  }
+}

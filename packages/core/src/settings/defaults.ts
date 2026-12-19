@@ -52,7 +52,8 @@ export function defaultSettings(os: HostOs = detectHostOs()): Settings {
   return {
     version: 1,
     general: {
-      language: 'system',
+      // English whatever the desktop locale; Settings → General and the wizard switch it.
+      language: 'en',
       theme: 'system',
       launchAtLogin: false,
       window: { alwaysOnTop: true, showInTaskbar: true },
@@ -87,8 +88,9 @@ export function defaultSettings(os: HostOs = detectHostOs()): Settings {
       engine: 'pipeline',
       trigger: 'push-to-talk',
       wakePhrase: 'hey dive',
-      // Same language as the interface (see resolveVoiceLanguage); "auto" stays available.
-      language: 'ui',
+      // The desktop's language (see resolveVoiceLanguage), not the interface's: the interface is
+      // English by default, a French speaker still speaks French. "ui" and "auto" stay available.
+      language: 'system',
       speakResponses: true,
       // Off: without echo cancellation, laptop speakers would make the answer interrupt itself.
       bargeIn: false,

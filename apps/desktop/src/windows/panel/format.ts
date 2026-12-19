@@ -1,22 +1,15 @@
 import type { UsageTotals } from '@/app/transcript';
+import { fmtBytes, fmtCompact, fmtCost, fmtDuration } from '@/i18n/format';
 
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-export const formatTokens = (n: number): string => (n < 1000 ? String(n) : compact.format(n));
+/** Token counts, compact, in the interface language. */
+export const formatTokens = (n: number): string => fmtCompact(n);
 
-export function formatCost(usd: number | undefined): string | null {
-  if (usd === undefined) return null;
-  if (usd === 0) return '$0';
-  return usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`;
-}
+/** US dollars in the interface language ("$0.0042", "0,0042 $"); null when unknown. */
+export const formatCost = (usd: number | undefined): string | null => fmtCost(usd);
 
-export function formatDuration(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 60) return `${s}s`;
-  return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
-}
+export const formatDuration = (ms: number): string => fmtDuration(ms);
 
-export const formatBytes = (b: number): string =>
-  b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
+export const formatBytes = (b: number): string => fmtBytes(b);
 
 export function usageParts(u: UsageTotals): { calls: number; input: string; output: string; cost: string | null } {
   return { calls: u.calls, input: formatTokens(u.inputTokens), output: formatTokens(u.outputTokens), cost: formatCost(u.costUsd) };

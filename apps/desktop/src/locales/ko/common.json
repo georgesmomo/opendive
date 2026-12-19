@@ -1,0 +1,25 @@
+{
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "컴퓨터 사용 에이전트",
+    "comment": "어떤 LLM과도 함께 쓰는 오픈 소스 음성·화면 컴퓨터 사용 에이전트",
+    "keywords": "에이전트;어시스턴트;음성;자동화;ai;",
+    "actionToggle": "패널 표시/숨기기",
+    "actionSettings": "설정",
+    "actionStop": "에이전트 중지"
+  },
+  "tray": {
+    "hide": "숨기기",
+    "show": "OpenDive 표시",
+    "alwaysOnTop": "항상 위에 표시",
+    "mode": "모드",
+    "act": "실행",
+    "guide": "안내",
+    "ask": "질문",
+    "pause": "일시정지",
+    "resume": "계속",
+    "stop": "중지",
+    "settings": "설정…",
+    "quit": "OpenDive 종료"
+  }
+}

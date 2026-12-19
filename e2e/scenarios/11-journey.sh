@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Scenario 11 — the user journey, driven only through what a user sees and does (French desktop).
-#   first launch (empty profile) → onboarding: provider + key typed in the UI → models → finish
+#   first launch (empty profile): English by default → Français chosen on the first screen of the
+#   onboarding (live switch) → provider + key typed in the UI → models → finish, all in French
 #   → task in the text editor (accents) while the hand keeps moving after Send → follow-up → question
 #   → panel window controls (pin, minimise/--toggle, tray/--show, collapse/expand, drag to an edge)
 #   → Settings: theme and language changed, kept after a restart.
@@ -58,15 +59,25 @@ wait_window 'Text Editor|Éditeur de texte|New Document|Nouveau document' 40 || 
 EDITOR="$WIN_ID"; xdotool windowmove "$EDITOR" 40 300 windowsize "$EDITOR" 760 520
 start_app
 shot 01-first-launch
-ui_wait_text "Connectez un modèle pour commencer" 20 && pass "first launch in French asks to connect a model" || fail "no French set-up prompt on first launch"
-ui_tap --role button --exact "Configurer"
-wait_window '^OpenDive Settings$' 30 && pass "Configurer opens Settings" || { fail "Settings did not open"; e2e_finish; }
+# English by default, even on this French desktop; the user switches to French on the first screen
+# of the set-up and the rest of the journey is in French (which proves the switch).
+ui_wait_text "Connect a model to get started" 20 && pass "first launch on a French desktop is in English" || fail "no English set-up prompt on first launch"
+ui_text "Connectez un modèle" && fail "French text on a fresh profile"
+ui_tap --role button --exact "Set up"
+wait_window '^OpenDive Settings$' 30 && pass "Set up opens Settings" || { fail "Settings did not open"; e2e_finish; }
 SETTINGS="$WIN_ID"; sleep 2
 eval "$(xdotool getwindowgeometry --shell "$PANEL" | sed 's/^/P_/')"; eval "$(xdotool getwindowgeometry --shell "$SETTINGS" | sed 's/^/S_/')"
 if (( S_Y >= P_Y + P_HEIGHT || S_Y + S_HEIGHT <= P_Y || S_X >= P_X + P_WIDTH || S_X + S_WIDTH <= P_X )); then
   pass "the Settings window opens clear of the (always on top) panel"
 else fail "Settings window under the panel (panel $P_X,$P_Y ${P_WIDTH}x$P_HEIGHT, settings $S_X,$S_Y ${S_WIDTH}x$S_HEIGHT)"; fi
 shot 02-get-started
+ui_wait 10 --role button "Let's start" >/dev/null && ui_language_is en && pass "the wizard opens in English with the language choice on its first screen (English checked)" || fail "no English wizard / language choice"
+ui_language fr
+ui_wait 10 --role button "C'est parti" >/dev/null && pass "choosing Français in the wizard switches Settings to French live" || fail "Settings not French after choosing Français"
+ui_wait_text "Connectez un modèle pour commencer" 10 && pass "the panel follows the switch live" || fail "panel not French after the switch"
+for _ in $(seq 20); do grep -q '"languageSet": *true' "$SJ" 2>/dev/null && break; sleep 0.25; done
+grep -q '"languageSet": *true' "$SJ" && grep -q '"language": *"fr"' "$SJ" && pass "the choice is saved (language fr, languageSet)" || fail "language choice not saved"
+shot 02b-get-started-fr
 ui_tap --role button "C'est parti"
 if [[ "$PROVIDER" == openai ]]; then
   ui_tap --role button "OpenAI Nécessite"
@@ -167,11 +178,13 @@ shot 11-dragged
 ui_tap --role button --exact "Réglages"
 wait_window '^OpenDive Settings$' 20 || fail "Settings did not reopen"
 sleep 1.5
-ui_tap --role combobox --exact "Thème"; ui_tap --role listitem --exact "Sombre"
-ui_tap --role combobox --exact "Langue"; ui_tap --role listitem --exact "English"
+ui_tap --role button --exact "Général"
+ui_tap --role combobox "Thème"; ui_tap --role listitem --exact "Sombre"
+ui_language en
 ui_wait_text "Models" 10 && pass "language switched to English live" || fail "no English after switching"
+ui_wait 10 --role textbox --exact "Message to OpenDive" >/dev/null && pass "the panel follows the switch to English" || fail "panel not English after the switch"
 shot 12-dark-english
-ui_tap --role combobox --exact "Language"; ui_tap --role listitem --exact "Français"
+ui_language fr
 ui_wait_text "Modèles" 10 && pass "back to French" || fail "French not restored"
 xdotool key --window "$(mapped '^OpenDive Settings$')" alt+F4 2>/dev/null; sleep 1
 kill "$APP_PID" 2>/dev/null; sleep 2

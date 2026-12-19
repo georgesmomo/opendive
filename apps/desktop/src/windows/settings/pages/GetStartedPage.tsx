@@ -9,6 +9,7 @@ import { getBus } from '@/app/bus';
 import { useSettings } from '@/settings/store';
 import { cn } from '@/lib/utils';
 import { BrandMark } from '@/components/brand';
+import { LanguageLabel, LanguagePicker } from '@/components/LanguagePicker';
 import { VersionTag } from '@/components/version';
 import { Notice, Row, Section } from './components/layout';
 import { ModelPicker, type PickedModel } from './components/ModelPicker';
@@ -312,7 +313,7 @@ function Done({ onRestart }: { onRestart: () => void }) {
       </Notice>
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => void tryTask()}>
-          <ArrowRight /> {t('getStarted.done.tryButton')}
+          <ArrowRight className="rtl:-scale-x-100" /> {t('getStarted.done.tryButton')}
         </Button>
         <Button type="button" variant="ghost" onClick={onRestart}>
           <RotateCcw /> {t('getStarted.done.again')}
@@ -440,7 +441,17 @@ export function GetStartedPage() {
       </nav>
 
       <section aria-live="polite" className="rounded-xl border border-line bg-surface p-6 shadow-[0_1px_2px_oklch(0.2_0.02_245/0.05)]">
-        <h2 className="mb-3 text-base font-semibold">{t(`getStarted.steps.${step}`)}</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 className="text-base font-semibold">{t(`getStarted.steps.${step}`)}</h2>
+          {/* First thing on the first screen (and on its first line), so a user who does not read
+              English switches before reading anything else; "Follow the system" is in Settings → General. */}
+          {step === 'welcome' && (
+            <div className="flex flex-wrap items-center gap-2 text-sm font-medium" data-testid="onboarding-language" title={t('getStarted.languageHint')}>
+              <LanguageLabel />
+              <LanguagePicker size="sm" includeSystem={false} />
+            </div>
+          )}
+        </div>
         {step === 'welcome' && <Welcome />}
         {step === 'provider' && <ChooseProvider onChosen={choose} selectedKind={provider?.kind ?? null} />}
         {step === 'key' && provider && <KeyStep provider={provider} />}
@@ -473,7 +484,7 @@ export function GetStartedPage() {
       <footer className="flex items-center justify-between gap-3">
         <div className="flex gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={back} disabled={idx === 0}>
-            <ArrowLeft /> {t('getStarted.back')}
+            <ArrowLeft className="rtl:-scale-x-100" /> {t('getStarted.back')}
           </Button>
           {step !== 'done' && (
             <Button type="button" variant="ghost" size="sm" onClick={skipAll}>
@@ -490,8 +501,8 @@ export function GetStartedPage() {
                   {t('getStarted.skipStep')}
                 </Button>
               )}
-              <Button type="button" onClick={next} disabled={nextDisabled}>
-                {step === 'shortcuts' ? t('getStarted.finish') : step === 'welcome' ? t('getStarted.start') : t('getStarted.next')} <ArrowRight />
+              <Button type="button" onClick={next} disabled={nextDisabled} data-testid="wizard-next">
+                {step === 'shortcuts' ? t('getStarted.finish') : step === 'welcome' ? t('getStarted.start') : t('getStarted.next')} <ArrowRight className="rtl:-scale-x-100" />
               </Button>
             </>
           )}

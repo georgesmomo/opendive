@@ -52,39 +52,45 @@ pub fn quote_exec(arg: &str) -> String {
 }
 
 /// The launcher file for `exec` (already quoted, e.g. the AppImage path).
+/// The texts come from the `launcher` object of `src/locales/<lang>/common.json`: English as the
+/// plain key, every other language that has the text as `Key[xx_YY]=` (`crate::i18n`).
 pub fn desktop_file(exec: &str) -> String {
+    let line = |name: &str, key: &str| {
+        let mut s = format!("{name}={}\n", crate::i18n::text("en", key));
+        for (lang, v) in crate::i18n::translations(key) {
+            s.push_str(&format!(
+                "{name}[{}]={v}\n",
+                crate::i18n::desktop_locale(lang)
+            ));
+        }
+        s
+    };
     format!(
         "[Desktop Entry]\n\
 Type=Application\n\
 Name=OpenDive\n\
-GenericName=Computer-use agent\n\
-GenericName[fr]=Agent qui utilise l'ordinateur\n\
-Comment=Open-source voice + screen computer-use agent for any LLM\n\
-Comment[fr]=Agent open source qui voit l'écran, écoute et utilise l'ordinateur, avec le modèle de votre choix\n\
-Exec={exec}\n\
+{generic}{comment}Exec={exec}\n\
 Icon={ID}\n\
 Terminal=false\n\
 Categories=Office;\n\
-Keywords=agent;assistant;voice;automation;ai;\n\
-Keywords[fr]=agent;assistant;voix;automatisation;ia;\n\
-StartupWMClass={ID}\n\
+{keywords}StartupWMClass={ID}\n\
 Actions=toggle;settings;stop;\n\
 {MARKER}\n\
 \n\
 [Desktop Action toggle]\n\
-Name=Show/Hide panel\n\
-Name[fr]=Afficher ou masquer le panneau\n\
-Exec={exec} --toggle\n\
+{toggle}Exec={exec} --toggle\n\
 \n\
 [Desktop Action settings]\n\
-Name=Settings\n\
-Name[fr]=Réglages\n\
-Exec={exec} --settings\n\
+{settings}Exec={exec} --settings\n\
 \n\
 [Desktop Action stop]\n\
-Name=Stop the agent\n\
-Name[fr]=Arrêter l'agent\n\
-Exec={exec} --stop\n"
+{stop}Exec={exec} --stop\n",
+        generic = line("GenericName", "launcher.genericName"),
+        comment = line("Comment", "launcher.comment"),
+        keywords = line("Keywords", "launcher.keywords"),
+        toggle = line("Name", "launcher.actionToggle"),
+        settings = line("Name", "launcher.actionSettings"),
+        stop = line("Name", "launcher.actionStop"),
     )
 }
 
@@ -182,6 +188,13 @@ mod tests {
         assert!(d.contains("Exec=/x/OpenDive.AppImage\n"));
         assert!(d.contains("Exec=/x/OpenDive.AppImage --toggle\n"));
         assert!(d.contains(MARKER));
+        // texts from the locale files: English plain, other languages as Key[xx]=
+        assert!(d.contains("GenericName=Computer-use agent\n"));
+        assert!(d.contains("GenericName[fr]=Agent qui utilise l'ordinateur\n"));
+        assert!(d.contains("Name=Show/Hide panel\nName[fr]=Afficher ou masquer le panneau\n"));
+        // every shipped language, with the registry code as a desktop-entry locale
+        assert!(d.contains("\nName[pt_BR]="));
+        assert!(d.contains("\nName[ja]="));
         assert_eq!(crate::platform_env::APP_ID, "opendive");
     }
 

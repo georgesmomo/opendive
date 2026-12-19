@@ -57,6 +57,8 @@ def main(argv):
         idx, parent, r, n, _value, x, y, w, h, states = m.groups()
         # names are printed with Rust's {:?}: no-break spaces arrive as the escapes \u{a0} / \u{202f}
         n = n.replace("\\u{a0}", " ").replace("\\u{202f}", " ").replace(" ", " ").replace(" ", " ")
+        # other escapes: combining marks Rust prints as \u{…} (the Devanagari virama of "हिन्दी")
+        n = re.sub(r"\\u\{([0-9a-fA-F]+)\}", lambda e: chr(int(e.group(1), 16)), n)
         nodes[idx] = (parent, r, n)
         if parent == "-":
             tops[idx] = (int(x), int(y), int(w), int(h))

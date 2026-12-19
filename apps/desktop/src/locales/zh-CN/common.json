@@ -1,0 +1,25 @@
+{
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "电脑操作智能体",
+    "comment": "开源的语音与屏幕智能体，可搭配任意大模型操作你的电脑",
+    "keywords": "智能体;助手;语音;自动化;ai;agent;",
+    "actionToggle": "显示/隐藏面板",
+    "actionSettings": "设置",
+    "actionStop": "停止智能体"
+  },
+  "tray": {
+    "hide": "隐藏",
+    "show": "显示 OpenDive",
+    "alwaysOnTop": "置顶",
+    "mode": "模式",
+    "act": "执行",
+    "guide": "引导",
+    "ask": "提问",
+    "pause": "暂停",
+    "resume": "继续",
+    "stop": "停止",
+    "settings": "设置…",
+    "quit": "退出 OpenDive"
+  }
+}

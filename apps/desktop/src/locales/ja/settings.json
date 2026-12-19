@@ -1,0 +1,25 @@
+{
+  "title": "OpenDive 設定",
+  "nav": "設定のカテゴリ",
+  "sidebarSubtitle": "設定",
+  "versionAria": "OpenDive バージョン {{version}}。「概要」を開く",
+  "language": "言語",
+  "theme": "テーマ",
+  "system": "システム",
+  "light": "ライト",
+  "dark": "ダーク",
+  "pages": {
+    "general": "一般",
+    "get-started": "はじめに",
+    "providers": "プロバイダー",
+    "models": "モデル",
+    "capture": "画面キャプチャ",
+    "voice": "音声",
+    "shortcuts": "ショートカット",
+    "safety": "安全性",
+    "skills": "スキル",
+    "instructions": "指示",
+    "history": "履歴",
+    "about": "概要"
+  }
+}

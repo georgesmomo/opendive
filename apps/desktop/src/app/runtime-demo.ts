@@ -164,7 +164,8 @@ export class DemoSession implements AgentSession {
     };
     try {
       this.emit({ type: 'user-message', id: this.id_('u'), text, via: opts.via ?? 'text' });
-      this.emit({ type: 'status', status: 'thinking', detail: 'Reading the screen' });
+      // no status detail: the real core sends none (only "stopped"), and an English one would show in every language
+      this.emit({ type: 'status', status: 'thinking' });
       await this.step(run, 500);
       this.emit({ type: 'skill-activated', skillId: 'draft-email', name: 'Draft an email reply' });
       this.emit({ type: 'frame', frameId: this.id_('f'), reason: 'initial', width: 1280, height: 720, bytes: 86_016 });
@@ -197,7 +198,7 @@ export class DemoSession implements AgentSession {
       }
 
       await this.stream(run, 'I can see your inbox in Thunderbird. I will open Sarah’s message first, then write the reply.');
-      this.emit({ type: 'status', status: 'acting', detail: 'Click “Sarah Mitchell – Q3 planning”' });
+      this.emit({ type: 'status', status: 'acting' });
       const c1 = { id: this.id_('t'), name: 'click', input: { element: 4 }, summary: 'Click “Sarah Mitchell – Q3 planning”', targetLabels: { target: 'Sarah Mitchell – Q3 planning' } };
       this.emit({ type: 'tool-call', call: c1 });
       await move(480, 294, c1.summary, true);
@@ -213,7 +214,7 @@ export class DemoSession implements AgentSession {
       const slot = await this.ask<string>(qid, run);
       this.guard(run);
 
-      this.emit({ type: 'status', status: 'acting', detail: 'Click “Reply”' });
+      this.emit({ type: 'status', status: 'acting' });
       const c2 = { id: this.id_('t'), name: 'click', input: { element: 7 }, summary: 'Click “Reply”', targetLabels: { target: 'Reply' } };
       this.emit({ type: 'tool-call', call: c2 });
       await move(1368, 232, c2.summary, true);
@@ -244,7 +245,7 @@ export class DemoSession implements AgentSession {
       this.guard(run);
       this.emit({ type: 'confirmation-resolved', id: cid, approved: ok });
       if (ok) {
-        this.emit({ type: 'status', status: 'acting', detail: 'Click “Send”' });
+        this.emit({ type: 'status', status: 'acting' });
         await move(640, 690, send.summary, true);
         this.emit({ type: 'tool-result', id: send.id, ok: true, summary: 'Email sent' });
         this.emit({ type: 'status', status: 'speaking' });
@@ -292,12 +293,12 @@ export function scenarioEvents(s: DemoScenario, now = Date.now()): AgentEvent[] 
     case 'transcribing':
       return [{ type: 'user-partial', text: 'reply to Sarah and propose Thursday' }, { type: 'status', status: 'transcribing' }];
     case 'thinking':
-      return [...base().slice(0, 3), { type: 'status', status: 'thinking', detail: 'Reading the screen' }];
+      return [...base().slice(0, 3), { type: 'status', status: 'thinking' }];
     case 'acting':
       return [
         ...base(),
         { type: 'tool-call', call: call('t2', 'type_text', 'Type “Hi Sarah, Thursday works for me.”', { text: 'Hi Sarah, Thursday works for me.' }) },
-        { type: 'status', status: 'acting', detail: 'Type “Hi Sarah, Thursday works for me.”' },
+        { type: 'status', status: 'acting' },
       ];
     case 'speaking':
       return [...base(), { type: 'assistant-message', id: 'a2', text: 'Done. I replied to Sarah and proposed Thursday at 10:00.' }, { type: 'status', status: 'speaking' }];
@@ -319,7 +320,12 @@ export function scenarioEvents(s: DemoScenario, now = Date.now()): AgentEvent[] 
         { type: 'status', status: 'awaiting-user' },
       ];
     case 'takeover':
-      return [...base(), { type: 'takeover', by: 'mouse' }, { type: 'status', status: 'paused', detail: 'You took control' }];
+      return [
+        ...base(),
+        { type: 'takeover', by: 'mouse' },
+        { type: 'takeover-countdown', resumeAt: now + 60_000 },
+        { type: 'status', status: 'paused' },
+      ];
     case 'blocked':
       return [
         ...base(),
@@ -342,7 +348,7 @@ export function scenarioEvents(s: DemoScenario, now = Date.now()): AgentEvent[] 
         { type: 'status', status: 'idle' },
       ];
     case 'video':
-      return [...base().slice(0, 3), { type: 'status', status: 'thinking', detail: 'Watching the screen' }];
+      return [...base().slice(0, 3), { type: 'status', status: 'thinking' }];
     case 'long':
       return [
         ...scenarioEvents('done'),
@@ -406,6 +412,34 @@ class DemoVoice implements VoiceController {
       void this.session.send(DemoVoice.PHRASE, { via: 'voice' });
       setTimeout(() => this.emit({ type: 'state', state: 'idle' }), 400 * this.speed);
     }, 600 * this.speed);
+  }
+  // Conversation mode, for screenshots of the voice strip: `?demoVoice=listening|speaking|muted`
+  // chooses the state the strip stays in after "Switch to voice" (default: listening).
+  private conv = false;
+  private mutedNow = false;
+  get conversation() {
+    return this.conv;
+  }
+  get muted() {
+    return this.mutedNow;
+  }
+  async startConversation() {
+    const want = new URLSearchParams(window.location.search).get('demoVoice') ?? 'listening';
+    this.conv = true;
+    this.mutedNow = want === 'muted';
+    this.emit({ type: 'conversation', active: true, muted: this.mutedNow });
+    this.emit({ type: 'state', state: want === 'speaking' ? 'speaking' : 'listening' });
+    if (want === 'listening') this.emit({ type: 'level', level: 0.55 });
+  }
+  async stopConversation() {
+    this.conv = false;
+    this.mutedNow = false;
+    this.emit({ type: 'conversation', active: false, muted: false, reason: 'user' });
+    this.emit({ type: 'state', state: 'idle' });
+  }
+  async setMuted(m: boolean) {
+    this.mutedNow = m;
+    this.emit({ type: 'conversation', active: this.conv, muted: m });
   }
   async say() {}
   async interrupt() {}

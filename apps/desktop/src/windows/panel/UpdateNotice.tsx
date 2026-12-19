@@ -14,7 +14,7 @@ export function UpdateNotice() {
   if (!version) return null;
   return (
     // Named, so the sentence is in the accessibility tree (a plain status region exposes no text there).
-    <div role="status" aria-label={t('updateNotice.text', { version })} data-testid="update-notice" className="od-enter mx-3 mb-1 flex items-center gap-2 rounded-xl border border-brand/35 bg-brand-soft py-1.5 pl-3 pr-1.5 text-sm text-foreground">
+    <div role="status" aria-label={t('updateNotice.text', { version })} data-testid="update-notice" className="od-enter mx-3 mb-1 flex items-center gap-2 rounded-xl border border-brand/35 bg-brand-soft py-1.5 ps-3 pe-1.5 text-sm text-foreground">
       <Sparkles aria-hidden className="size-4 shrink-0 text-brand-text" />
       <span className="min-w-0 flex-1">
         {t('updateNotice.text', { version })}{' '}

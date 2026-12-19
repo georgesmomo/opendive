@@ -1,0 +1,430 @@
+{
+  "status": {
+    "idle": "Pronto",
+    "listening": "Ouvindo",
+    "transcribing": "Transcrevendo",
+    "thinking": "Pensando",
+    "acting": "Agindo",
+    "speaking": "Falando",
+    "awaiting-confirmation": "Aprovação necessária",
+    "awaiting-user": "Aguarda sua resposta",
+    "paused": "Pausado",
+    "error": "Erro",
+    "stopped": "Pronto · tarefa parada"
+  },
+  "mode": {
+    "label": "Modo",
+    "act": "Agir",
+    "guide": "Guiar",
+    "ask": "Perguntar",
+    "actHint": "Agir: o agente faz por você",
+    "guideHint": "Guiar: o agente mostra onde clicar",
+    "askHint": "Perguntar: o agente só responde a perguntas sobre a tela"
+  },
+  "capture": {
+    "capture": "Captura",
+    "video": "Vídeo",
+    "captureHint": "Uma captura é feita quando a tela muda",
+    "videoHint": "Modo vídeo: a tela é transmitida continuamente (custa mais)"
+  },
+  "voice": {
+    "unavailable": "A voz não está disponível",
+    "hold": "Segure para falar",
+    "tapToTalk": "Clique e fale (clique de novo para parar)",
+    "tapToStopHint": "Para sozinho quando você faz uma pausa, ou clique no microfone de novo",
+    "startListening": "Começar a ouvir",
+    "stopListening": "Parar de ouvir",
+    "idleHint": "Modo de voz: clique no microfone e fale; ele para quando você faz uma pausa (ou segure seu atalho de apertar para falar)",
+    "openSettings": "Configurações de voz",
+    "openProviders": "Provedores",
+    "conversation": {
+      "listening": "Ouvindo…",
+      "working": "Já estou nisso…",
+      "speaking": "Respondendo…",
+      "muted": "Microfone no mudo",
+      "hint": "Fale · Esc: voltar ao teclado",
+      "speakingHint": "Mic fechado · toque nele para me interromper",
+      "mutedHint": "Toque no microfone para voltar a falar",
+      "mute": "Silenciar o microfone (continuar no modo de voz)",
+      "unmute": "Reativar o microfone",
+      "interrupt": "Interromper a resposta e falar",
+      "pausedSpoken": "A tarefa está pausada porque você usou o mouse. Diga “retomar” ou clique em Retomar.",
+      "pausedByVoiceSpoken": "Pausado. Diga “retomar” para continuar, ou “pare” para encerrar a tarefa.",
+      "autoMuted": "Mic no mudo (estou trabalhando)",
+      "textOnlyHint": "Respostas por escrito",
+      "replyAloudOff": "Desativar as respostas faladas (responder por escrito)",
+      "replyAloudOn": "Ativar as respostas faladas",
+      "doneSpoken": "Pronto.",
+      "errorSpoken": "Não consegui terminar: {{message}}",
+      "confirmSpoken": "Preciso da sua aprovação antes desta etapa: diga sim ou não.",
+      "needsModelsStt": "O modo de voz precisa de reconhecimento de voz: escolha um modelo de fala para texto em Configurações → Modelos, ou instale o modelo local em Configurações → Voz.",
+      "needsModelsTts": "O modo de voz precisa de síntese de voz: escolha um modelo de texto para fala em Configurações → Modelos, ou instale o modelo local em Configurações → Voz.",
+      "needsModelsBoth": "O modo de voz precisa de reconhecimento e síntese de voz: escolha um modelo para essas funções em Configurações → Modelos, ou instale os modelos locais em Configurações → Voz.",
+      "openModels": "Modelos"
+    },
+    "isolation": {
+      "voice": "voz",
+      "noise": "ruído",
+      "meterHint": "Isolamento de voz: barras coloridas = o que é tomado como sua voz; cinza = ruído e vozes distantes (Configurações → Voz → Isolamento de voz)",
+      "duringTask": "Fale quando quiser",
+      "duringTaskCommands": "Só “pare”, “espere”…",
+      "adapted": "Voz baixa reconhecida",
+      "ignored": {
+        "far-voice": "Ignorado: voz distante",
+        "noise-transcript": "Ignorado: ruído",
+        "busy": "Ignorado: só comandos",
+        "unclear": "Ignorado: curto demais"
+      },
+      "command": {
+        "stop": "Parado por voz",
+        "pause": "Pausado por voz · diga “retomar”",
+        "resume": "Retomado",
+        "confirm": "Confirmado por voz",
+        "deny": "Recusado por voz",
+        "steer": "Entendi, vou me adaptar",
+        "mute": "Mic silenciado por voz"
+      }
+    },
+    "notices": {
+      "quiet-voice": "Ouço uma voz nítida, mas distante, e a ignoro. Se era você: aproxime-se do microfone, aumente o volume de entrada ou escolha um isolamento de voz mais leve (Configurações → Voz).",
+      "low-input": "Mal consigo ouvir você: o microfone está muito baixo. Aumente o volume de entrada nas configurações de som do sistema (ou escolha outro microfone nas configurações de voz)."
+    },
+    "state": {
+      "off": "A voz está desativada",
+      "idle": "Pronto para ouvir",
+      "armed": "Aguardando um comando",
+      "listening": "Ouvindo…",
+      "transcribing": "Transcrevendo…",
+      "waiting-agent": "Enviado, aguardando o agente",
+      "speaking": "Falando…"
+    },
+    "phase": {
+      "off": "A voz está desativada",
+      "idle": "Pronto",
+      "listening": "Ouvindo…",
+      "transcribing": "Transcrevendo…",
+      "thinking": "Pensando…",
+      "speaking": "Falando…",
+      "error": "Problema de voz"
+    },
+    "errors": {
+      "voice-disabled": "A voz está desativada. Ative-a nas configurações de voz.",
+      "realtime-unavailable": "O mecanismo de voz em tempo real ainda não está disponível: escolha o mecanismo em pipeline nas configurações de voz.",
+      "no-device": "Nenhum microfone encontrado. Conecte um ou escolha outro dispositivo de entrada nas configurações de voz.",
+      "permission": "O OpenDive não tem permissão para usar o microfone. Permita o acesso ao microfone nas configurações do sistema e tente de novo.",
+      "device": "O microfone parou de funcionar ({{detail}}). Verifique o dispositivo de entrada nas configurações de voz.",
+      "no-audio": "O microfone não está enviando nenhum som. Verifique se ele não está no mudo e se o dispositivo de entrada certo está selecionado.",
+      "no-speech": "Não ouvi nada. Clique no microfone e fale, ou verifique o nível do microfone nas configurações de voz.",
+      "too-short": "Nada foi gravado: segure a tecla de apertar para falar enquanto você fala, ou simplesmente clique uma vez no microfone.",
+      "empty-transcript": "Ouvi algo, mas não consegui entender nenhuma palavra. Tente de novo, um pouco mais perto do microfone.",
+      "stt": "Falha no reconhecimento de voz: {{detail}}",
+      "stt-timeout": "O reconhecimento de voz está demorando demais. Verifique sua conexão ou escolha outro modelo de fala para texto.",
+      "tts": "Falha na síntese de voz: {{detail}}",
+      "playback": "Não foi possível reproduzir a resposta nos seus alto-falantes: {{detail}}",
+      "agent": "Não foi possível enviar o pedido: {{detail}}",
+      "conversation-stopped": "O modo de voz parou após várias falhas seguidas (veja a mensagem anterior). Verifique a conexão ou as configurações e clique em “Mudar para voz” de novo."
+    }
+  },
+  "composer": {
+    "label": "Mensagem para o OpenDive",
+    "placeholder": "Peça algo sobre sua tela ou digite / para ver as skills",
+    "placeholder_act": "O que devo fazer? Digite / para ver as skills",
+    "placeholder_guide": "O que você quer aprender a fazer?",
+    "placeholder_ask": "Pergunte sobre o que está na sua tela",
+    "steer": "Adicione uma instrução para a tarefa em andamento",
+    "send": "Enviar",
+    "switchToText": "Mudar para texto",
+    "switchToVoice": "Mudar para voz"
+  },
+  "slash": { "label": "Skills", "help": "↑ ↓ para escolher · Tab ou Enter para inserir · Esc para fechar" },
+  "newConversation": {
+    "label": "Nova conversa",
+    "tooltip": "Nova conversa ({{keys}})",
+    "voiceHint": "Indisponível durante a conversa por voz",
+    "voiceBlocked": "Saia primeiro da conversa por voz (Esc) e depois inicie uma nova conversa.",
+    "confirmTitle": "Há uma tarefa em andamento",
+    "confirmText": "Uma nova conversa a interrompe. Esta conversa continua em Configurações › Histórico.",
+    "confirmStart": "Parar e iniciar",
+    "confirmCancel": "Cancelar"
+  },
+  "header": {
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "stop": "Parar",
+    "settings": "Configurações",
+    "collapse": "Ocultar conversa",
+    "expand": "Mostrar conversa",
+    "pin": "Manter no topo",
+    "unpin": "Parar de manter no topo",
+    "minimize": "Minimizar",
+    "hide": "Ocultar na bandeja",
+    "model": "Modelo: {{model}}",
+    "modelHint": "Modelo em uso · clique para trocar"
+  },
+  "run": { "step": "Etapa {{n}}", "stepOf": "Etapa {{n}}/{{max}}" },
+  "dismiss": "Dispensar",
+  "version": {
+    "aria": "OpenDive versão {{version}}. Abrir Sobre",
+    "hint": "Clique para ver os detalhes e as notas da versão"
+  },
+  "updateNotice": {
+    "text": "O OpenDive foi atualizado para a versão {{version}}.",
+    "action": "Ver as novidades"
+  },
+  "empty": {
+    "title": "O que posso fazer por você?",
+    "lead": {
+      "act": "Eu vejo sua tela e uso o mouse e o teclado por você. Descreva uma tarefa com suas palavras.",
+      "guide": "Mostro onde clicar, passo a passo, sem tocar em nada.",
+      "ask": "Pergunte sobre qualquer coisa na sua tela. Eu só respondo, nunca clico."
+    },
+    "try": "Experimente",
+    "examples": {
+      "act": [
+        "Abra a calculadora e calcule 12 × 30",
+        "Renomeie por data as capturas de tela da minha área de trabalho",
+        "Responda ao último e-mail dizendo que eu vou",
+        "Ative o modo escuro nas configurações do sistema"
+      ],
+      "guide": [
+        "Mostre como trocar meu papel de parede",
+        "Onde ficam as configurações de Wi-Fi?",
+        "Como exporto este documento em PDF?"
+      ],
+      "ask": [
+        "O que está na minha tela agora?",
+        "Resuma esta página em três pontos",
+        "O que significa esta mensagem de erro?"
+      ]
+    },
+    "shortcuts": {
+      "toggle": "Mostrar ou ocultar o OpenDive",
+      "talk": "Apertar para falar",
+      "stop": "Parar o agente",
+      "skills": "Executar uma skill"
+    }
+  },
+  "shortcutFailures": {
+    "text": "Não foi possível registrar estes atalhos: {{ids}}. Talvez outro app já os use.",
+    "action": "Alterar"
+  },
+  "setup": {
+    "title": "Conecte um modelo para começar",
+    "hint": "Escolha um provedor e um modelo em Configurações.",
+    "action": "Configurar"
+  },
+  "boot": {
+    "failed": "O OpenDive não conseguiu iniciar",
+    "retry": "Tentar de novo"
+  },
+  "transcript": {
+    "label": "Conversa",
+    "emptyTitle": "O que devo fazer?",
+    "emptyHint": "Descreva uma tarefa, ou segure o microfone e fale. Aperte Esc duas vezes para me parar a qualquer momento.",
+    "viaVoice": "Dito em voz alta",
+    "thinking": "Pensando",
+    "jumpToLatest": "Atividade mais recente"
+  },
+  "tool": { "running": "Em andamento", "ok": "Concluído", "failed": "Falhou" },
+  "step": {
+    "target": { "label": "“{{label}}”", "element": "elemento nº {{n}}", "here": "posição atual" },
+    "direction": { "up": "para cima", "down": "para baixo", "left": "para a esquerda", "right": "para a direita" },
+    "keys": {
+      "enter": "Enter", "return": "Enter", "escape": "Esc", "esc": "Esc", "tab": "Tab", "space": "Espaço", "backspace": "Backspace",
+      "delete": "Delete", "insert": "Insert", "home": "Início", "end": "Fim", "pageup": "Page Up", "pagedown": "Page Down",
+      "up": "Cima", "down": "Baixo", "left": "Esquerda", "right": "Direita",
+      "ctrl": "Ctrl", "control": "Ctrl", "shift": "Shift", "alt": "Alt", "meta": "Meta", "super": "Super", "cmd": "Cmd", "cmdorctrl": "Ctrl/Cmd"
+    },
+    "screenshot": { "now": "Olhando a tela", "ok": "Olhei a tela" },
+    "click": {
+      "single": { "now": "Clicando em {{target}}", "ok": "Cliquei em {{target}}" },
+      "double": { "now": "Clicando duas vezes em {{target}}", "ok": "Cliquei duas vezes em {{target}}" },
+      "triple": { "now": "Clicando três vezes em {{target}}", "ok": "Cliquei três vezes em {{target}}" },
+      "right": { "now": "Clicando com o botão direito em {{target}}", "ok": "Cliquei com o botão direito em {{target}}" },
+      "middle": { "now": "Clicando com o botão do meio em {{target}}", "ok": "Cliquei com o botão do meio em {{target}}" }
+    },
+    "type": {
+      "plain": { "now": "Digitando “{{text}}”", "ok": "Digitei “{{text}}”" },
+      "into": { "now": "Digitando “{{text}}” em {{target}}", "ok": "Digitei “{{text}}” em {{target}}" }
+    },
+    "press": {
+      "key": { "now": "Pressionando {{combo}}", "ok": "Pressionei {{combo}}" },
+      "shortcut": { "now": "Pressionando {{combo}}", "ok": "Pressionei {{combo}}" }
+    },
+    "scroll": {
+      "plain": { "now": "Rolando {{direction}}", "ok": "Rolei {{direction}}" },
+      "over": { "now": "Rolando {{direction}} sobre {{target}}", "ok": "Rolei {{direction}} sobre {{target}}" }
+    },
+    "drag": { "now": "Arrastando {{from}} até {{to}}", "ok": "Arrastei {{from}} até {{to}}" },
+    "move_mouse": { "now": "Apontando para {{target}}", "ok": "Apontei para {{target}}" },
+    "open_app": { "now": "Abrindo {{name}}", "ok": "Abri {{name}}" },
+    "list_windows": { "now": "Consultando as janelas abertas", "ok": "Consultei as janelas abertas" },
+    "focus_window": { "now": "Mudando para a janela {{id}}", "ok": "Mudei para a janela {{id}}" },
+    "wait": {
+      "plain": { "now": "Aguardando {{s}} s", "ok": "Aguardei {{s}} s" },
+      "untilChange": { "now": "Aguardando até {{s}} s por uma mudança na tela", "ok": "Aguardei a tela mudar (até {{s}} s)" }
+    },
+    "read_clipboard": { "now": "Lendo a área de transferência", "ok": "Li a área de transferência" },
+    "write_clipboard": { "now": "Copiando “{{text}}” para a área de transferência", "ok": "Copiei “{{text}}” para a área de transferência" },
+    "annotate": {
+      "now_one": "Mostrando {{count}} anotação na tela",
+      "now_many": "Mostrando {{count}} de anotações na tela",
+      "now_other": "Mostrando {{count}} anotações na tela",
+      "ok_one": "Mostrei {{count}} anotação na tela",
+      "ok_many": "Mostrei {{count}} de anotações na tela",
+      "ok_other": "Mostrei {{count}} anotações na tela"
+    },
+    "clear_annotations": { "now": "Limpando as anotações", "ok": "Limpei as anotações" },
+    "ask_user": { "now": "Pergunta: {{question}}", "ok": "Perguntei: {{question}}" },
+    "use_skill": { "now": "Usando a skill “{{id}}”", "ok": "Usei a skill “{{id}}”" },
+    "read_skill_resource": { "now": "Lendo o arquivo da skill {{path}}", "ok": "Li o arquivo da skill {{path}}" },
+    "done": { "now": "Pronto", "ok": "Pronto" },
+    "read_page": {
+      "all": { "now": "Lendo a página", "ok": "Li a página" },
+      "find": { "now": "Procurando “{{text}}” na página", "ok": "Procurei “{{text}}” na página" }
+    },
+    "activate_item": {
+      "label": { "now": "Abrindo “{{label}}”", "ok": "Abri “{{label}}”" },
+      "number": { "now": "Abrindo o item nº {{n}} da página", "ok": "Abri o item nº {{n}} da página" }
+    },
+    "open_url": { "now": "Abrindo o endereço {{url}}", "ok": "Abri o endereço {{url}}" },
+    "note": { "now": "Anotando", "ok": "Fiz uma anotação" }
+  },
+  "frame": {
+    "note": "Captura ({{reason}}) · {{size}} · {{bytes}}",
+    "looked": "Olhei a tela",
+    "lookedMany": "Olhei a tela ×{{count}}",
+    "reason": {
+      "initial": "primeira olhada",
+      "changed": "a tela mudou",
+      "after-action": "após uma ação",
+      "requested": "solicitada",
+      "interval": "atualização"
+    }
+  },
+  "skill": { "activated": "Skill: {{name}}" },
+  "confirmation": {
+    "title": "Aprovar esta ação?",
+    "approve": "Aprovar",
+    "deny": "Negar",
+    "approved": "Aprovada: {{action}}",
+    "denied": "Negada: {{action}}",
+    "expired": "Sem resposta: {{action}}",
+    "kinds": {
+      "send-message": "Ação sensível: envia uma mensagem",
+      "delete": "Ação sensível: exclui algo",
+      "payment": "Ação sensível: pagamento ou compra",
+      "credentials": "Ação sensível: senha ou credenciais",
+      "install": "Ação sensível: instala software",
+      "shell": "Ação sensível: comando de shell",
+      "publish": "Ação sensível: publica ou posta",
+      "system-settings": "Ação sensível: altera as configurações do sistema"
+    }
+  },
+  "question": {
+    "title": "O OpenDive precisa de um detalhe",
+    "choices": "Respostas sugeridas",
+    "answerLabel": "Sua resposta",
+    "placeholder": "Digite sua resposta",
+    "send": "Responder"
+  },
+  "takeover": {
+    "title": "Pausado: você assumiu o controle",
+    "byMouse": "Você mexeu no mouse enquanto o agente o usava, então ele está aguardando. Clique em Retomar para ele continuar, ou em Parar para encerrar a tarefa.",
+    "byKeyboard": "Você digitou enquanto o agente usava o teclado, então ele está aguardando. Clique em Retomar para ele continuar, ou em Parar para encerrar a tarefa.",
+    "resume": "Retomar",
+    "stop": "Parar",
+    "autoResume": "Retomando sozinho em {{s}} s…",
+    "stayPaused": "Manter pausado",
+    "resolved": "Você assumiu o controle; o agente continuou.",
+    "stopped": "Você assumiu o controle; a tarefa foi interrompida.",
+    "ended": "Você assumiu o controle; a tarefa terminou."
+  },
+  "blocked": { "title": "Ação bloqueada" },
+  "blockedReason": {
+    "blockList": "“{{app}}” está na sua lista de apps bloqueados: o agente não mexe nele. Você pode alterar a lista em Configurações → Segurança.",
+    "allowList": "“{{app}}” não está na sua lista de apps permitidos (Configurações → Segurança): o agente não mexe nele.",
+    "self": "O agente nunca age na janela do OpenDive.",
+    "unknownApp": "Não foi possível identificar o app de destino e só apps permitidos podem ser controlados: ação recusada.",
+    "stepLimit": "Limite de {{n}} etapas atingido: a tarefa é interrompida. Você pode aumentar o limite em Configurações → Segurança.",
+    "mode": "Esta ação não é permitida neste modo.",
+    "sessionBudget": "Limite de gastos da sessão atingido (${{spent}} de ${{cap}}): a tarefa é interrompida. Aumente ou remova o limite em Configurações → Segurança → Orçamento para continuar.",
+    "dailyBudget": "Limite diário de gastos atingido (${{spent}} de ${{cap}}): a tarefa é interrompida. Aumente ou remova o limite em Configurações → Segurança → Orçamento para continuar."
+  },
+  "error": { "title": "Algo deu errado", "retry": "Tentar de novo", "openSettings": "Abrir configurações" },
+  "usage": {
+    "line_one": "{{count}} chamada ao modelo · {{input}} de entrada · {{output}} de saída",
+    "line_many": "{{count}} de chamadas ao modelo · {{input}} de entrada · {{output}} de saída",
+    "line_other": "{{count}} chamadas ao modelo · {{input}} de entrada · {{output}} de saída"
+  },
+  "done": { "stats_one": "{{count}} etapa · {{duration}}", "stats_many": "{{count}} de etapas · {{duration}}", "stats_other": "{{count}} etapas · {{duration}}" },
+  "errors": {
+    "loop": {
+      "failure": "O modelo continuou repetindo uma ação que falha ({{what}}); a tarefa foi interrompida. Reformule o pedido ou tente um modelo mais capaz.",
+      "no-effect": "O modelo continuou repetindo uma ação que não teve efeito na tela ({{what}}); a tarefa foi interrompida. Reformule o pedido ou tente um modelo mais capaz."
+    },
+    "capture": { "failed": "Falha na captura de tela: {{error}}" },
+    "detail": "(Mensagem do provedor: {{detail}})",
+    "retryAfter": "Tente de novo em cerca de {{s}} s.",
+    "visionPrefix": "Modelo de visão:",
+    "modelIssue": {
+      "text": "{{role}} {{reason}} {{fix}}",
+      "role": {
+        "orchestrator": "O modelo orquestrador é {{model}} ({{provider}}).",
+        "vision": "O modelo de visão é {{model}} ({{provider}}).",
+        "fast": "O modelo rápido é {{model}} ({{provider}})."
+      },
+      "reason": {
+        "realtime-only": "É um modelo de voz para voz em tempo real e não pode responder a pedidos de chat.",
+        "stt-only": "É um modelo de fala para texto, não um modelo de chat.",
+        "tts-only": "É um modelo de texto para fala, não um modelo de chat.",
+        "audio-chat": "É um modelo de chat de áudio que não consegue ler capturas de tela nem chamar ferramentas.",
+        "search-no-tools": "É um modelo de busca na web que não consegue chamar ferramentas.",
+        "image-model": "Este modelo gera imagens e não é um modelo de chat.",
+        "embedding-model": "É um modelo de embeddings, não um modelo de chat.",
+        "moderation-model": "É um modelo de moderação, não um modelo de chat.",
+        "no-tools": "Este modelo não consegue chamar ferramentas, então não consegue clicar nem digitar.",
+        "no-vision": "Este modelo não consegue ler imagens.",
+        "not-chat": "Não é um modelo de chat."
+      }
+    },
+    "roleRefused": {
+      "orchestrator": "Tarefa não iniciada: o modelo orquestrador {{model}} não pode ser usado aqui. Veja o aviso acima da caixa de mensagem para corrigir com um clique.",
+      "vision": "Tarefa não iniciada: o modelo de visão {{model}} não pode ser usado aqui. Veja o aviso acima da caixa de mensagem para corrigir com um clique.",
+      "fast": "Tarefa não iniciada: o modelo rápido {{model}} não pode ser usado aqui. Veja o aviso acima da caixa de mensagem para corrigir com um clique."
+    },
+    "role": {
+      "fix": "Use {{model}} no lugar: clique em “Corrigir” ou vá em Configurações → Modelos.",
+      "fixManual": "Escolha outro modelo em Configurações → Modelos.",
+      "missing-orchestrator": "Nenhum modelo orquestrador definido. Escolha um em Configurações → Modelos.",
+      "fixButton": "Corrigir: usar {{model}}",
+      "openModels": "Abrir configurações de modelos"
+    },
+    "llm": {
+      "invalid-key": "{{provider}} recusou a chave de API (HTTP {{status}}). Verifique em Configurações → Provedores se a chave está correta, ativa e autorizada a usar este modelo.",
+      "missing-key": "{{provider}} precisa de uma chave de API. Adicione uma em Configurações → Provedores.",
+      "model-not-found": "{{provider}} não oferece o modelo “{{model}}” para esta conta. Escolha outro modelo em Configurações → Modelos.",
+      "quota": "{{provider}}: a conta está sem crédito ou acima da cota. Adicione crédito ou aumente o limite no site do provedor e tente de novo.",
+      "rate-limit": "{{provider}} está recebendo pedidos demais (limite de requisições). Aguarde um momento e tente de novo.",
+      "unreachable": "Não foi possível acessar {{provider}}. Verifique sua conexão com a internet, a URL base ou um proxy/firewall.",
+      "timeout": "{{provider}} não respondeu a tempo. Tente de novo.",
+      "bad-base-url": "{{provider}} respondeu “não encontrado”: provavelmente a URL base em Configurações → Provedores está errada.",
+      "server-error": "{{provider}} teve um erro interno (HTTP {{status}}). Tente de novo em instantes.",
+      "content-filter": "{{provider}} bloqueou o pedido com seu filtro de conteúdo.",
+      "bad-request": "{{provider}} recusou o pedido (HTTP {{status}}).",
+      "invalid-key_unnamed": "O provedor recusou a chave de API (HTTP {{status}}). Verifique em Configurações → Provedores se a chave está correta, ativa e autorizada a usar este modelo.",
+      "missing-key_unnamed": "Este provedor precisa de uma chave de API. Adicione uma em Configurações → Provedores.",
+      "model-not-found_unnamed": "O provedor não oferece o modelo “{{model}}” para esta conta. Escolha outro modelo em Configurações → Modelos.",
+      "quota_unnamed": "A conta do provedor está sem crédito ou acima da cota. Adicione crédito ou aumente o limite no site do provedor e tente de novo.",
+      "rate-limit_unnamed": "O provedor está recebendo pedidos demais (limite de requisições). Aguarde um momento e tente de novo.",
+      "unreachable_unnamed": "Não foi possível acessar o provedor. Verifique sua conexão com a internet, a URL base ou um proxy/firewall.",
+      "timeout_unnamed": "O provedor não respondeu a tempo. Tente de novo.",
+      "bad-base-url_unnamed": "O provedor respondeu “não encontrado”: provavelmente a URL base em Configurações → Provedores está errada.",
+      "server-error_unnamed": "O provedor teve um erro interno (HTTP {{status}}). Tente de novo em instantes.",
+      "content-filter_unnamed": "O provedor bloqueou o pedido com seu filtro de conteúdo.",
+      "bad-request_unnamed": "O provedor recusou o pedido (HTTP {{status}}).",
+      "provider-disabled": "O provedor {{provider}} está desativado. Ative-o em Configurações → Provedores ou escolha outro modelo.",
+      "unknown-provider": "O provedor deste modelo não está mais configurado. Escolha outro modelo em Configurações → Modelos."
+    }
+  }
+}

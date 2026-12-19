@@ -54,7 +54,7 @@ By design yes. Run a local model with Ollama or LM Studio and use the on-device 
 
 ### Which languages does it support?
 
-The interface is English by default and also available in French; community translations are welcome ([how](../CONTRIBUTING.md#adding-a-translation)). Speech and requests work in whatever languages your chosen models and speech services handle (the on-device models cover English and French at least). Skills can carry trigger phrases in several languages.
+The interface is in English by default, whatever your system's language, and also available in French: change it in Settings → General → "Language · Langue" (or on the first screen of the set-up); it switches at once, tray menu included, and is remembered. "Follow the system" is offered too. Spanish, Portuguese (Brazil), German, Italian, Chinese, Japanese, Korean, Russian, Arabic and Hindi are prepared and being translated; adding a language needs only data files ([docs/TRANSLATING.md](TRANSLATING.md)). Speech and requests work in whatever languages your chosen models and speech services handle (the on-device models cover English and French at least): the spoken language follows your desktop's language by default, independently of the interface, and can be set in Settings → Voice. The agent answers in the language you write or speak. Skills can carry trigger phrases in several languages.
 
 ### Can I change the wake phrase?
 

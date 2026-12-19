@@ -1,6 +1,6 @@
 {
   "name": "opendive",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Launcher for OpenDive, the open-source voice-controlled computer-use agent for any LLM (open-source Skydive alternative). Downloads the desktop app for your OS on first run.",
   "keywords": [
     "opendive",

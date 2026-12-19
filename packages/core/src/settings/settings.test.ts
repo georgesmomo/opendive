@@ -6,6 +6,40 @@ import {
   parseSettings, rolePresets, settingsSchema, updateSettings, validateShortcuts,
 } from './index';
 
+describe('interface language', () => {
+  it('is English for a fresh profile, whatever the desktop locale', () => {
+    expect(parseSettings(undefined).settings.general.language).toBe('en');
+    expect(parseSettings({}).settings.general.language).toBe('en');
+    expect(parseSettings({ version: 1, general: { theme: 'dark' } }).settings.general.language).toBe('en');
+  });
+
+  it('migrates the pre-0.4.2 default "system" (never chosen) to English, once', () => {
+    const r = parseSettings({ version: 1, general: { language: 'system' } });
+    expect(r.settings.general.language).toBe('en');
+    expect(r.settings.general.languageSet).toBeUndefined();
+    // the migrated profile reads back the same
+    expect(parseSettings(r.settings).settings.general.language).toBe('en');
+  });
+
+  it('never overrides an explicit choice', () => {
+    for (const language of ['system', 'en', 'fr'] as const) {
+      const r = parseSettings({ version: 1, general: { language, languageSet: true } });
+      expect(r.settings.general).toMatchObject({ language, languageSet: true });
+      // still kept after a save/reload round trip and an update of another field
+      const again = parseSettings(updateSettings(r.settings, { general: { theme: 'dark' } }));
+      expect(again.settings.general).toMatchObject({ language, languageSet: true });
+    }
+    // "fr" saved by 0.4.1 (no marker existed) is a choice too: only "system" was a default
+    expect(parseSettings({ version: 1, general: { language: 'fr' } }).settings.general.language).toBe('fr');
+  });
+
+  it('survives export / import with the marker', () => {
+    const s = updateSettings(defaultSettings(), { general: { language: 'system', languageSet: true } });
+    const back = importSettings(exportSettings(s)).settings;
+    expect(back.general).toMatchObject({ language: 'system', languageSet: true });
+  });
+});
+
 describe('defaults', () => {
   it('validate against the schema', () => {
     expect(settingsSchema.safeParse(defaultSettings()).success).toBe(true);
@@ -13,7 +47,9 @@ describe('defaults', () => {
 
   it('match the owner decisions', () => {
     const d = defaultSettings();
-    expect(d.general).toMatchObject({ language: 'system', theme: 'system', defaultMode: 'act', telemetry: false });
+    expect(d.general).toMatchObject({ language: 'en', theme: 'system', defaultMode: 'act', telemetry: false });
+    expect(d.general.languageSet).toBeUndefined();
+    expect(d.voice.language).toBe('system');
     expect(d.capture).toMatchObject({
       mode: 'capture', strategy: 'adaptive', minIntervalMs: 500, maxIntervalMs: 5000, fixedIntervalMs: 2000,
       changeThreshold: 0.03, target: 'active-window', maxWidth: 1280, format: 'jpeg', quality: 70,

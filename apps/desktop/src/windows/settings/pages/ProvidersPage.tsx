@@ -90,12 +90,12 @@ function ProviderCard({ provider, defaultOpen }: { provider: ProviderConfig; def
       <div className="flex items-center gap-3 px-4 py-3">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          className="flex min-w-0 flex-1 items-center gap-2 text-start"
           aria-expanded={open}
           aria-label={t('providers.toggleDetails', { name: provider.label })}
           onClick={() => setOpen(!open)}
         >
-          {open ? <ChevronDown className="size-4 shrink-0 text-dim" /> : <ChevronRight className="size-4 shrink-0 text-dim" />}
+          {open ? <ChevronDown className="size-4 shrink-0 text-dim" /> : <ChevronRight className="size-4 shrink-0 text-dim rtl:-scale-x-100" />}
           <span className="truncate text-sm font-medium">{provider.label}</span>
           {(preset?.label ?? provider.kind) !== provider.label && (
             <Badge variant="outline" className="text-2xs">
@@ -238,7 +238,7 @@ export function ProvidersPage() {
             <DialogTitle>{t('providers.addTitle')}</DialogTitle>
             <DialogDescription>{t('providers.addHint')}</DialogDescription>
           </DialogHeader>
-          <div className="od-scroll max-h-[60vh] overflow-y-auto pr-1">
+          <div className="od-scroll max-h-[60vh] overflow-y-auto pe-1">
             {services && <PresetGrid presets={services.router.presets()} onPick={pick} />}
           </div>
         </DialogContent>

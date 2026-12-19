@@ -1,0 +1,14 @@
+{
+  "$comment": "Mots des commandes vocales, tels qu'un moteur de reconnaissance vocale les écrit dans cette langue (casse, accents et ponctuation ignorés). Chaque liste est fusionnée avec celles des autres langues. Voir docs/TRANSLATING.md.",
+  "stop": ["arrête", "arrête-toi", "arrête ça", "arrête tout", "arrête la tâche", "arrêtez", "arrêtez tout", "stoppe", "stop la tâche", "annule", "annuler", "annule tout", "annule la tâche", "laisse tomber", "ça suffit", "c'est bon arrête", "non arrête", "non stop"],
+  "pause": ["attends", "attendez", "à temps", "attends une seconde", "attends un peu", "attends deux secondes", "attends un instant", "mets en pause", "met en pause", "pause s'il te plaît", "un instant", "une seconde", "une minute", "minute"],
+  "resume": ["reprends", "reprend", "reprenez", "reprendre", "continue", "continuez", "vas-y", "allez-y", "tu peux reprendre", "tu peux continuer", "c'est bon reprends", "c'est bon continue", "on continue", "on reprend"],
+  "yes": ["oui", "oui vas-y", "oui oui", "ouais", "d'accord", "daccord", "ok vas-y", "vas-y", "confirme", "je confirme", "valide", "c'est bon", "oui c'est bon"],
+  "no": ["non", "non merci", "surtout pas", "refuse", "je refuse", "pas maintenant"],
+  "mute": ["coupe le micro", "coupe le micro s'il te plaît", "coupe ton micro", "coupe le son du micro", "coupe le microphone", "micro coupé", "mets le micro en sourdine", "ferme le micro", "arrête d'écouter", "arrête de m'écouter", "n'écoute plus"],
+  "stopSpeaking": ["arrête", "arrête-toi", "arrête ça", "arrêtez", "stoppe", "annule", "annuler", "tais-toi", "taisez-vous", "silence", "laisse tomber", "ça suffit", "c'est bon arrête", "chut", "stop stop"],
+  "resumePaused": ["reprends", "reprend", "reprenez", "reprendre", "continue", "continuez", "vas-y", "allez-y", "tu peux reprendre", "tu peux continuer", "c'est bon reprends", "c'est bon continue"],
+  "fillersBefore": ["stp", "s'il te plaît", "s'il vous plaît", "euh", "alors", "bon", "c'est bon"],
+  "fillersAfter": ["stp", "s'il te plaît", "s'il vous plaît", "maintenant", "tout de suite"],
+  "noise": ["sous-?titr(es|age)", "amara\\.org", "merci d['’]avoir regard", "abonnez-vous", "^[^\\p{L}\\p{N}]*(merci|merci beaucoup|au revoir|euh+)[^\\p{L}\\p{N}]*$"]
+}

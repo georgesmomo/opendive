@@ -39,6 +39,29 @@ describe('role refusal: one explanation, not two', () => {
   });
 });
 
+describe('one translatable sentence per case (no fragments spliced together)', () => {
+  it('a provider error without a provider name uses its own sentence, in every shipped language', async () => {
+    for (const lng of ['en', 'fr', 'de', 'ru', 'ja', 'ar']) {
+      await i18n.changeLanguage(lng);
+      const m = text(localizeAgentError({ type: 'error', recoverable: true, code: 'llm.timeout', message: 'x', params: {} }));
+      expect(m, lng).toBe(i18n.t('panel:errors.llm.timeout_unnamed'));
+      expect(m, lng).not.toMatch(/\{\{|undefined/);
+    }
+    await i18n.changeLanguage('en');
+    expect(text(localizeAgentError({ type: 'error', recoverable: true, code: 'llm.timeout', message: 'x', params: {} }))).toBe('The provider did not answer in time. Try again.');
+    expect(text(localizeAgentError({ type: 'error', recoverable: true, code: 'llm.timeout', message: 'x', params: { provider: 'OpenAI' } }))).toBe('OpenAI did not answer in time. Try again.');
+  });
+
+  it('the model-issue explanation: role, reason and fix are whole sentences', async () => {
+    const { describeModelIssue } = await import('./model-issues');
+    const issue = { role: 'vision', reason: 'no-vision', binding: { providerId: 'p', model: 'tiny-1' }, providerLabel: 'Acme', suggestion: { providerId: 'p', model: 'big-2' } } as unknown as Parameters<typeof describeModelIssue>[0];
+    await i18n.changeLanguage('en');
+    expect(describeModelIssue(issue)).toBe('The vision model is tiny-1 (Acme). This model cannot read images. Use big-2 instead: click “Fix” or go to Settings → Models.');
+    await i18n.changeLanguage('fr');
+    expect(describeModelIssue(issue)).toBe('Le modèle de vision est tiny-1 (Acme). Ce modèle ne sait pas lire les images. Utilisez plutôt big-2 : cliquez sur « Corriger » ou allez dans Réglages → Modèles.');
+  });
+});
+
 describe('safety refusals and rejected keys are shown in the user language', () => {
   const reason = (e: AgentEvent) => (e.type === 'blocked' ? e.reason : '');
   it('a blocked app (seen in the real app in English with a French UI)', async () => {
@@ -51,7 +74,8 @@ describe('safety refusals and rejected keys are shown in the user language', () 
   it('a budget cap and a stuck model (seen in English in the French UI during the feature audit)', async () => {
     await i18n.changeLanguage('fr');
     const budget: AgentEvent = { type: 'blocked', reason: 'Session budget reached ($0.6750 of $0.50).' };
-    expect(reason(localizeAgentError(budget))).toMatch(/^Plafond de dépense de la session atteint \(0\.6750 \$ sur 0\.50 \$\)/);
+    // amounts in the interface language's number format (French decimal comma)
+    expect(reason(localizeAgentError(budget))).toMatch(/^Plafond de dépense de la session atteint \(0,68 \$ sur 0,50 \$\)/);
     const loop: AgentEvent = { type: 'error', message: 'The model kept repeating a failing action (Press shift); task stopped.', recoverable: true, code: 'loop.failure', params: { what: 'Press shift' } };
     const m = localizeAgentError(loop);
     expect(m.type === 'error' && m.message).toMatch(/^Le modèle répétait une action qui échoue \(Press shift\)/);

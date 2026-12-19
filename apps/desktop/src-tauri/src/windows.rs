@@ -90,130 +90,60 @@ struct TrayItems {
     paused: bool,
 }
 
-/// Tray menu labels in the interface language (`general.language`; `system` = the desktop's).
+/// Tray menu labels in the interface language (`general.language`; `system` = the desktop's): the
+/// `tray` object of `src/locales/<lang>/common.json`, English when missing (`crate::i18n`).
 pub fn tray_label(lang: &str, key: &str) -> &'static str {
-    let fr = lang == "fr";
-    match key {
-        "hide" => {
-            if fr {
-                "Masquer"
-            } else {
-                "Hide"
-            }
-        }
-        "show" => {
-            if fr {
-                "Afficher OpenDive"
-            } else {
-                "Show OpenDive"
-            }
-        }
-        "always_on_top" => {
-            if fr {
-                "Toujours au premier plan"
-            } else {
-                "Always on top"
-            }
-        }
-        "mode" => "Mode",
-        "act" => {
-            if fr {
-                "Agir"
-            } else {
-                "Act"
-            }
-        }
-        "guide" => {
-            if fr {
-                "Guider"
-            } else {
-                "Guide"
-            }
-        }
-        "ask" => {
-            if fr {
-                "Demander"
-            } else {
-                "Ask"
-            }
-        }
-        "pause" => "Pause",
-        "resume" => {
-            if fr {
-                "Reprendre"
-            } else {
-                "Resume"
-            }
-        }
-        "stop" => {
-            if fr {
-                "Arrêter"
-            } else {
-                "Stop"
-            }
-        }
-        "settings" => {
-            if fr {
-                "Réglages…"
-            } else {
-                "Settings…"
-            }
-        }
-        "quit" => {
-            if fr {
-                "Quitter OpenDive"
-            } else {
-                "Quit OpenDive"
-            }
-        }
-        _ => "",
-    }
+    let k = match key {
+        "always_on_top" => "alwaysOnTop",
+        other => other,
+    };
+    crate::i18n::text(lang, &format!("tray.{k}"))
 }
 
-/// "fr" or "en" from a `general.language` value and the desktop locale variables (in the order
-/// gettext reads them) for `system`.
-pub fn ui_language(setting: Option<&str>, env: &[Option<String>]) -> &'static str {
-    let pick = |v: &str| {
-        let l = v.trim().to_ascii_lowercase();
-        if l.starts_with("fr") {
-            Some("fr")
-        } else if l.starts_with("en") {
-            Some("en")
-        } else {
-            None
-        }
-    };
-    if let Some(l) = setting.filter(|s| *s != "system").and_then(pick) {
-        return l;
+/// The interface language (a registry code, `crate::i18n`) from a `general.language` value, its
+/// `general.languageSet` marker and the desktop locale variables (in the order gettext reads them).
+/// English unless the user chose otherwise: no setting, an unregistered code, or a `system` saved
+/// without the marker (the pre-0.4.2 default, migrated to English by the settings parser), is
+/// English; a chosen `system` follows the desktop when it has a complete translation.
+pub fn ui_language(setting: Option<&str>, chosen: bool, env: &[Option<String>]) -> &'static str {
+    match setting {
+        Some("system") if chosen => {}
+        Some(s) => return crate::i18n::canonical(s).unwrap_or("en"),
+        None => return "en",
     }
     for v in env.iter().flatten() {
         if v.is_empty() || v == "C" || v.starts_with("C.") || v == "POSIX" {
             continue;
         }
-        // LANGUAGE is a list ("fr_FR:fr"): its first entry decides
-        let first = v.split(':').next().unwrap_or("");
-        return pick(first).unwrap_or("en");
+        // LANGUAGE is a list of preferences ("fr_FR:fr"): the first registered one wins
+        return v
+            .split(':')
+            .find_map(crate::i18n::match_locale)
+            .unwrap_or("en");
     }
     "en"
 }
 
 fn current_ui_language<R: Runtime>(app: &AppHandle<R>) -> &'static str {
-    let setting = app
+    let saved = app
         .path()
         .app_data_dir()
         .ok()
         .and_then(|d| std::fs::read(d.join("settings.json")).ok())
-        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-        .and_then(|v| {
-            v.pointer("/settings/general/language")
-                .and_then(|l| l.as_str())
-                .map(String::from)
-        });
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    let general = saved.as_ref().and_then(|v| v.pointer("/settings/general"));
+    let setting = general
+        .and_then(|g| g.get("language"))
+        .and_then(|l| l.as_str());
+    let chosen = general
+        .and_then(|g| g.get("languageSet"))
+        .and_then(|b| b.as_bool())
+        .unwrap_or(false);
     let env: Vec<Option<String>> = ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .map(|k| std::env::var(k).ok())
         .collect();
-    ui_language(setting.as_deref(), &env)
+    ui_language(setting, chosen, &env)
 }
 
 /// Re-label the tray menu in the interface language (startup, and whenever the settings change).
@@ -1884,19 +1814,53 @@ mod tests {
     fn tray_follows_the_interface_language() {
         let env = |v: &[&str]| v.iter().map(|s| Some(s.to_string())).collect::<Vec<_>>();
         let none: Vec<Option<String>> = vec![None, None, None, None];
-        assert_eq!(ui_language(Some("fr"), &none), "fr");
-        assert_eq!(ui_language(Some("en"), &env(&["fr_FR:fr"])), "en");
-        assert_eq!(ui_language(Some("system"), &env(&["fr_FR:fr"])), "fr");
-        assert_eq!(ui_language(None, &[None, Some("fr_FR.UTF-8".into())]), "fr");
+        let fr_desktop = env(&["fr_FR:fr", "", "", "fr_FR.UTF-8"]);
+        assert_eq!(ui_language(Some("fr"), false, &none), "fr");
+        assert_eq!(ui_language(Some("fr"), true, &none), "fr");
+        assert_eq!(ui_language(Some("en"), true, &fr_desktop), "en");
+        // English by default on a French desktop: no settings file yet (fresh install)…
+        assert_eq!(ui_language(None, false, &fr_desktop), "en");
+        assert_eq!(
+            ui_language(None, false, &[None, Some("fr_FR.UTF-8".into())]),
+            "en"
+        );
+        // …and the pre-0.4.2 default `system` that the user never chose.
+        assert_eq!(ui_language(Some("system"), false, &fr_desktop), "en");
+        // A deliberate "Follow the system" follows the desktop.
+        assert_eq!(ui_language(Some("system"), true, &fr_desktop), "fr");
+        assert_eq!(
+            ui_language(Some("system"), true, &[None, Some("fr_FR.UTF-8".into())]),
+            "fr"
+        );
         assert_eq!(
             ui_language(
-                None,
+                Some("system"),
+                true,
                 &[Some(String::new()), None, None, Some("C.UTF-8".into())]
             ),
             "en"
         );
-        assert_eq!(ui_language(Some("system"), &env(&["de_DE.UTF-8"])), "en");
-        assert_eq!(ui_language(None, &none), "en");
+        assert_eq!(
+            ui_language(Some("system"), true, &env(&["de_DE.UTF-8"])),
+            "de"
+        );
+        // a desktop language without a shipped translation: English
+        assert_eq!(
+            ui_language(Some("system"), true, &env(&["nl_NL.UTF-8"])),
+            "en"
+        );
+        assert_eq!(ui_language(Some("system"), true, &none), "en");
+        assert_eq!(ui_language(Some("xx"), true, &fr_desktop), "en");
+        // any registered language (registry spelling), translated or not; LANGUAGE preferences
+        assert_eq!(ui_language(Some("pt_br"), true, &none), "pt-BR");
+        assert_eq!(ui_language(Some("ja"), false, &fr_desktop), "ja");
+        assert_eq!(
+            ui_language(Some("system"), true, &env(&["xx_YY:fr_FR:en"])),
+            "fr"
+        );
+        // a shipped translation has its own tray labels; an unknown code falls back to English
+        assert_eq!(tray_label("ja", "quit"), "OpenDive を終了");
+        assert_eq!(tray_label("xx", "quit"), tray_label("en", "quit"));
         assert_eq!(tray_label("fr", "settings"), "Réglages…");
         assert_eq!(tray_label("en", "show"), "Show OpenDive");
         for k in [

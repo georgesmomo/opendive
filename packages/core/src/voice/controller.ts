@@ -28,7 +28,8 @@ import { analyseSpeech, isLikelyHallucination, normaliseSpeech } from './speech'
 import { focusNearVoice, isMuteCommand, isSteerSentence, resolveIsolation, taskCommand, taskCommandIn, type TaskCommand } from './isolation';
 import { judgeUtterance, UserVoiceRange } from './judge';
 import { RealtimeNotImplementedError } from './realtime';
-import { isResumeCommand, isStopCommand, matchWakePhrase } from './wake';
+import { isResumeCommand, isStopCommand } from './phrases';
+import { matchWakePhrase } from './wake';
 
 export interface VoiceControllerOptions {
   /** A barge-in utterance shorter than this is a false start: dropped, not sent. Default 400. */

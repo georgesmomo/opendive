@@ -12,7 +12,8 @@ ui_backend wayland
 export NO_AT_BRIDGE=0 GTK_A11Y=atspi LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8 LANGUAGE=fr_FR:fr
 
 D="$XDG_DATA_HOME/dev.opendive.app"; C="$XDG_CONFIG_HOME/dev.opendive.app"; mkdir -p "$D" "$C"
-printf '{"settings":{"onboardingDone":true,"lastSeenVersion":"%s","providers":[{"id":"mock","kind":"openai-compatible","label":"OpenAI-compatible","enabled":true,"baseUrl":"http://127.0.0.1:9","apiKeyRef":"mock-api-key"}],"roles":{"orchestrator":{"providerId":"mock","model":"agent-model"}}}}' "$(<"$E2E_ROOT/VERSION")" >"$D/settings.json"
+# French interface chosen by the user (the default is English): the targets below have French names
+printf '{"settings":{"general":{"language":"fr","languageSet":true},"onboardingDone":true,"lastSeenVersion":"%s","providers":[{"id":"mock","kind":"openai-compatible","label":"OpenAI-compatible","enabled":true,"baseUrl":"http://127.0.0.1:9","apiKeyRef":"mock-api-key"}],"roles":{"orchestrator":{"providerId":"mock","model":"agent-model"}}}}' "$(<"$E2E_ROOT/VERSION")" >"$D/settings.json"
 printf '{"secrets":{"mock-api-key":"sk-e2e-secret"}}' >"$C/secrets.json"; chmod 600 "$C/secrets.json"
 
 # visible rectangle of a top-level X window: its frame window when Mutter framed it, else itself

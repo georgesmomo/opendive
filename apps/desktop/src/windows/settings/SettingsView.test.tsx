@@ -64,14 +64,13 @@ describe('settings shell', () => {
     expect(screen.getByTestId('page')).toHaveTextContent('about');
   });
 
-  it('theme and language switchers write the settings store', async () => {
-    const { store } = mount();
-    await userEvent.click(screen.getByRole('combobox', { name: 'Theme' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Dark' }));
-    expect(store.getState().settings.general.theme).toBe('dark');
-    await userEvent.click(screen.getByRole('combobox', { name: 'Language' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Français' }));
-    expect(store.getState().settings.general.language).toBe('fr');
+  it('General is the first page; the sidebar language button (readable in any language) opens it', async () => {
+    mount();
+    expect(SETTINGS_PAGES[0]).toBe('general');
+    const btn = screen.getByTestId('sidebar-language');
+    expect(btn).toHaveTextContent('Language · Langue: English');
+    await userEvent.click(btn);
+    expect(screen.getByTestId('page')).toHaveTextContent('general');
   });
 
   it('shows the version in the sidebar footer; clicking it opens About', async () => {

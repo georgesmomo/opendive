@@ -135,6 +135,12 @@ Not available yet; tracked in the [roadmap](ROADMAP.md): Homebrew (cask) for mac
 
 On the very first launch the panel says "Connect a model to get started"; click **Set up**, or send any message, and the settings open on the **Get started** wizard (Welcome, Provider, Key, Test, Models, Permissions, Shortcuts, Done). You can skip any step and come back later.
 
+The interface starts in **English** whatever your system's language. The first line of the Welcome step has a
+**"Language · Langue"** list (each language written in its own name, e.g. "Français"): pick yours there before
+reading on, or later in Settings → General. The change applies at once to the panel, Settings, the overlay and the
+tray menu. The language you *speak* is separate: by default it is your desktop's language (Settings → Voice →
+Spoken language → "System language").
+
 1. **Pick a provider.** Choose OpenAI, Anthropic, Google, DeepSeek, OpenRouter, Ollama, or any OpenAI-compatible endpoint. See [PROVIDERS.md](PROVIDERS.md).
 2. **Paste an API key.** It is stored in your operating system's keychain, never in the settings file. If no keychain is reachable, it goes to an owner-only file instead (see [where data lives](#uninstall-and-where-data-lives)). Local providers need no key.
 3. **Test the connection.** OpenDive checks that the endpoint answers and the key works, and lists the models the provider offers.

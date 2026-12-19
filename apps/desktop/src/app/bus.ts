@@ -12,6 +12,7 @@ import { isTauri } from './window-kind';
 
 /** Ids of the settings pages, in sidebar order. */
 export const SETTINGS_PAGES = [
+  'general',
   'get-started',
   'providers',
   'models',

@@ -108,11 +108,11 @@ export function Transcript() {
           ))}
           {thinking && <ThinkingRow detail={detail} />}
           {partial && (
-            <div className="od-enter flex justify-end pl-10" data-testid="partial-transcript">
-              <div className="max-w-full rounded-2xl rounded-br-md border border-dashed border-brand/60 bg-brand-soft px-3.5 py-2 text-base italic text-dim">
-                <Mic aria-hidden className="mr-1.5 inline size-3.5 -translate-y-px text-brand-text" />
+            <div className="od-enter flex justify-end ps-10" data-testid="partial-transcript">
+              <div dir="auto" className="max-w-full rounded-2xl rounded-ee-md border border-dashed border-brand/60 bg-brand-soft px-3.5 py-2 text-base italic text-dim">
+                <Mic aria-hidden className="me-1.5 inline size-3.5 -translate-y-px text-brand-text" />
                 {partial}
-                <span aria-hidden className="ml-0.5 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-brand [animation:od-pulse-dot_0.9s_ease-in-out_infinite]" />
+                <span aria-hidden className="ms-0.5 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-brand [animation:od-pulse-dot_0.9s_ease-in-out_infinite]" />
               </div>
             </div>
           )}

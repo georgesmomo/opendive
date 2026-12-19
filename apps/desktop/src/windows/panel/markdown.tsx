@@ -98,9 +98,9 @@ export function Markdown({ text }: { text: string }) {
         }
         const List = b.kind;
         return (
-          <List key={bi} className={`my-1.5 space-y-0.5 pl-5 ${b.kind === 'ul' ? 'list-disc marker:text-brand' : 'list-decimal marker:text-dim'}`}>
+          <List key={bi} className={`my-1.5 space-y-0.5 ps-5 ${b.kind === 'ul' ? 'list-disc marker:text-brand' : 'list-decimal marker:text-dim'}`}>
             {b.items.map((it, ii) => (
-              <li key={ii} className="pl-0.5">
+              <li key={ii} className="ps-0.5">
                 {renderInline(it, `${bi}-${ii}`)}
               </li>
             ))}

@@ -16,10 +16,12 @@ import {
   isLikelyHallucination,
   isResumeCommand,
   iso639,
+  languageOption,
   normaliseSpeech,
   parseWav,
   pcmChunkFromInt16,
   resolveVoiceLanguage,
+  systemSpeechLanguage,
 } from '../../src/voice/index';
 
 /** French speech (OpenAI TTS "Combien font douze plus trente ?", 24 kHz mono), as the native layer delivers it. */
@@ -157,12 +159,39 @@ describe('voice language', () => {
     expect(resolveVoiceLanguage(s('fr', 'de-DE'))).toBe('de-DE');
   });
 
-  it('new installs default to "ui"; a saved "auto" the user never chose is migrated once, a chosen one is kept', () => {
-    expect(parseSettings({}).settings.voice.language).toBe('ui');
-    expect(parseSettings({ version: 1, voice: { language: 'auto' } }).settings.voice.language).toBe('ui');
+  it('"system" (the default) is the desktop language when speech recognition supports it, whatever the interface language', () => {
+    // fresh profile on a French desktop: English interface, French speech
+    expect(resolveVoiceLanguage(s('en', 'system'), 'fr-FR')).toBe('fr');
+    expect(resolveVoiceLanguage(s('en', 'system'), 'fr_FR.UTF-8')).toBe('fr');
+    expect(resolveVoiceLanguage(s('fr', 'system'), 'en-US')).toBe('en');
+    expect(resolveVoiceLanguage(s('en', 'system'), 'nb-NO')).toBe('no');
+    // a locale the recognisers do not take as a hint, or none: the interface language
+    expect(resolveVoiceLanguage(s('fr', 'system'), 'C')).toBe('fr');
+    expect(resolveVoiceLanguage(s('en', 'system'), 'xx-YY')).toBe('en');
+    expect(resolveVoiceLanguage(s('en', 'system'), '')).toBe('en');
+    expect(resolveVoiceLanguage(s('system', 'system'), 'de-DE')).toBe('de');
+    // "ui" keeps following the interface, not the desktop
+    expect(resolveVoiceLanguage(s('en', 'ui'), 'fr-FR')).toBe('en');
+    expect(systemSpeechLanguage('es-MX')).toBe('es');
+    expect(systemSpeechLanguage('C.UTF-8')).toBeUndefined();
+    expect(languageOption('system')).toBeUndefined();
+  });
+
+  it('new installs default to "system"; a saved "auto" or "ui" the user never chose is migrated once, a chosen one is kept', () => {
+    expect(parseSettings({}).settings.voice.language).toBe('system');
+    expect(parseSettings({ version: 1, voice: { language: 'auto' } }).settings.voice.language).toBe('system');
+    expect(parseSettings({ version: 1, voice: { language: 'ui' } }).settings.voice.language).toBe('system');
     const chosen = parseSettings({ version: 1, voice: { language: 'auto', languageSet: true } }).settings.voice;
     expect(chosen.language).toBe('auto');
+    const chosenUi = parseSettings({ version: 1, voice: { language: 'ui', languageSet: true } }).settings.voice;
+    expect(chosenUi.language).toBe('ui');
     expect(parseSettings({ version: 1, voice: { language: 'es' } }).settings.voice.language).toBe('es');
+    // the 0.4.1 owner's profile shape: interface "system" and voice "ui", neither chosen →
+    // English interface, voice still French on a French desktop
+    const old = parseSettings({ version: 1, general: { language: 'system' }, voice: { language: 'ui' } }).settings;
+    expect(old.general.language).toBe('en');
+    expect(old.voice.language).toBe('system');
+    expect(resolveVoiceLanguage(old, 'fr-FR')).toBe('fr');
   });
 
   it('barge-in is off by default; a saved "on" the user never chose (old default) is migrated, a chosen one is kept', () => {
@@ -202,11 +231,11 @@ describe('voice language', () => {
   it('the old STT-role language hint is migrated once into voice.language (or dropped), never kept', () => {
     // the user's profile shape: voice.language "auto" never chosen, UI language "system"
     const user = parseSettings({ version: 1, general: { language: 'system' }, voice: { language: 'auto' }, roles: { stt: { providerId: 'openai', model: 'whisper-1' } } }).settings;
-    expect(user.voice.language).toBe('ui');
+    expect(user.voice.language).toBe('system');
     expect(resolveVoiceLanguage(user, 'fr-FR')).toBe('fr');
     const withUi = parseSettings({ version: 1, voice: { language: 'auto' }, roles: { stt: { providerId: 'openai', model: 'whisper-1', language: 'ui' } } }).settings;
     expect((withUi.roles.stt as { language?: string }).language).toBeUndefined();
-    expect(withUi.voice.language).toBe('ui');
+    expect(withUi.voice.language).toBe('system');
     const withFr = parseSettings({ version: 1, voice: { language: 'auto' }, roles: { stt: { providerId: 'openai', model: 'whisper-1', language: 'fr' } } }).settings;
     expect(withFr.voice).toMatchObject({ language: 'fr', languageSet: true });
     expect((withFr.roles.stt as { language?: string }).language).toBeUndefined();

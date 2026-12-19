@@ -1,68 +1,66 @@
 #!/usr/bin/env bash
-# Scenario 7 — First run: empty config → the panel offers "Set up"; Enter opens Settings on Get started.
+# Scenario 7 — First run on a French desktop: empty config → the panel, in English (the default),
+# offers "Set up"; Enter opens Settings on Get started; the user chooses "Français" on the first screen
+# of the wizard (the whole set-up then runs in French, which proves the live switch) and goes through
+# provider, key, test, models, permissions, shortcuts. Elements are found by role + accessible name.
 # Exploration mode: E2E_STEP=n stops after screenshot n (used while writing the UI walk-through).
 source "$E2E_ROOT/e2e/lib/common.sh"
+source "$E2E_ROOT/e2e/lib/ui.sh"
+ui_backend x11
+export LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8 LANGUAGE=fr_FR:fr
+SJ="$XDG_DATA_HOME/dev.opendive.app/settings.json"
+SECRETS="$XDG_CONFIG_HOME/dev.opendive.app/secrets.json"
 
 e2e_start first-run --no-seed
 shot 1-panel
+ui_wait_text "Connect a model to get started" 20 && pass "fresh profile on a French desktop: the panel is in English" || fail "panel not in English on first run"
 panel_send "hello"
 wait_window '^OpenDive Settings$' 30 && pass "settings window opened after the first message" || { fail "settings window did not open"; e2e_finish; }
 SETTINGS="$WIN_ID"
 sleep 3
 shot 2-get-started
-xdotool windowfocus "$SETTINGS" 2>/dev/null
-# The coordinates below were measured with Settings centred at (472,234); since 17 Dec the window is
-# placed clear of the panel, so they are shifted by where it really is (scenario 11 finds its targets
-# in the accessibility tree instead).
-eval "$(xdotool getwindowgeometry --shell "$SETTINGS" | sed 's/^/S_/')"
-DX=$((S_X - 472)); DY=$((S_Y - 234))
-click() { xdotool mousemove $(($1 + DX)) $(($2 + DY)) click 1; sleep 0.8; }
-click 1331 852     # Let's start
+S_IN=(--in "OpenDive Settings")
+ui_wait 10 "${S_IN[@]}" --role button "Let's start" >/dev/null && pass "Get started is in English" || fail "Get started not in English"
+ui_language_is en && pass "the language choice is on the first screen, English checked" || fail "no language choice on the first screen"
+ui_language fr
+ui_wait 10 "${S_IN[@]}" --role button "C'est parti" >/dev/null && pass "Français switches the wizard to French live" || fail "wizard not French after choosing Français"
+shot 2b-get-started-fr
+ui_tap "${S_IN[@]}" --role button "C'est parti"
 shot 3-provider
-click 1270 530     # OpenAI-compatible (any base URL)
+ui_tap "${S_IN[@]}" --role button "Compatible OpenAI"
 sleep 1
 shot 4-key
-click 1076 580     # Base URL
-xdotool type --delay 20 -- "$MOCK_BASE"
-xdotool key Return; sleep 0.5
-click 1027 678     # API key
-xdotool type --delay 20 -- "sk-e2e-secret"
-sleep 2            # let the webview consume the last keystrokes before the click (slow when the machine is loaded)
-click 1302 676     # Save key
-sleep 1
+ui_tap "${S_IN[@]}" --role textbox --exact "URL de base"; ui_key ctrl+a; ui_type "$MOCK_BASE"
+ui_tap "${S_IN[@]}" --role textbox --exact "Clé API"; ui_type "sk-e2e-secret"
+ui_tap "${S_IN[@]}" --role button "Enregistrer la clé"
+ui_wait 10 "${S_IN[@]}" --role button --exact "Remplacer" >/dev/null && pass "key saved from the UI" || fail "key not saved"
 shot 5-key-filled
-click 1349 854     # Next (the plain-text key-file warning makes the Key step taller)
-sleep 1
+ui_tap "${S_IN[@]}" --role button --exact "Suivant"
 shot 6-test
-click 857 496      # Test connection (re-run explicitly)
-sleep 1.5
-click 1349 628     # Next
+ui_wait_text "Connecté" 30 && pass "connection test passes" || fail "connection test did not pass"
+ui_tap "${S_IN[@]}" --role button --exact "Suivant"
 sleep 1.5
 shot 7-models
-# orchestrator: pick the (only) provider if none is chosen, then the model, found by accessible name
-source "$E2E_ROOT/e2e/lib/ui.sh"
-if ui_text 'Choose a provider'; then
-  ui_tap --role combobox "Orchestrator - Provider"; ui_tap --role listitem "OpenAI-compatible"; sleep 1
+# an OpenAI-compatible server has no recommended models: pick the provider if needed, then the model
+if ui_text 'Choisir un fournisseur'; then
+  ui_tap --role combobox "Orchestrateur - Fournisseur"; ui_tap --role listitem "OpenAI-compatible"; sleep 1
 fi
 shot 9-model-picker
-ui_tap --role textbox "Orchestrator - Model id"; xdotool key ctrl+a; xdotool type --delay 20 -- "agent-model"; sleep 1; xdotool key Tab
+ui_tap "${S_IN[@]}" --role textbox "Orchestrateur - Identifiant"; ui_key ctrl+a; ui_type "agent-model"; ui_key Tab
 sleep 1
 shot 10-model-typed
-xdotool mousemove $((1070 + DX)) $((700 + DY)); xdotool click --repeat 12 --delay 60 5; sleep 0.8   # scroll to the bottom
+eval "$(xdotool getwindowgeometry --shell "$SETTINGS" | sed 's/^/S_/')"
+seek() { UI_SEEK_MAX_Y=$((S_Y + S_HEIGHT - 10)) ui_seek $((S_X + S_WIDTH / 2 + 100)) $((S_Y + 400)) "${S_IN[@]}" --role button --exact "$1"; sleep 1.5; }
 shot 11-models-picked
-click 1349 874     # Next → Permissions
-sleep 1.5
+seek "Suivant"     # → Permissions
 shot 12-permissions
-click 1349 847     # Next → Shortcuts
-sleep 1.5
+seek "Suivant"     # → Shortcuts
 shot 13-shortcuts
-click 1345 718     # Finish
-sleep 1.5
+seek "Terminer"
+ui_wait 15 "${S_IN[@]}" --role button "Ouvrir le panneau" >/dev/null && pass "onboarding finished (last step shown, in French)" || fail "no final onboarding step"
 shot 14-done
 
 # ── what ended up on disk ──
-SJ="$XDG_DATA_HOME/dev.opendive.app/settings.json"
-SECRETS="$XDG_CONFIG_HOME/dev.opendive.app/secrets.json"
 for _ in $(seq 40); do grep -q '"onboardingDone": *true' "$SJ" 2>/dev/null && break; sleep 0.25; done
 settings="$(cat "$SJ" 2>/dev/null)"
 assert_contains "settings.json: onboardingDone" "$settings" '"onboardingDone": true'
@@ -70,6 +68,8 @@ assert_contains "settings.json: provider kind" "$settings" '"openai-compatible"'
 assert_contains "settings.json: provider base URL = the mock" "$settings" "$MOCK_BASE"
 assert_contains "settings.json: orchestrator model" "$settings" 'agent-model'
 assert_contains "settings.json: provider references its key" "$settings" 'apiKeyRef'
+assert_contains "settings.json: the interface language chosen in the wizard" "$settings" '"language": "fr"'
+assert_contains "settings.json: … marked as the user's choice" "$settings" '"languageSet": true'
 assert_not_contains "settings.json holds no secret" "$settings" 'sk-e2e-secret'
 assert_contains "secrets file holds the key" "$(cat "$SECRETS" 2>/dev/null)" 'sk-e2e-secret'
 mode="$(stat -c %a "$SECRETS" 2>/dev/null)"
@@ -77,8 +77,9 @@ mode="$(stat -c %a "$SECRETS" 2>/dev/null)"
 grep -q "GET /v1/models" "$OUT/http.log" && pass "model discovery hit the mock (Test connection / Browse)" || fail "no /models request"
 grep -q "auth=true" "$OUT/http.log" && pass "the saved key was sent to the server" || fail "no authorized request"
 
-# ── and the app now answers ──
+# ── and the app now answers, in French ──
 xdotool key --window "$SETTINGS" alt+F4 2>/dev/null; sleep 1
+ui_wait 10 --role textbox --exact "Message à OpenDive" >/dev/null && pass "the panel is in French after the wizard" || fail "panel not French after the wizard"
 panel_click_composer
 xdotool key Return
 wait_audit assistant-message "Hello from the mock model" 60 && pass "after onboarding the panel talks to the configured model" || fail "no answer after onboarding"

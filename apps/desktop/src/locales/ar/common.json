@@ -1,0 +1,25 @@
+{
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "وكيل للتحكم بالحاسوب",
+    "comment": "وكيل مفتوح المصدر يرى الشاشة ويستمع إليك ويتحكم بالحاسوب بأي نموذج لغوي",
+    "keywords": "وكيل;مساعد;صوت;أتمتة;ذكاء اصطناعي;agent;ai;",
+    "actionToggle": "إظهار اللوحة أو إخفاؤها",
+    "actionSettings": "الإعدادات",
+    "actionStop": "إيقاف الوكيل"
+  },
+  "tray": {
+    "hide": "إخفاء",
+    "show": "إظهار OpenDive",
+    "alwaysOnTop": "دائمًا في المقدمة",
+    "mode": "الوضع",
+    "act": "تنفيذ",
+    "guide": "إرشاد",
+    "ask": "سؤال",
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "stop": "إيقاف",
+    "settings": "الإعدادات…",
+    "quit": "إنهاء OpenDive"
+  }
+}

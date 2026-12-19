@@ -18,7 +18,8 @@
  * ------------------------------------------------------------------ */
 
 @theme inline {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  /* --od-font: Geist, then the system fonts of each script (see the :lang() rules below) */
+  --font-sans: var(--od-font);
   --font-heading: var(--font-sans);
   --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -215,6 +216,43 @@
   --chart-4: oklch(0.7 0.18 25);
   --chart-5: oklch(0.74 0.008 250);
   --input: oklch(1 0 0 / 0.2);
+}
+
+/* Interface font per script. Geist covers Latin (and is used first everywhere: digits, product
+   names); the scripts it lacks fall back to the system fonts, chosen by the document language so
+   Han characters get Chinese / Japanese / Korean shapes as appropriate. Linux: Noto (fonts-noto-core,
+   fonts-noto-cjk), macOS and Windows: their system fonts. Any other glyph: system-ui, sans-serif. */
+:root {
+  --od-font: 'Geist Variable', ui-sans-serif, system-ui, 'Noto Sans', 'Segoe UI', 'Noto Sans Arabic', 'Noto Sans Devanagari',
+    'Noto Sans CJK SC', sans-serif;
+}
+:root:lang(zh) {
+  --od-font: 'Geist Variable', 'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+}
+:root:lang(ja) {
+  --od-font: 'Geist Variable', 'Noto Sans CJK JP', 'Source Han Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo UI', system-ui, sans-serif;
+}
+:root:lang(ko) {
+  --od-font: 'Geist Variable', 'Noto Sans CJK KR', 'Source Han Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+}
+:root:lang(ar) {
+  --od-font: 'Geist Variable', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', system-ui, sans-serif;
+}
+:root:lang(hi) {
+  --od-font: 'Geist Variable', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', system-ui, sans-serif;
+}
+:root:lang(ru) {
+  --od-font: 'Geist Variable', ui-sans-serif, system-ui, 'Noto Sans', 'Segoe UI', sans-serif;
+}
+
+/* Right-to-left interfaces: code, keys, model ids, URLs and version labels stay left-to-right
+   islands inside the mirrored layout. */
+[dir='rtl'] .font-mono,
+[dir='rtl'] kbd,
+[dir='rtl'] input[type='url'],
+[dir='rtl'] input[type='password'] {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 @layer base {

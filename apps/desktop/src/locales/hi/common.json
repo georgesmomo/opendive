@@ -1,0 +1,25 @@
+{
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "कंप्यूटर चलाने वाला एजेंट",
+    "comment": "किसी भी LLM के साथ काम करने वाला ओपन-सोर्स वॉइस और स्क्रीन एजेंट, जो आपका कंप्यूटर चलाता है",
+    "keywords": "एजेंट;असिस्टेंट;वॉइस;ऑटोमेशन;ai;",
+    "actionToggle": "पैनल दिखाएँ/छिपाएँ",
+    "actionSettings": "सेटिंग्स",
+    "actionStop": "एजेंट को रोकें"
+  },
+  "tray": {
+    "hide": "छिपाएँ",
+    "show": "OpenDive दिखाएँ",
+    "alwaysOnTop": "हमेशा ऊपर रखें",
+    "mode": "मोड",
+    "act": "करें",
+    "guide": "गाइड",
+    "ask": "पूछें",
+    "pause": "पॉज़",
+    "resume": "जारी रखें",
+    "stop": "रोकें",
+    "settings": "सेटिंग्स…",
+    "quit": "OpenDive बंद करें"
+  }
+}

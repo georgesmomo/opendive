@@ -3,8 +3,9 @@
 # GNOME Shell, OpenDive through XWayland, a native Wayland app (target.py). Every click and keystroke
 # goes through Mutter's RemoteDesktop like a real mouse and keyboard; targets in OpenDive's panel are
 # found in the accessibility tree (e2e/lib/ui.sh).
-#   1. first launch (empty profile, French): the panel asks to connect a model, "Configurer" opens
-#      Settings, and the onboarding is clicked through in the UI: provider, key typed in the field,
+#   1. first launch (empty profile, French desktop): the panel, in English by default, asks to connect
+#      a model, "Set up" opens Settings, "Français" is chosen on the first screen (live switch), and the
+#      onboarding is clicked through in French in the UI: provider, key typed in the field,
 #      connection test, models (economy preset with gpt-5.4-mini, otherwise the recommended
 #      defaults), permissions, shortcuts, finish.
 #   2. task in the native app while the hand moves right after Send (no pause) → done, text arrived
@@ -43,14 +44,20 @@ act '{"type":"click","at":{"x":300,"y":560}}'   # the user was typing in the tar
 app_start || { tail -20 "$OUT/app.log"; fail "panel window never mapped"; finish; }
 sleep 3
 shot 01-first-launch
-ui_wait_text "Connectez un modèle pour commencer" 30 && pass "first launch in French asks to connect a model" || fail "no French set-up prompt"
-ui_tap --role button --exact "Configurer"
-wait_window '^OpenDive Settings$' 30 && pass "Configurer opens Settings (GNOME)" || fail "Settings did not open"
+# English by default on this French desktop; Français is chosen on the first screen of the set-up
+ui_wait_text "Connect a model to get started" 30 && pass "first launch on a French desktop is in English" || fail "no English set-up prompt"
+ui_tap --role button --exact "Set up"
+wait_window '^OpenDive Settings$' 30 && pass "Set up opens Settings (GNOME)" || fail "Settings did not open"
 SETTINGS="$WIN_ID"; sleep 2
 shot 02-settings
 SJ="$XDG_DATA_HOME/dev.opendive.app/settings.json"
 # the onboarding, clicked through like a user (targets found by role + name in the accessibility tree)
 S_IN=(--in "OpenDive Settings")
+ui_wait 10 "${S_IN[@]}" --role button "Let's start" >/dev/null && ui_language_is en && pass "the wizard is in English, language choice on its first screen (GNOME)" || fail "no English wizard / language choice"
+ui_language fr
+ui_wait 10 "${S_IN[@]}" --role button "C'est parti" >/dev/null && pass "Français switches Settings to French live (GNOME)" || fail "Settings not French after choosing Français"
+ui_wait_text "Connectez un modèle pour commencer" 10 && pass "the panel follows the switch live (GNOME)" || fail "panel not French after the switch"
+shot 02b-settings-fr
 ui_tap "${S_IN[@]}" --role button "C'est parti" || fail "no 'C'est parti'"
 if [[ "$PROVIDER" == openai ]]; then
   ui_tap "${S_IN[@]}" --role button "OpenAI Nécessite"

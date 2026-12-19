@@ -1,0 +1,25 @@
+{
+  "title": "Настройки OpenDive",
+  "nav": "Разделы настроек",
+  "sidebarSubtitle": "Настройки",
+  "versionAria": "OpenDive версии {{version}}. Открыть раздел «О программе»",
+  "language": "Язык",
+  "theme": "Тема",
+  "system": "Системная",
+  "light": "Светлая",
+  "dark": "Тёмная",
+  "pages": {
+    "general": "Общие",
+    "get-started": "Начало работы",
+    "providers": "Провайдеры",
+    "models": "Модели",
+    "capture": "Захват экрана",
+    "voice": "Голос",
+    "shortcuts": "Сочетания клавиш",
+    "safety": "Безопасность",
+    "skills": "Навыки",
+    "instructions": "Инструкции",
+    "history": "История",
+    "about": "О программе"
+  }
+}

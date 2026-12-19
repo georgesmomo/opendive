@@ -20,7 +20,7 @@ avec votre propre clé d'API (OpenAI, Claude, Gemini, OpenRouter…) ou un modè
   <img src="docs/screenshots/readme-confirm-sensitive-action.png" width="760"
        alt="Le panneau d'OpenDive à côté d'une calculatrice. L'agent va cliquer sur la touche 7 et affiche une carte « Approve this action? » avec les boutons Approve et Deny, le compteur d'étapes et un bouton Stop rouge.">
 </p>
-<p align="center"><sub>La vraie application, session de test Linux sans écran, modèle de test scripté : le modèle a déclaré le clic sensible, d'où la carte de confirmation. Interface en anglais ici, elle existe aussi en français. Des vidéos de démonstration arrivent.</sub></p>
+<p align="center"><sub>La vraie application, session de test Linux sans écran, modèle de test scripté : le modèle a déclaré le clic sensible, d'où la carte de confirmation. Interface en anglais ici (la langue par défaut) ; elle existe aussi en français (Réglages → Général). Des vidéos de démonstration arrivent.</sub></p>
 
 OpenDive est une alternative indépendante et open source à **ChatGPT Skydive** et aux autres agents d'utilisation
 de l'ordinateur (*computer use*). Il n'est **ni affilié à OpenAI, Anthropic, Google ou Microsoft, ni approuvé par
@@ -211,7 +211,16 @@ inaccessible, dans un fichier lisible par vous seul, non chiffré). Le fichier j
   par écrit et vous continuez à parler), deux choix mémorisés.
 - **Moteurs vocaux** : tout point d'accès de transcription et de synthèse compatible OpenAI, Groq, Deepgram,
   ElevenLabs, ou entièrement sur l'appareil (Whisper, Supertonic 3, détection de voix Silero ; téléchargés à la
-  demande). Interface en français et en anglais.
+  demande). La langue parlée suit par défaut celle de votre bureau, quelle que soit la langue de l'interface.
+- **Langues de l'interface** : anglais (par défaut sur tous les systèmes), français, espagnol, portugais (Brésil),
+  allemand, italien, chinois simplifié, japonais, coréen, hindi, russe et arabe (de droite à gauche). Changez-la dans
+  Réglages → Général → « Language · Langue », ou dès le premier écran de la configuration — le changement est
+  immédiat, sans redémarrage. Les commandes vocales (stop, attends, reprends, oui, non, coupe le micro) sont
+  comprises dans toutes. L'anglais et le français sont écrits par le projet ; **les dix autres sont des traductions
+  automatiques, pas encore relues par des locuteurs natifs** : si un mot est faux, bizarre ou coupé,
+  [ouvrez un ticket](https://github.com/georgesmomo/opendive/issues) avec une capture, ou corrigez le fichier
+  vous-même — ajouter ou corriger une langue ne demande que des fichiers de données
+  ([docs/TRANSLATING.md](docs/TRANSLATING.md)).
 - **Pas encore là** : un modèle vocal temps réel parole à parole (le type de modèle qu'utilise Skydive), et un mot
   d'activation fiable (expérimental).
 

@@ -21,7 +21,7 @@ export function VersionLabel() {
           data-testid="version-label"
           aria-label={t('version.aria', { version: info.version })}
           onClick={() => panel.openSettings('about')}
-          className="pointer-events-auto -ml-0.5 inline-flex max-[399px]:hidden h-6 min-w-0 shrink items-center gap-1.5 overflow-hidden rounded-md px-1.5 font-mono text-2xs leading-none text-faint transition-colors hover:bg-surface-sunken hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+          className="pointer-events-auto -ms-0.5 inline-flex max-[399px]:hidden h-6 min-w-0 shrink items-center gap-1.5 overflow-hidden rounded-md px-1.5 font-mono text-2xs leading-none text-faint transition-colors hover:bg-surface-sunken hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
         >
           <span className="truncate">v{info.version}</span>
           <ChannelBadge channel={info.channel} />

@@ -1,0 +1,25 @@
+{
+  "appName": "OpenDive",
+  "launcher": {
+    "genericName": "コンピューター操作エージェント",
+    "comment": "画面を見て、声にも応える、あらゆる LLM に対応したオープンソースのコンピューター操作エージェント",
+    "keywords": "エージェント;アシスタント;音声;自動化;ai;agent;",
+    "actionToggle": "パネルを表示/非表示",
+    "actionSettings": "設定",
+    "actionStop": "エージェントを停止"
+  },
+  "tray": {
+    "hide": "非表示",
+    "show": "OpenDive を表示",
+    "alwaysOnTop": "常に手前に表示",
+    "mode": "モード",
+    "act": "実行",
+    "guide": "ガイド",
+    "ask": "質問",
+    "pause": "一時停止",
+    "resume": "再開",
+    "stop": "停止",
+    "settings": "設定…",
+    "quit": "OpenDive を終了"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$comment": "The interface languages of OpenDive: the web UI (apps/desktop/src/i18n), the native side (tray menu, apps/desktop/src-tauri/build.rs) and the docs read this file. Adding a language = one entry here + the folder apps/desktop/src/locales/<code>/ (see docs/TRANSLATING.md). code: BCP 47 tag, also the folder name. speech: the language code given to speech recognition. scripts: Unicode scripts a transcript in this language is written in (a transcript mostly in another script is noise). complete: true once every key of English is translated and reviewed (the completeness test enforces it); an incomplete language is hidden from the language list unless it is the current one. pseudo: test-only locales generated from English at run time, never listed for users.",
+  "languages": [
+    { "code": "en", "nativeName": "English", "englishName": "English", "dir": "ltr", "speech": "en", "scripts": ["Latin"], "complete": true },
+    { "code": "fr", "nativeName": "Français", "englishName": "French", "dir": "ltr", "speech": "fr", "scripts": ["Latin"], "complete": true },
+    { "code": "es", "nativeName": "Español", "englishName": "Spanish", "dir": "ltr", "speech": "es", "scripts": ["Latin"], "complete": true },
+    { "code": "pt-BR", "nativeName": "Português (Brasil)", "englishName": "Portuguese (Brazil)", "dir": "ltr", "speech": "pt", "scripts": ["Latin"], "complete": true },
+    { "code": "de", "nativeName": "Deutsch", "englishName": "German", "dir": "ltr", "speech": "de", "scripts": ["Latin"], "complete": true },
+    { "code": "it", "nativeName": "Italiano", "englishName": "Italian", "dir": "ltr", "speech": "it", "scripts": ["Latin"], "complete": true },
+    { "code": "zh-CN", "nativeName": "简体中文", "englishName": "Chinese (Simplified)", "dir": "ltr", "speech": "zh", "scripts": ["Han"], "complete": true },
+    { "code": "ja", "nativeName": "日本語", "englishName": "Japanese", "dir": "ltr", "speech": "ja", "scripts": ["Han", "Hiragana", "Katakana"], "complete": true },
+    { "code": "ko", "nativeName": "한국어", "englishName": "Korean", "dir": "ltr", "speech": "ko", "scripts": ["Hangul", "Han"], "complete": true },
+    { "code": "ru", "nativeName": "Русский", "englishName": "Russian", "dir": "ltr", "speech": "ru", "scripts": ["Cyrillic"], "complete": true },
+    { "code": "ar", "nativeName": "العربية", "englishName": "Arabic", "dir": "rtl", "speech": "ar", "scripts": ["Arabic"], "complete": true },
+    { "code": "hi", "nativeName": "हिन्दी", "englishName": "Hindi", "dir": "ltr", "speech": "hi", "scripts": ["Devanagari"], "complete": true },
+    { "code": "en-XA", "nativeName": "Ëñglîšh (pseudo, +40 %)", "englishName": "Pseudo-locale: longer text", "dir": "ltr", "speech": "en", "scripts": ["Latin"], "complete": true, "pseudo": true },
+    { "code": "ar-XB", "nativeName": "English (pseudo, right-to-left)", "englishName": "Pseudo-locale: right-to-left", "dir": "rtl", "speech": "en", "scripts": ["Latin"], "complete": true, "pseudo": true }
+  ]
+}

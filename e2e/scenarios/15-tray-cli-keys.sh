@@ -43,13 +43,13 @@ first="$(head -1 "$OUT/tray-menu.txt")"
 [[ "$(cut -f2 <<<"$first")" == "OpenDive $VER"* ]] && pass "tray menu: the first line is '$(cut -f2 <<<"$first")'" || fail "tray menu: first line is '$first' (expected OpenDive $VER…)"
 [[ "$(cut -f3 <<<"$first")" == disabled ]] && pass "tray menu: the version line is disabled (a label, not a command)" || fail "tray menu: the version line is not disabled: $first"
 
-# ── tray menu (French desktop: the menu is in French) ──
+# ── tray menu (the seeded profile chose French: the menu is in French) ──
 menu_has() { tray menu "$SNI" | awk -F'\t' '{ print $2 }' | grep -qxF -- "$1"; }
 fr_ok=1
 for l in "Masquer" "Toujours au premier plan" "Mode" "Agir" "Guider" "Demander" "Pause" "Arrêter" "Réglages…" "Quitter OpenDive"; do
   menu_has "$l" || { fr_ok=0; fail "tray menu: no French entry '$l'"; }
 done
-((fr_ok)) && pass "tray menu in French on a French desktop"
+((fr_ok)) && pass "tray menu in French for a French interface"
 [[ "$(tray_state Arrêter)" == disabled ]] && pass "tray: Arrêter disabled while idle" || fail "tray: Arrêter state while idle: $(tray_state Arrêter)"
 tray click "$SNI" "Masquer"; sleep 1.5
 visible && fail "tray Masquer: panel still visible" || pass "tray Masquer hides the panel"
@@ -70,10 +70,11 @@ tray click "$SNI" "Réglages…"; sleep 2
 wait_window '^OpenDive Settings$' 15 && pass "tray Réglages… opens Settings" || fail "tray Réglages… did not open Settings"
 # the interface language switched to English in Settings: the tray menu follows at once
 sleep 1.5
-ui_tap --role combobox --exact "Langue"; ui_tap --role listitem --exact "English"
+ui_tap --role button --exact "Général"
+ui_language en
 for _ in $(seq 20); do menu_has "Settings…" && break; sleep 0.25; done
 menu_has "Settings…" && menu_has "Quit OpenDive" && menu_has "Hide" && pass "tray menu follows a live switch to English" || fail "tray menu after switching to English: $(tray menu "$SNI" | awk -F'\t' '{print $2}' | tr '\n' '|')"
-ui_tap --role combobox --exact "Language"; ui_tap --role listitem --exact "Français"
+ui_language fr
 for _ in $(seq 20); do menu_has "Réglages…" && break; sleep 0.25; done
 menu_has "Réglages…" && pass "tray menu back to French" || fail "tray menu not back to French: $(tray menu "$SNI" | awk -F'\t' '{print $2}' | tr '\n' '|')"
 close_settings

@@ -1,0 +1,424 @@
+{
+  "status": {
+    "idle": "就绪",
+    "listening": "聆听中",
+    "transcribing": "转写中",
+    "thinking": "思考中",
+    "acting": "执行中",
+    "speaking": "播报中",
+    "awaiting-confirmation": "需要批准",
+    "awaiting-user": "等你回复",
+    "paused": "已暂停",
+    "error": "出错",
+    "stopped": "就绪 · 任务已停止"
+  },
+  "mode": {
+    "label": "模式",
+    "act": "执行",
+    "guide": "引导",
+    "ask": "提问",
+    "actHint": "执行：智能体代你操作",
+    "guideHint": "引导：智能体告诉你该点哪里",
+    "askHint": "提问：智能体只回答有关屏幕的问题"
+  },
+  "capture": {
+    "capture": "截图",
+    "video": "视频",
+    "captureHint": "屏幕变化时会截图",
+    "videoHint": "视频模式：持续传输屏幕画面（费用更高）"
+  },
+  "voice": {
+    "unavailable": "语音不可用",
+    "hold": "按住说话",
+    "tapToTalk": "点击后说话（再次点击结束）",
+    "tapToStopHint": "停顿后会自动停止，也可再次点击麦克风",
+    "startListening": "开始聆听",
+    "stopListening": "停止聆听",
+    "idleHint": "语音模式：点击麦克风说话，停顿后自动停止（也可按住“按住说话”快捷键）",
+    "openSettings": "语音设置",
+    "openProviders": "服务商",
+    "conversation": {
+      "listening": "正在聆听…",
+      "working": "马上处理…",
+      "speaking": "正在回答…",
+      "muted": "麦克风已静音",
+      "hint": "直接说话 · Esc：返回打字",
+      "speakingHint": "麦克风已关闭 · 点击可打断我",
+      "mutedHint": "点击麦克风继续说话",
+      "mute": "麦克风静音（保持语音模式）",
+      "unmute": "取消麦克风静音",
+      "interrupt": "打断回答并说话",
+      "pausedSpoken": "因为你使用了鼠标，任务已暂停。请说“继续”，或点击“继续”按钮。",
+      "pausedByVoiceSpoken": "已暂停。请说“继续”以继续，或说“停止”结束任务。",
+      "autoMuted": "麦克风已静音（我正在处理）",
+      "textOnlyHint": "以文字回答",
+      "replyAloudOff": "关闭语音回答（改用文字回答）",
+      "replyAloudOn": "开启语音回答",
+      "doneSpoken": "完成。",
+      "errorSpoken": "我没能完成：{{message}}",
+      "confirmSpoken": "这一步需要你先同意：请说“是”或“否”。",
+      "needsModelsStt": "语音模式需要语音识别：请在“设置 → 模型”中选择语音转文字模型，或在“设置 → 语音”中安装本地模型。",
+      "needsModelsTts": "语音模式需要语音合成：请在“设置 → 模型”中选择文字转语音模型，或在“设置 → 语音”中安装本地模型。",
+      "needsModelsBoth": "语音模式需要语音识别和语音合成：请在“设置 → 模型”中为这些角色选择模型，或在“设置 → 语音”中安装本地模型。",
+      "openModels": "模型"
+    },
+    "isolation": {
+      "voice": "人声",
+      "noise": "噪声",
+      "meterHint": "人声隔离：彩色条表示被识别为你的声音，灰色条表示噪声和远处的人声（设置 → 语音 → 人声隔离）",
+      "duringTask": "可随时说话",
+      "duringTaskCommands": "现在只响应“停止”“等一下”等",
+      "adapted": "已识别轻声说话",
+      "ignored": {
+        "far-voice": "未采纳：声音太远",
+        "noise-transcript": "未采纳：噪声",
+        "busy": "未采纳：此时只接受指令",
+        "unclear": "未采纳：内容太短"
+      },
+      "command": {
+        "stop": "已通过语音停止",
+        "pause": "已通过语音暂停 · 说“继续”",
+        "resume": "已继续",
+        "confirm": "已通过语音确认",
+        "deny": "已通过语音拒绝",
+        "steer": "已听到，正在调整",
+        "mute": "已通过语音将麦克风静音"
+      }
+    },
+    "notices": {
+      "quiet-voice": "我听到一个清晰但较远的声音，已将其忽略。如果是你在说话：请靠近麦克风、调高输入音量，或选择较弱的人声隔离（设置 → 语音）。",
+      "low-input": "我几乎听不到你的声音：麦克风音量很低。请在系统声音设置中调高输入音量（或在语音设置中换一个麦克风）。"
+    },
+    "state": {
+      "off": "语音已关闭",
+      "idle": "可以聆听",
+      "armed": "正在等待指令",
+      "listening": "正在聆听…",
+      "transcribing": "正在转写…",
+      "waiting-agent": "已发送，等待智能体",
+      "speaking": "正在播报…"
+    },
+    "phase": {
+      "off": "语音已关闭",
+      "idle": "就绪",
+      "listening": "正在聆听…",
+      "transcribing": "正在转写…",
+      "thinking": "正在思考…",
+      "speaking": "正在播报…",
+      "error": "语音出现问题"
+    },
+    "errors": {
+      "voice-disabled": "语音已关闭。请在语音设置中开启。",
+      "realtime-unavailable": "实时语音引擎暂不可用：请在语音设置中选择“管线”引擎。",
+      "no-device": "未找到麦克风。请接入麦克风，或在语音设置中选择其他输入设备。",
+      "permission": "OpenDive 无权使用麦克风。请在系统设置中允许访问麦克风，然后重试。",
+      "device": "麦克风已停止工作（{{detail}}）。请在语音设置中检查输入设备。",
+      "no-audio": "麦克风完全没有声音。请检查它是否已静音，以及是否选对了输入设备。",
+      "no-speech": "我什么也没听到。请点击麦克风并说话，或在语音设置中检查麦克风音量。",
+      "too-short": "没有录到内容：说话时请按住“按住说话”快捷键，或直接点击一次麦克风。",
+      "empty-transcript": "我听到了声音，但没能识别出文字。请靠近麦克风再试一次。",
+      "stt": "语音识别失败：{{detail}}",
+      "stt-timeout": "语音识别耗时过长。请检查网络连接，或选择其他语音转文字模型。",
+      "tts": "语音合成失败：{{detail}}",
+      "playback": "无法通过扬声器播放回答：{{detail}}",
+      "agent": "无法发送请求：{{detail}}",
+      "conversation-stopped": "连续多次失败后，语音模式已停止（见上一条消息）。请检查网络连接或设置，然后再次点击“切换到语音”。"
+    }
+  },
+  "composer": {
+    "label": "发给 OpenDive 的消息",
+    "placeholder": "说说你想在屏幕上做什么，或输入 / 调用技能",
+    "placeholder_act": "要我做什么？输入 / 调用技能",
+    "placeholder_guide": "你想学会做什么？",
+    "placeholder_ask": "问问屏幕上的内容",
+    "steer": "为正在运行的任务补充指令",
+    "send": "发送",
+    "switchToText": "切换到打字",
+    "switchToVoice": "切换到语音"
+  },
+  "slash": { "label": "技能", "help": "↑ ↓ 选择 · Tab 或 Enter 插入 · Esc 关闭" },
+  "newConversation": {
+    "label": "新对话",
+    "tooltip": "新对话（{{keys}}）",
+    "voiceHint": "语音对话期间不可用",
+    "voiceBlocked": "请先退出语音对话（Esc），再开始新对话。",
+    "confirmTitle": "有任务正在运行",
+    "confirmText": "开始新对话会停止当前任务。当前对话会保留在“设置 › 历史记录”中。",
+    "confirmStart": "停止并开始",
+    "confirmCancel": "取消"
+  },
+  "header": {
+    "pause": "暂停",
+    "resume": "继续",
+    "stop": "停止",
+    "settings": "设置",
+    "collapse": "隐藏对话",
+    "expand": "显示对话",
+    "pin": "保持置顶",
+    "unpin": "取消置顶",
+    "minimize": "最小化",
+    "hide": "隐藏到托盘",
+    "model": "模型：{{model}}",
+    "modelHint": "当前使用的模型 · 点击更换"
+  },
+  "run": { "step": "第 {{n}} 步", "stepOf": "第 {{n}}/{{max}} 步" },
+  "dismiss": "关闭",
+  "version": {
+    "aria": "OpenDive 版本 {{version}}。打开“关于”",
+    "hint": "点击查看详情和更新说明"
+  },
+  "updateNotice": {
+    "text": "OpenDive 已更新到 {{version}}。",
+    "action": "查看新内容"
+  },
+  "empty": {
+    "title": "有什么可以帮你？",
+    "lead": {
+      "act": "我能看到你的屏幕，并代你使用鼠标和键盘。用日常的话描述任务就行。",
+      "guide": "我会一步步告诉你该点哪里，不会动任何东西。",
+      "ask": "屏幕上的任何内容都可以问我。我只回答，不会点击。"
+    },
+    "try": "试试",
+    "examples": {
+      "act": [
+        "打开计算器，计算 12 × 30",
+        "按日期重命名桌面上的截图",
+        "回复最新一封邮件，说我会到场",
+        "在系统设置中开启深色模式"
+      ],
+      "guide": [
+        "教我怎么更换壁纸",
+        "Wi-Fi 设置在哪里？",
+        "怎样把这份文档导出为 PDF？"
+      ],
+      "ask": [
+        "我的屏幕上现在有什么？",
+        "用三点概括这个页面",
+        "这条错误信息是什么意思？"
+      ]
+    },
+    "shortcuts": {
+      "toggle": "显示或隐藏 OpenDive",
+      "talk": "按住说话",
+      "stop": "停止智能体",
+      "skills": "运行技能"
+    }
+  },
+  "shortcutFailures": {
+    "text": "这些快捷键无法注册：{{ids}}。可能已被其他应用占用。",
+    "action": "去修改"
+  },
+  "setup": {
+    "title": "连接模型即可开始",
+    "hint": "请在设置中选择服务商和模型。",
+    "action": "去设置"
+  },
+  "boot": {
+    "failed": "OpenDive 无法启动",
+    "retry": "重试"
+  },
+  "transcript": {
+    "label": "对话",
+    "emptyTitle": "要我做什么？",
+    "emptyHint": "描述一个任务，或按住麦克风说话。随时连按两次 Esc 可让我停下。",
+    "viaVoice": "语音输入",
+    "thinking": "思考中",
+    "jumpToLatest": "最新动态"
+  },
+  "tool": { "running": "运行中", "ok": "完成", "failed": "失败" },
+  "step": {
+    "target": { "label": "“{{label}}”", "element": "元素 #{{n}}", "here": "当前位置" },
+    "direction": { "up": "上", "down": "下", "left": "左", "right": "右" },
+    "keys": {
+      "enter": "Enter", "return": "Enter", "escape": "Esc", "esc": "Esc", "tab": "Tab", "space": "空格", "backspace": "Backspace",
+      "delete": "Delete", "insert": "Insert", "home": "Home", "end": "End", "pageup": "Page Up", "pagedown": "Page Down",
+      "up": "上方向键", "down": "下方向键", "left": "左方向键", "right": "右方向键",
+      "ctrl": "Ctrl", "control": "Ctrl", "shift": "Shift", "alt": "Alt", "meta": "Meta", "super": "Super", "cmd": "Cmd", "cmdorctrl": "Ctrl/Cmd"
+    },
+    "screenshot": { "now": "查看屏幕", "ok": "已查看屏幕" },
+    "click": {
+      "single": { "now": "点击 {{target}}", "ok": "已点击 {{target}}" },
+      "double": { "now": "双击 {{target}}", "ok": "已双击 {{target}}" },
+      "triple": { "now": "三击 {{target}}", "ok": "已三击 {{target}}" },
+      "right": { "now": "右键单击 {{target}}", "ok": "已右键单击 {{target}}" },
+      "middle": { "now": "中键单击 {{target}}", "ok": "已中键单击 {{target}}" }
+    },
+    "type": {
+      "plain": { "now": "输入“{{text}}”", "ok": "已输入“{{text}}”" },
+      "into": { "now": "在 {{target}} 中输入“{{text}}”", "ok": "已在 {{target}} 中输入“{{text}}”" }
+    },
+    "press": {
+      "key": { "now": "按下 {{combo}}", "ok": "已按下 {{combo}}" },
+      "shortcut": { "now": "按下 {{combo}}", "ok": "已按下 {{combo}}" }
+    },
+    "scroll": {
+      "plain": { "now": "向{{direction}}滚动", "ok": "已向{{direction}}滚动" },
+      "over": { "now": "在 {{target}} 上向{{direction}}滚动", "ok": "已在 {{target}} 上向{{direction}}滚动" }
+    },
+    "drag": { "now": "将 {{from}} 拖到 {{to}}", "ok": "已将 {{from}} 拖到 {{to}}" },
+    "move_mouse": { "now": "指向 {{target}}", "ok": "已指向 {{target}}" },
+    "open_app": { "now": "打开 {{name}}", "ok": "已打开 {{name}}" },
+    "list_windows": { "now": "列出已打开的窗口", "ok": "已列出已打开的窗口" },
+    "focus_window": { "now": "切换到窗口 {{id}}", "ok": "已切换到窗口 {{id}}" },
+    "wait": {
+      "plain": { "now": "等待 {{s}} 秒", "ok": "已等待 {{s}} 秒" },
+      "untilChange": { "now": "最多等待 {{s}} 秒，直到屏幕变化", "ok": "已等待屏幕变化（最多 {{s}} 秒）" }
+    },
+    "read_clipboard": { "now": "读取剪贴板", "ok": "已读取剪贴板" },
+    "write_clipboard": { "now": "将“{{text}}”复制到剪贴板", "ok": "已将“{{text}}”复制到剪贴板" },
+    "annotate": {
+      "now_other": "在屏幕上显示 {{count}} 个标注",
+      "ok_other": "已在屏幕上显示 {{count}} 个标注"
+    },
+    "clear_annotations": { "now": "清除标注", "ok": "已清除标注" },
+    "ask_user": { "now": "提问：{{question}}", "ok": "已提问：{{question}}" },
+    "use_skill": { "now": "使用技能“{{id}}”", "ok": "已使用技能“{{id}}”" },
+    "read_skill_resource": { "now": "读取技能文件 {{path}}", "ok": "已读取技能文件 {{path}}" },
+    "done": { "now": "完成", "ok": "完成" },
+    "read_page": {
+      "all": { "now": "读取页面", "ok": "已读取页面" },
+      "find": { "now": "在页面中查找“{{text}}”", "ok": "已在页面中查找“{{text}}”" }
+    },
+    "activate_item": {
+      "label": { "now": "打开“{{label}}”", "ok": "已打开“{{label}}”" },
+      "number": { "now": "打开页面项 #{{n}}", "ok": "已打开页面项 #{{n}}" }
+    },
+    "open_url": { "now": "打开网址 {{url}}", "ok": "已打开网址 {{url}}" },
+    "note": { "now": "记一条笔记", "ok": "已记笔记" }
+  },
+  "frame": {
+    "note": "截图（{{reason}}）· {{size}} · {{bytes}}",
+    "looked": "已查看屏幕",
+    "lookedMany": "已查看屏幕 ×{{count}}",
+    "reason": {
+      "initial": "首次查看",
+      "changed": "屏幕变化",
+      "after-action": "操作之后",
+      "requested": "按需请求",
+      "interval": "定时刷新"
+    }
+  },
+  "skill": { "activated": "技能：{{name}}" },
+  "confirmation": {
+    "title": "批准此操作？",
+    "approve": "批准",
+    "deny": "拒绝",
+    "approved": "已批准：{{action}}",
+    "denied": "已拒绝：{{action}}",
+    "expired": "未回复：{{action}}",
+    "kinds": {
+      "send-message": "敏感操作：发送消息",
+      "delete": "敏感操作：删除内容",
+      "payment": "敏感操作：付款或购买",
+      "credentials": "敏感操作：密码或凭据",
+      "install": "敏感操作：安装软件",
+      "shell": "敏感操作：Shell 命令",
+      "publish": "敏感操作：发布或发帖",
+      "system-settings": "敏感操作：更改系统设置"
+    }
+  },
+  "question": {
+    "title": "OpenDive 需要补充一个信息",
+    "choices": "建议的回答",
+    "answerLabel": "你的回答",
+    "placeholder": "输入你的回答",
+    "send": "回答"
+  },
+  "takeover": {
+    "title": "已暂停：你接管了操作",
+    "byMouse": "智能体正在使用鼠标时你动了鼠标，所以它在等待。点击“继续”让它接着做，或点击“停止”结束任务。",
+    "byKeyboard": "智能体正在使用键盘时你进行了输入，所以它在等待。点击“继续”让它接着做，或点击“停止”结束任务。",
+    "resume": "继续",
+    "stop": "停止",
+    "autoResume": "{{s}} 秒后自动继续…",
+    "stayPaused": "保持暂停",
+    "resolved": "你接管了操作；智能体已继续。",
+    "stopped": "你接管了操作；任务已停止。",
+    "ended": "你接管了操作；任务已结束。"
+  },
+  "blocked": { "title": "操作已拦截" },
+  "blockedReason": {
+    "blockList": "“{{app}}”在你的已阻止应用列表中：智能体不会操作它。你可以在“设置 → 安全”中修改该列表。",
+    "allowList": "“{{app}}”不在你的允许应用列表中（设置 → 安全）：智能体不会操作它。",
+    "self": "智能体绝不会在 OpenDive 窗口中执行操作。",
+    "unknownApp": "无法识别目标应用，而当前只允许控制已允许的应用：操作被拒绝。",
+    "stepLimit": "已达到 {{n}} 步的上限：任务停止。你可以在“设置 → 安全”中提高上限。",
+    "mode": "此模式下不允许该操作。",
+    "sessionBudget": "已达到本次会话的花费上限（${{spent}} / ${{cap}}）：任务停止。请在“设置 → 安全 → 预算”中提高或取消上限后继续。",
+    "dailyBudget": "已达到每日花费上限（${{spent}} / ${{cap}}）：任务停止。请在“设置 → 安全 → 预算”中提高或取消上限后继续。"
+  },
+  "error": { "title": "出了点问题", "retry": "重试", "openSettings": "打开设置" },
+  "usage": {
+    "line_other": "{{count}} 次模型调用 · 输入 {{input}} · 输出 {{output}}"
+  },
+  "done": { "stats_other": "{{count}} 步 · {{duration}}" },
+  "errors": {
+    "loop": {
+      "failure": "模型一直在重复一个失败的操作（{{what}}），任务已停止。请换个说法，或试试能力更强的模型。",
+      "no-effect": "模型一直在重复一个对屏幕没有任何效果的操作（{{what}}），任务已停止。请换个说法，或试试能力更强的模型。"
+    },
+    "capture": { "failed": "屏幕捕获失败：{{error}}" },
+    "detail": "（服务商消息：{{detail}}）",
+    "retryAfter": "约 {{s}} 秒后重试。",
+    "visionPrefix": "视觉模型：",
+    "modelIssue": {
+      "text": "{{role}}{{reason}}{{fix}}",
+      "role": {
+        "orchestrator": "编排模型是 {{model}}（{{provider}}）。",
+        "vision": "视觉模型是 {{model}}（{{provider}}）。",
+        "fast": "快速模型是 {{model}}（{{provider}}）。"
+      },
+      "reason": {
+        "realtime-only": "它是实时语音对语音模型，无法回答聊天请求。",
+        "stt-only": "它是语音转文字模型，不是聊天模型。",
+        "tts-only": "它是文字转语音模型，不是聊天模型。",
+        "audio-chat": "它是音频聊天模型，无法读取截图或调用工具。",
+        "search-no-tools": "它是联网搜索模型，无法调用工具。",
+        "image-model": "它用于生成图像，不是聊天模型。",
+        "embedding-model": "它是嵌入模型，不是聊天模型。",
+        "moderation-model": "它是内容审核模型，不是聊天模型。",
+        "no-tools": "它无法调用工具，因此不能点击或输入。",
+        "no-vision": "它无法读取图像。",
+        "not-chat": "它不是聊天模型。"
+      }
+    },
+    "roleRefused": {
+      "orchestrator": "任务未开始：编排模型 {{model}} 无法在此使用。请查看消息框上方的提示，一键修复。",
+      "vision": "任务未开始：视觉模型 {{model}} 无法在此使用。请查看消息框上方的提示，一键修复。",
+      "fast": "任务未开始：快速模型 {{model}} 无法在此使用。请查看消息框上方的提示，一键修复。"
+    },
+    "role": {
+      "fix": "改用 {{model}}：点击“修复”，或前往“设置 → 模型”。",
+      "fixManual": "请在“设置 → 模型”中选择其他模型。",
+      "missing-orchestrator": "尚未设置编排模型。请在“设置 → 模型”中选择一个。",
+      "fixButton": "修复：改用 {{model}}",
+      "openModels": "打开模型设置"
+    },
+    "llm": {
+      "invalid-key": "{{provider}} 拒绝了 API 密钥（HTTP {{status}}）。请在“设置 → 服务商”中检查密钥是否正确、是否有效，以及是否有权使用此模型。",
+      "missing-key": "{{provider}} 需要 API 密钥。请在“设置 → 服务商”中添加。",
+      "model-not-found": "{{provider}} 未向此账户提供模型“{{model}}”。请在“设置 → 模型”中选择其他模型。",
+      "quota": "{{provider}}：账户余额不足或已超出配额。请到服务商网站充值或提高额度，然后重试。",
+      "rate-limit": "{{provider}} 收到的请求过多（触发速率限制）。请稍等片刻后重试。",
+      "unreachable": "无法连接 {{provider}}。请检查网络连接、基础 URL，或代理/防火墙。",
+      "timeout": "{{provider}} 未能及时响应。请重试。",
+      "bad-base-url": "{{provider}} 返回了“未找到”：“设置 → 服务商”中的基础 URL 可能有误。",
+      "server-error": "{{provider}} 发生内部错误（HTTP {{status}}）。请稍后重试。",
+      "content-filter": "{{provider}} 的内容过滤器拦截了该请求。",
+      "bad-request": "{{provider}} 拒绝了该请求（HTTP {{status}}）。",
+      "invalid-key_unnamed": "服务商拒绝了 API 密钥（HTTP {{status}}）。请在“设置 → 服务商”中检查密钥是否正确、是否有效，以及是否有权使用此模型。",
+      "missing-key_unnamed": "该服务商需要 API 密钥。请在“设置 → 服务商”中添加。",
+      "model-not-found_unnamed": "服务商未向此账户提供模型“{{model}}”。请在“设置 → 模型”中选择其他模型。",
+      "quota_unnamed": "服务商账户余额不足或已超出配额。请到服务商网站充值或提高额度，然后重试。",
+      "rate-limit_unnamed": "服务商收到的请求过多（触发速率限制）。请稍等片刻后重试。",
+      "unreachable_unnamed": "无法连接服务商。请检查网络连接、基础 URL，或代理/防火墙。",
+      "timeout_unnamed": "服务商未能及时响应。请重试。",
+      "bad-base-url_unnamed": "服务商返回了“未找到”：“设置 → 服务商”中的基础 URL 可能有误。",
+      "server-error_unnamed": "服务商发生内部错误（HTTP {{status}}）。请稍后重试。",
+      "content-filter_unnamed": "服务商的内容过滤器拦截了该请求。",
+      "bad-request_unnamed": "服务商拒绝了该请求（HTTP {{status}}）。",
+      "provider-disabled": "服务商 {{provider}} 已停用。请在“设置 → 服务商”中启用，或选择其他模型。",
+      "unknown-provider": "此模型的服务商已不在配置中。请在“设置 → 模型”中选择其他模型。"
+    }
+  }
+}

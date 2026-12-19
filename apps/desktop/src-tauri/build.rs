@@ -100,7 +100,48 @@ fn emit_build_info() {
     }
 }
 
+/// The language registry and each language's `common.json` (tray menu, launcher), embedded for the
+/// native side (`src/i18n.rs`): `$OUT_DIR/locales.rs`. A language folder added under
+/// `src/locales/` is picked up here, no code change.
+fn emit_locales() {
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
+    let locales = manifest.join("../src/locales");
+    let registry = manifest.join("../../../packages/core/src/i18n/languages.json");
+    println!("cargo:rerun-if-changed={}", locales.display());
+    println!("cargo:rerun-if-changed={}", registry.display());
+    let mut entries: Vec<(String, PathBuf)> = std::fs::read_dir(&locales)
+        .map(|rd| {
+            rd.flatten()
+                .filter_map(|e| {
+                    let common = e.path().join("common.json");
+                    common.is_file().then(|| {
+                        println!("cargo:rerun-if-changed={}", common.display());
+                        (e.file_name().to_string_lossy().into_owned(), common)
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    entries.sort();
+    let mut code = format!(
+        "pub static LANGUAGE_REGISTRY: &str = include_str!({:?});\npub static COMMON_LOCALES: &[(&str, &str)] = &[\n",
+        registry.display().to_string()
+    );
+    for (lang, path) in entries {
+        code.push_str(&format!(
+            "    ({lang:?}, include_str!({:?})),\n",
+            path.display().to_string()
+        ));
+    }
+    code.push_str("];\n");
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default()).join("locales.rs");
+    if std::fs::read_to_string(&out).ok().as_deref() != Some(code.as_str()) {
+        let _ = std::fs::write(out, code);
+    }
+}
+
 fn main() {
     emit_build_info();
+    emit_locales();
     tauri_build::build()
 }

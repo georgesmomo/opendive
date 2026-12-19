@@ -8,6 +8,7 @@ import { useSettings } from '@/settings/store';
 import { NumberRow, SelectRow, SliderRow, SwitchRow } from './components/fields';
 import { Notice, Page, PageHeader, Section } from './components/layout';
 import { formatPricing, useResolvedModel } from './lib/models';
+import { fmtCompact, fmtInt, fmtNumber, fmtPercent, unitLabel } from '@/i18n/format';
 
 /** The model that receives the screenshots: the vision role, else the orchestrator. */
 function useImageModel() {
@@ -40,19 +41,19 @@ export function VideoCostDialog({ open, onCancel, onConfirm }: { open: boolean; 
         </DialogHeader>
         <div className="space-y-2 rounded-md border border-line bg-surface-2 p-3 text-sm" data-testid="video-estimate">
           <div className="text-xs text-dim">
-            {t('capture.videoWarning.basis', { fps: capture.video.fps, width, height, model: binding ? binding.model : t('capture.videoWarning.noModel') })}
+            {t('capture.videoWarning.basis', { fps: fmtNumber(capture.video.fps, { maximumFractionDigits: 1 }), width: fmtInt(width), height: fmtInt(height), model: binding ? binding.model : t('capture.videoWarning.noModel') })}
           </div>
-          <div>{t('capture.videoWarning.images', { count: Math.round(est.imagesPerHour), tokens: est.tokensPerHour >= 1e6 ? `${(est.tokensPerHour / 1e6).toFixed(1)}M` : `${Math.round(est.tokensPerHour / 1000)}k` })}</div>
+          <div>{t('capture.videoWarning.images', { count: Math.round(est.imagesPerHour), tokens: fmtCompact(est.tokensPerHour) })}</div>
           {free ? (
             <div className="font-medium">{t('capture.videoWarning.free')}</div>
           ) : usd === undefined ? (
             <div className="font-medium text-warn">{binding ? t('capture.videoWarning.unknownPricing', { model: binding.model }) : t('capture.videoWarning.noModelPricing')}</div>
           ) : (
-            <div className="font-medium">{t('capture.videoWarning.cost', { usd: usd < 0.01 ? '<0.01' : usd.toFixed(2) })}</div>
+            <div className="font-medium">{t('capture.videoWarning.cost', { usd: usd < 0.01 ? `<${fmtNumber(0.01, { minimumFractionDigits: 2 })}` : fmtNumber(usd, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</div>
           )}
           {pricing && !free && <div className="text-xs text-dim">{t('capture.videoWarning.priceBasis', { price: formatPricing(pricing) })}</div>}
         </div>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-dim">
+        <ul className="list-disc space-y-1 ps-5 text-xs text-dim">
           <li>{t('capture.videoWarning.tip1')}</li>
           <li>{t('capture.videoWarning.tip2', { sec: capture.video.autoOffIdleSec })}</li>
         </ul>
@@ -120,8 +121,8 @@ export function CapturePage() {
         />
         {capture.strategy === 'adaptive' && (
           <>
-            <NumberRow label={t('capture.minInterval')} hint={t('capture.minIntervalHint')} unit="ms" value={capture.minIntervalMs} min={50} max={60000} step={50} integer onCommit={(v) => update({ capture: { minIntervalMs: v } })} />
-            <NumberRow label={t('capture.maxInterval')} hint={t('capture.maxIntervalHint')} unit="ms" value={capture.maxIntervalMs} min={0} max={600000} step={500} integer onCommit={(v) => update({ capture: { maxIntervalMs: v } })} />
+            <NumberRow label={t('capture.minInterval')} hint={t('capture.minIntervalHint')} unit={unitLabel('millisecond')} value={capture.minIntervalMs} min={50} max={60000} step={50} integer onCommit={(v) => update({ capture: { minIntervalMs: v } })} />
+            <NumberRow label={t('capture.maxInterval')} hint={t('capture.maxIntervalHint')} unit={unitLabel('millisecond')} value={capture.maxIntervalMs} min={0} max={600000} step={500} integer onCommit={(v) => update({ capture: { maxIntervalMs: v } })} />
             <SliderRow
               label={t('capture.changeThreshold')}
               hint={t('capture.changeThresholdHint')}
@@ -129,13 +130,13 @@ export function CapturePage() {
               min={0.005}
               max={0.3}
               step={0.005}
-              format={(v) => `${(v * 100).toFixed(1)} %`}
+              format={(v) => fmtPercent(v, 1)}
               onChange={(v) => update({ capture: { changeThreshold: v } })}
             />
           </>
         )}
         {capture.strategy === 'fixed' && (
-          <NumberRow label={t('capture.fixedInterval')} hint={t('capture.fixedIntervalHint')} unit="ms" value={capture.fixedIntervalMs} min={100} max={600000} step={100} integer onCommit={(v) => update({ capture: { fixedIntervalMs: v } })} />
+          <NumberRow label={t('capture.fixedInterval')} hint={t('capture.fixedIntervalHint')} unit={unitLabel('millisecond')} value={capture.fixedIntervalMs} min={100} max={600000} step={100} integer onCommit={(v) => update({ capture: { fixedIntervalMs: v } })} />
         )}
       </Section>
 
@@ -186,7 +187,7 @@ export function CapturePage() {
 
       <Section title={t('capture.videoTitle')} description={t('capture.videoDescription')}>
         <NumberRow label={t('capture.fps')} hint={t('capture.fpsHint')} unit="fps" value={capture.video.fps} min={0.1} max={10} step={0.1} onCommit={(v) => update({ capture: { video: { fps: v } } })} />
-        <NumberRow label={t('capture.autoOff')} hint={t('capture.autoOffHint')} unit="s" value={capture.video.autoOffIdleSec} min={0} max={86400} integer onCommit={(v) => update({ capture: { video: { autoOffIdleSec: v } } })} />
+        <NumberRow label={t('capture.autoOff')} hint={t('capture.autoOffHint')} unit={unitLabel('second')} value={capture.video.autoOffIdleSec} min={0} max={86400} integer onCommit={(v) => update({ capture: { video: { autoOffIdleSec: v } } })} />
         <SwitchRow
           label={t('capture.ack')}
           hint={t('capture.ackHint')}

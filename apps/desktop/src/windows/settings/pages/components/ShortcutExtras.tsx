@@ -1,7 +1,10 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import type { ShortcutRegistration } from '../lib/shortcutRegistration';
 import { Notice } from './layout';
+
+/** A shell command inside a sentence: monospace, always left to right. */
+const COMMAND = <code dir="ltr" className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-foreground" />;
 
 /** Wayland explanation, registration failures and native errors. */
 export function ShortcutStatus({ reg }: { reg: ShortcutRegistration }) {
@@ -18,11 +21,12 @@ export function ShortcutStatus({ reg }: { reg: ShortcutRegistration }) {
       {wayland && (
         <Notice tone="warn" title={t('shortcuts.waylandTitle')}>
           <p>{t('shortcuts.wayland')}</p>
+          {/* whole sentences with the command as a placeholder: the translation decides where it goes */}
           <p className="mt-1">
-            {t('shortcuts.waylandCli')} <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-foreground">opendive --toggle</code>
+            <Trans t={t} i18nKey="shortcuts.waylandCommand" values={{ command: 'opendive --toggle' }} components={[COMMAND]} />
           </p>
           <p className="mt-1">
-            {t('shortcuts.waylandEscape')} <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-foreground">opendive --stop</code>
+            <Trans t={t} i18nKey="shortcuts.waylandStop" values={{ command: 'opendive --stop' }} components={[COMMAND]} />
           </p>
           <p className="mt-1">{t('shortcuts.waylandPtt')}</p>
           {reg.gnome && (

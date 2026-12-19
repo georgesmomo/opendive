@@ -13,13 +13,64 @@ export interface WakeMatch {
   distance: number;
 }
 
-/** Lower case, no diacritics, letters/digits only. */
-export function normalizeWord(w: string): string {
-  return w
-    .normalize('NFD')
-    .replace(/\p{M}+/gu, '')
+/**
+ * Scripts whose combining marks are diacritics that recognisers write or leave out at random
+ * (é/e, ё/е, й/и, Arabic short vowels and hamza): dropped. In other scripts the marks are part of
+ * the letters (Devanagari vowel signs, Japanese dakuten: "है" ≠ "हाँ", "が" ≠ "か"): kept.
+ */
+const DIACRITIC_BASES = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Hebrew}]/u;
+const MARK = /\p{M}/u;
+
+/**
+ * Traditional Chinese characters a recogniser writes for a Simplified Chinese command (whisper-1 and
+ * gpt-4o-mini-transcribe both do, even with language `zh`: "暫停一下", "繼續", "關閉麥克風"): folded to
+ * the simplified form. The characters of the command words (locales/zh-CN/voice.json); both sides of
+ * a comparison are folded, so a Japanese kanji that shares a code point stays consistent.
+ */
+const TRADITIONAL = new Map(
+  [...'來来務务請请別别動动夠够終终結结暫暂會会兒儿繼继續续執执著着幹干復复開开確确認认許许沒没問问題题對对絕绝這这樣样靜静麥麦風风關关閉闭聽听監监說说話话講讲點点讀读煩烦麼么謝谢現现馬马準准過过裡里還还麼么嗎吗']
+    .reduce<string[][]>((pairs, c, i, all) => (i % 2 ? pairs : [...pairs, [c, all[i + 1]!]]), []) as Array<[string, string]>,
+);
+const TRADITIONAL_RE = new RegExp(`[${[...TRADITIONAL.keys()].join('')}]`, 'gu');
+
+/**
+ * Unicode folding shared by every language: compatibility forms (full-width Latin, half-width
+ * kana), lower case, diacritics of the scripts above, and spelling variants a recogniser mixes up:
+ * Arabic ة/ه, ى/ي, ٱ/ا, tatweel, Persian ی/ک; Devanagari nukta, candrabindu, a nasal + virama
+ * written for the anusvara (बन्द = बंद) and long / short i and u (रूको = रुको); Traditional Chinese.
+ */
+export function foldText(s: string): string {
+  let out = '';
+  let base = '';
+  for (const ch of s.normalize('NFKC').normalize('NFD')) {
+    if (MARK.test(ch)) {
+      if (base && DIACRITIC_BASES.test(base)) continue;
+      if (ch === '़') continue; // Devanagari nukta: ज़ = ज
+      out += ch === 'ँ' ? 'ं' : ch; // candrabindu ≈ anusvara (हाँ / हां)
+      continue;
+    }
+    base = ch;
+    out += ch;
+  }
+  return out
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '');
+    .replace(/ـ/g, '')
+    .replace(/ة/g, 'ه')
+    .replace(/[ىی]/g, 'ي')
+    .replace(/ٱ/g, 'ا')
+    .replace(/ک/g, 'ك')
+    .replace(/[ङञणनम]्(?=[क-ह])/g, 'ं')
+    .replace(/ी/g, 'ि')
+    .replace(/ू/g, 'ु')
+    .replace(/ई/g, 'इ')
+    .replace(/ऊ/g, 'उ')
+    .replace(TRADITIONAL_RE, (c) => TRADITIONAL.get(c) ?? c);
+}
+
+/** Lower case, no diacritics (see `foldText`), letters, digits and the marks that belong to them. */
+export function normalizeWord(w: string): string {
+  return foldText(w).replace(/[^\p{L}\p{N}\p{M}]+/gu, '');
 }
 
 export function normalizeText(s: string): string {
@@ -102,31 +153,4 @@ export function matchWakePhrase(transcript: string, phrase: string): WakeMatch |
   return { matched: transcript.slice(first.start, last.end), rest, distance: best.d };
 }
 
-const STOP_PHRASES = [
-  // English
-  'stop', 'stop it', 'stop that', 'stop talking', 'please stop', 'cancel', 'cancel that', 'never mind', 'nevermind', 'shut up', 'be quiet', 'quiet', 'enough', 'that s enough', 'thats enough', 'abort',
-  // French
-  'arrete', 'arrete toi', 'arrete ca', 'arretez', 'stoppe', 'annule', 'annuler', 'tais toi', 'taisez vous', 'silence', 'laisse tomber', 'ca suffit', 'c est bon arrete', 'chut', 'stop stop',
-];
-
-const RESUME_PHRASES = [
-  // English
-  'resume', 'continue', 'go on', 'carry on', 'keep going', 'go ahead', 'go',
-  // French
-  'reprends', 'reprend', 'reprenez', 'reprendre', 'continue', 'continuez', 'vas y', 'allez y', 'tu peux reprendre', 'tu peux continuer', 'c est bon reprends', 'c est bon continue',
-];
-
-const commandKey = (text: string) =>
-  normalizeText(text.replace(/[-’']/g, ' ')).replace(/^(?:ok|okay|hey|please|stp|s il te plait|c est bon)\s+/, '').replace(/\s+(?:please|stp|s il te plait|now|maintenant)$/, '');
-
-/** True when the whole utterance is a "stop / cancel / be quiet" command (EN/FR). */
-export function isStopCommand(text: string): boolean {
-  const n = normalizeText(text.replace(/[-’']/g, ' ')).replace(/^(?:ok|okay|hey|please|stp|s il te plait)\s+/, '').replace(/\s+(?:please|stp|s il te plait|now|maintenant)$/, '');
-  return STOP_PHRASES.includes(n);
-}
-
-/** True when the whole utterance is a "resume / go on" command (EN/FR): resumes a paused task. */
-export function isResumeCommand(text: string): boolean {
-  const n = commandKey(text);
-  return RESUME_PHRASES.includes(n);
-}
+// The stop / resume command words are per language: ./phrases.ts (isStopCommand, isResumeCommand).

@@ -151,8 +151,11 @@ chat() { python3 -I "$E2E_ROOT/e2e/lib/chat.py" "$OUT/chat.jsonl" "$@"; }
 
 settle() { sleep "${1:-1.5}"; } # let the UI render the last event before a screenshot
 
+app_logfile() { find "$XDG_DATA_HOME" -name opendive.log 2>/dev/null | head -1; } # timestamped log of the app
 e2e_finish() {
   audit >"$OUT/audit.txt" 2>/dev/null
+  # The profile is deleted on exit: keep the timestamped log next to app.log (timings).
+  local lf; lf="$(app_logfile)"; [[ -n "$lf" ]] && cp "$lf" "$OUT/app-ts.log" 2>/dev/null
   shot final
   kill -0 "${APP_PID:-0}" 2>/dev/null || { [[ -n "${APP_PID:-}" ]] && fail "app died during the scenario"; }
   if grep -qiE "panicked" "$OUT/app.log" 2>/dev/null; then fail "panic in app.log"; fi

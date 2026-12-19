@@ -122,9 +122,10 @@ Field reference: [skills/README.md](skills/README.md); guide: [docs/SKILLS.md](d
 
 ## Adding a translation
 
-The UI ships in English and French. Locale files live in `apps/desktop/src/locales/<lang>/`. Copy the English files,
-keep the same keys, and translate only the values. Use the BCP 47 code as the folder name (for example `pt-BR`).
-Every new user-facing string needs both `en` and `fr`.
+The UI ships in English (default and fallback) and French. A language is one entry in
+`packages/core/src/i18n/languages.json` plus a folder `apps/desktop/src/locales/<code>/` (copy of `en/`, same keys,
+values translated); no code change. The full guide, plural rules, terms and the completeness test:
+[docs/TRANSLATING.md](docs/TRANSLATING.md). Every new user-facing string needs at least `en` and `fr`.
 
 ## Changelog
 

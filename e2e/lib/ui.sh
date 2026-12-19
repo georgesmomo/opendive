@@ -114,9 +114,58 @@ ui_tap() {
     return 1
   }
   set -- $xy
+  # UI_TAP_STAMP=file: the time of the click, epoch seconds (latency measured against the app's log)
+  [[ -n "${UI_TAP_STAMP:-}" ]] && printf '%s\n' "$EPOCHREALTIME" >"$UI_TAP_STAMP"
   ui_click "$1" "$2"
   sleep 0.8
 }
+# Either language: the last argument lists the accepted names separated by "|" (first visible wins),
+#   ui_tap_any --role button --exact "General|Général"
+ui_find_any() {
+  local rest=("${@:1:$#-1}") alts n
+  IFS='|' read -r -a alts <<<"${*: -1}"
+  for n in "${alts[@]}"; do ui_find "${rest[@]}" "$n" && return 0; done
+  return 1
+}
+ui_tap_any() {
+  local xy i
+  for ((i = 0; i < ${UI_WAIT:-15} * 2; i++)); do xy="$(ui_find_any "$@")" && break; sleep 0.5; done
+  [[ -n "$xy" ]] || {
+    UI_FAILS=$((${UI_FAILS:-0} + 1))
+    ui_tree >"$OUT/tree-miss-$UI_FAILS.txt" 2>&1
+    echo "[ui] not visible: $* (tree in tree-miss-$UI_FAILS.txt)"
+    return 1
+  }
+  set -- $xy
+  ui_click "$1" "$2"
+  sleep 0.8
+}
+# The interface language control (Settings → General, first screen of the wizard): a list named
+# "Language · Langue" whose entries are the languages in their own name ("English", "Français",
+# "日本語"…), plus "Follow the system". The Settings sidebar shows "Language · Langue: <name>".
+#   ui_language fr|en|system|<native name>   pick it (in whatever language the interface is now)
+#   ui_language_is fr|en|<native name>       true when the sidebar shows it as the current one
+_ui_lang_name() { case "$1" in en) echo English ;; fr) echo Français ;; *) echo "$1" ;; esac; }
+ui_language() {
+  local i
+  for i in 1 2; do # one retry: the popup sometimes opens late
+    ui_tap --role combobox --exact "Language · Langue" || return 1
+    sleep 0.6
+    local ok=1 name
+    if [[ "$1" == system ]]; then name="Follow the system|Suivre le système"; UI_WAIT=4 ui_tap_any --role listitem "$name" && ok=0
+    else name="$(_ui_lang_name "$1")"; UI_WAIT=4 ui_tap --role listitem --exact "$name" && ok=0; fi
+    if ((ok == 0)); then
+      # The first click on a just-opened list only hovers (focuses) the entry now and then (seen in
+      # the wizard: entry focused, list still open): Enter picks the focused entry, as a user would.
+      sleep 0.4
+      ui_find --role combobox --exact "Language · Langue" >/dev/null && ui_text 'Language · Langue" = ' && ui_find_any --role listitem "$name" >/dev/null && { ui_key Return; sleep 0.6; }
+      return 0
+    fi
+    ui_key Escape; sleep 0.5
+  done
+  return 1
+}
+ui_language_is() { ui_find --role combobox --exact "Language · Langue" >/dev/null && ui_text "Language · Langue: $(_ui_lang_name "$1")"; }
 ui_seek() { # ui_seek SX SY find-args…
   local sx=$1 sy=$2 xy i; shift 2
   for i in $(seq 30); do
@@ -130,7 +179,8 @@ ui_seek() { # ui_seek SX SY find-args…
 }
 # French typography puts a (narrow) no-break space before « : ; ? ! »: compare with plain spaces.
 # (the snapshot summary prints names with Rust's {:?}, which writes them as the escapes \u{a0} / \u{202f})
-_ui_norm() { sed 's/\xc2\xa0/ /g; s/\xe2\x80\xaf/ /g; s/\\u{a0}/ /g; s/\\u{202f}/ /g'; }
+# Other {:?} escapes (combining marks such as the Devanagari virama, "हिन\u{94d}दी") are decoded back.
+_ui_norm() { sed 's/\xc2\xa0/ /g; s/\xe2\x80\xaf/ /g; s/\\u{a0}/ /g; s/\\u{202f}/ /g' | perl -CS -pe 's/\\u\{([0-9a-fA-F]+)\}/chr(hex($1))/ge'; }
 ui_text() {
   local needle
   needle="$(printf '%s' "$1" | _ui_norm)"

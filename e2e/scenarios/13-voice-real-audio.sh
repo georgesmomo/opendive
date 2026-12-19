@@ -28,7 +28,18 @@
 #             mute/unmute, leave by the button, Esc and hiding the panel (mic released each time).
 # Other env: E2E_STT_MODEL (whisper-1), E2E_TTS_MODEL (tts-1), E2E_AGENT=openai (real agent model,
 # E2E_AGENT_MODEL gpt-5.4-mini), E2E_VOICE_LANGUAGE (seeded voice.language; unset = app default).
+# Language: by default the shape of a fresh profile on a French desktop — the interface is English
+# (the app default, nothing seeded) and the desktop locale is French (E2E_DESKTOP_LANG, default
+# fr_FR.UTF-8): the speech fixtures are French and must be transcribed as French. E2E_UI_LANGUAGE=fr
+# (or en) seeds the interface language as an explicit choice; the targets below are named in it.
 source "$E2E_ROOT/e2e/lib/common.sh"
+DESKTOP_LANG="${E2E_DESKTOP_LANG:-fr_FR.UTF-8}"
+# Not LC_ALL: numbers stay in the C locale (LC_NUMERIC=C), or awk prints "3,38" and `sleep` rejects
+# it — the coldstart case then sent its second tap 10 ms after the first (0.5.0 regression run).
+unset LC_ALL
+export LANG="$DESKTOP_LANG" LC_NUMERIC=C LANGUAGE="${DESKTOP_LANG%%.*}:${DESKTOP_LANG%%_*}"
+UI_LANG="${E2E_UI_LANGUAGE:-en}"
+L() { [[ "$UI_LANG" == fr ]] && printf '%s' "$2" || printf '%s' "$1"; } # L "English name" "nom français"
 source "$E2E_ROOT/e2e/lib/audio-rig.sh"
 if [[ "${E2E_WAYLAND:-}" == 1 ]]; then
   # Inside the headless GNOME Shell (scripts/e2e-voice-real-wayland.sh): the app runs through
@@ -108,6 +119,43 @@ shot 1-ready
 stt_count() { grep -c "audio/transcriptions.*-> 200" "$OUT/relay.log" 2>/dev/null || true; }
 voice_log() { grep "webview\[panel/voice\]\|od-audio" "$OUT/app.log"; }
 
+# Epoch seconds with microseconds (bash). Not `date +%3N`: uutils' date drops the leading zeros of
+# the fraction (21.063 printed as 21.639).
+utc_now() { printf '%s\n' "$EPOCHREALTIME"; }
+# Tap-to-listening latency (from the app's timestamped log): the time from the tap reaching the app
+# (`cli: Shortcut` logged for `--shortcut voiceToggle`; the pointer click itself for a click) to the
+# native capture being open. Measured ~20-40 ms on a warm app (0.4.1 and 0.5.0 alike). Bounds: later
+# taps E2E_TAP_LATENCY_MS (300); the first tap, right after the panel is mapped while the voice may
+# still be starting, E2E_TAP_LATENCY_FIRST_MS (1500). The `--shortcut` process's own start (50 ms,
+# up to 500 ms on a loaded machine) is only bounded loosely (3000 ms from the command).
+# coldstart: the capture must also last until the second tap ("start, then stop", never both at once).
+tap_latency_check() { # tap_latency_check <turn> <time of the tap, $EPOCHREALTIME>
+  local n=$1 lf res cap sc app stopped bound
+  lf="$(app_logfile)"
+  local i
+  for i in $(seq 20); do # coldstart: until the second tap's stop is logged too
+    res="$(python3 -I "$E2E_ROOT/e2e/lib/tap_latency.py" "$lf" "$2")"
+    [[ "$CASE" != coldstart || "$res" == *stopped=* ]] && break
+    sleep 0.25
+  done
+  log "turn $n tap latency: $res"
+  cap="$(grep -o 'capture=[0-9]*' <<<"$res" | cut -d= -f2)"
+  sc="$(grep -o 'shortcut=[0-9]*' <<<"$res" | cut -d= -f2)"
+  bound="${E2E_TAP_LATENCY_MS:-300}"
+  (( n == 1 )) && bound="${E2E_TAP_LATENCY_FIRST_MS:-1500}"
+  if [[ -z "$cap" ]]; then fail "turn $n: no capture opened after the tap"; return; fi
+  app=$(( cap - ${sc:-0} ))
+  if (( app <= bound )); then pass "turn $n: microphone capturing ${app} ms after the tap reached the app (bound $bound ms; ${cap} ms after the command)"
+  else fail "turn $n: microphone capturing only ${app} ms after the tap reached the app (bound $bound ms)"; fi
+  (( cap <= 3000 )) || fail "turn $n: the tap took ${cap} ms from the command to an open microphone"
+  if [[ "$CASE" == coldstart ]]; then
+    stopped="$(grep -o 'stopped=[0-9]*' <<<"$res" | cut -d= -f2)"
+    local want; want="$(LC_ALL=C awk -v g="$gap" 'BEGIN{printf "%d", g * 1000 - 1000}')"
+    (( ${stopped:-0} >= want )) && pass "coldstart: one take of ${stopped} ms between the two taps (start, then stop)" \
+      || fail "coldstart: the capture lasted ${stopped:-?} ms, not until the second tap (>= $want ms)"
+  fi
+}
+
 # One spoken turn: [click the mic], speak, wait for the transcript, answer and the end of speech.
 # turn <n> <input.wav> <word groups for the transcript…> -- <word groups for the answer…>
 turn() {
@@ -116,7 +164,7 @@ turn() {
   while [[ $# -gt 0 && "$1" != "--" ]]; do want+=("$1"); shift; done
   [[ "${1:-}" == "--" ]] && shift
   ans=("$@")
-  local before_users before_stt before_answers
+  local before_users before_stt before_answers tap_t0="" gap=""
   before_users=$(count_audit user-message)
   before_answers=$(count_audit assistant-message)
   before_stt=$(stt_count)
@@ -127,25 +175,33 @@ turn() {
     # end-of-speech delay: the turn ends on the WHOLE recording (transient included), which is
     # what happened to the user's first take of 17/12.
     local dur; dur="$($WAV stats "$wav" | grep -o '"durationMs":[0-9]*' | cut -d: -f2)"
+    gap="$(LC_ALL=C awk -v d="$dur" -v k="${E2E_TAP_OFFSET_MS:--100}" 'BEGIN{printf "%.2f", (d + k) / 1000}')"
+    tap_t0="$(utc_now)"
+    echo "tap 1 sent $tap_t0" >>"$OUT/toggle.log"
     "$BIN" --shortcut voiceToggle >>"$OUT/toggle.log" 2>&1
     rig_say_bg "$wav"
-    sleep "$(awk -v d="$dur" -v k="${E2E_TAP_OFFSET_MS:--100}" 'BEGIN{printf "%.2f", (d + k) / 1000}')"
+    sleep "$gap" || fail "coldstart: the wait between the two taps failed ($gap)"
+    echo "tap 2 sent $(utc_now)" >>"$OUT/toggle.log"
     "$BIN" --shortcut voiceToggle >>"$OUT/toggle.log" 2>&1
     wait "$RIG_SAY_PID" 2>/dev/null
   else
     if [[ "$CASE" == click ]]; then
       # A real pointer click on the mic button (tap to talk), found in the accessibility tree.
       [[ "$(type -t ui_tap)" == function ]] || { source "$E2E_ROOT/e2e/lib/ui.sh"; ui_backend "${E2E_UI_BACKEND:-x11}"; }
-      UI_WAIT=20 ui_tap --role button --exact "Cliquez et parlez (recliquez pour arrêter)" || fail "click: no mic button"
+      rm -f "$OUT/click.stamp"
+      UI_TAP_STAMP="$OUT/click.stamp" UI_WAIT=20 ui_tap --role button --exact "$(L "Click and speak (click again to stop)" "Cliquez et parlez (recliquez pour arrêter)")" || fail "click: no mic button"
+      tap_t0="$(cat "$OUT/click.stamp" 2>/dev/null)"
       sleep 0.2
       shot "$n-a-listening"
     elif [[ "$CASE" != handsfree && "$CASE" != conversation* && "$CASE" != wakeword && "$CASE" != noisy-* ]]; then
+      tap_t0="$(utc_now)"
       "$BIN" --shortcut voiceToggle >>"$OUT/toggle.log" 2>&1 # = a click on the mic button
       sleep 1.0
       shot "$n-a-listening"
     fi
     rig_say "$wav"
   fi
+  [[ -n "$tap_t0" ]] && tap_latency_check "$n" "$tap_t0"
   shot "$n-b-after-speech"
   local i got=0
   for i in $(seq 120); do (( $(count_audit user-message) > before_users )) && { got=1; break; }; sleep 0.25; done
@@ -222,11 +278,12 @@ case "$CASE" in
     sleep 2
     shot 0-text-mode
     (( $(mic_links) == 0 )) && pass "text mode: the microphone is not open" || fail "text mode: microphone already open"
-    ui_tap --role button --exact "Passer à la voix" || fail "could not click 'Passer à la voix'"
-    wait_mic open 3 && pass "'Passer à la voix': microphone opened at once (PipeWire capture link)" || fail "'Passer à la voix': no capture stream"
+    TO_VOICE="$(L "Switch to voice" "Passer à la voix")" TO_TEXT="$(L "Switch to typing" "Passer à la saisie")"
+    ui_tap --role button --exact "$TO_VOICE" || fail "could not click '$TO_VOICE'"
+    wait_mic open 3 && pass "'$TO_VOICE': microphone opened at once (PipeWire capture link)" || fail "'$TO_VOICE': no capture stream"
     grep -q "webview\[panel/voice\]: conversation on" "$OUT/app.log" && pass "voice mode on (app log)" || fail "no 'conversation on' in the log"
-    ui_wait_text "J’écoute" 5 && pass "the panel says it is listening (J’écoute…)" || fail "no 'J’écoute' in the panel"
-    ui_text "Passer à la saisie" && pass "the button now reads 'Passer à la saisie'" || fail "button label did not change"
+    ui_wait_text "$(L "Listening" "J’écoute")" 5 && pass "the panel says it is listening ($(L "Listening" "J’écoute")…)" || fail "no '$(L "Listening" "J’écoute")' in the panel"
+    ui_text "$TO_TEXT" && pass "the button now reads '$TO_TEXT'" || fail "button label did not change"
     shot 0-voice-mode-listening
     # timeline of the capture link vs the voice state (half-duplex proof), every 0.3 s
     ( while :; do
@@ -253,26 +310,26 @@ case "$CASE" in
     LVL="$(grep -o 'state transcribing.*meter since the last state: max [0-9.]*' "$OUT/app.log" | grep -o 'max [0-9.]*' | awk '{print $2}' | sort -n | tail -1)"
     awk -v m="${LVL:-0}" 'BEGIN{exit !(m >= 0.15)}' && pass "the level meter moved with the voice (max $LVL while speaking)" || fail "level meter did not move (max ${LVL:-none})"
     # mute / unmute with the mic button
-    ui_tap --role button --exact "Couper le micro (rester en mode vocal)" || fail "no mute button"
+    ui_tap --role button --exact "$(L "Mute the microphone (stay in voice mode)" "Couper le micro (rester en mode vocal)")" || fail "no mute button"
     wait_mic closed 3 && pass "mute: capture stream closed" || fail "mute: capture still open"
-    ui_wait_text "Micro coupé" 4 && pass "mute: the panel says 'Micro coupé'" || fail "mute: no 'Micro coupé'"
+    ui_wait_text "$(L "Microphone muted" "Micro coupé")" 4 && pass "mute: the panel says '$(L "Microphone muted" "Micro coupé")'" || fail "mute: no 'muted' text"
     shot 3-muted
-    ui_tap --role button --exact "Réactiver le micro" || fail "no unmute button"
+    ui_tap --role button --exact "$(L "Unmute the microphone" "Réactiver le micro")" || fail "no unmute button"
     wait_mic open 3 && pass "unmute: capture stream back" || fail "unmute: no capture stream"
     # leave with the same button
-    ui_tap --role button --exact "Passer à la saisie" || fail "could not click 'Passer à la saisie'"
+    ui_tap --role button --exact "$TO_TEXT" || fail "could not click '$TO_TEXT'"
     wait_mic closed 2 && pass "leave (button): microphone released within 2 s" || fail "leave (button): capture still open"
     sleep 2.5
     (( $(out_links) == 0 )) && pass "leave: no output stream left" || fail "leave: output stream still open"
-    ui_wait_text "Message à OpenDive" 4 && pass "leave: the text box is back" || fail "leave: no text box"
+    ui_wait_text "$(L "Message to OpenDive" "Message à OpenDive")" 4 && pass "leave: the text box is back" || fail "leave: no text box"
     shot 4-left-text-mode
     # Esc
-    ui_tap --role button --exact "Passer à la voix" || fail "could not re-enter"
+    ui_tap --role button --exact "$TO_VOICE" || fail "could not re-enter"
     wait_mic open 3 || fail "re-enter: no capture"
     ui_key Escape
     wait_mic closed 2 && pass "leave (Esc): microphone released" || fail "leave (Esc): capture still open"
     # hiding the panel
-    ui_tap --role button --exact "Passer à la voix" || fail "could not re-enter"
+    ui_tap --role button --exact "$TO_VOICE" || fail "could not re-enter"
     wait_mic open 3 || fail "re-enter: no capture"
     "$BIN" --hide >>"$OUT/toggle.log" 2>&1
     wait_mic closed 3 && pass "leave (panel hidden): microphone released" || fail "leave (hide): capture still open"
@@ -288,11 +345,11 @@ case "$CASE" in
     ui_backend "${E2E_UI_BACKEND:-x11}"
     links() { pw-dump 2>/dev/null | python3 -I "$E2E_ROOT/e2e/lib/pw_links.py" "$APP_PID"; }
     "$BIN" --settings voice >>"$OUT/toggle.log" 2>&1
-    ui_wait_text "Tester le microphone" 20 && pass "Settings → Voix open" || fail "Settings → Voix did not open"
+    ui_wait_text "$(L "Test microphone" "Tester le microphone")" 20 && pass "Settings → Voice open" || fail "Settings → Voice did not open"
     shot 1-settings-voice
     # a point inside the page to scroll with the wheel: the trigger selector (visible at the top)
-    read -r SX SY <<<"$(ui_find --role combobox "Déclenchement")" || { SX=960; SY=550; }
-    ui_seek "$SX" "$SY" --role button --exact "Démarrer" || fail "no 'Démarrer' (mic test)"
+    read -r SX SY <<<"$(ui_find --role combobox "$(L "Trigger" "Déclenchement")")" || { SX=960; SY=550; }
+    ui_seek "$SX" "$SY" --role button --exact "$(L "Start" "Démarrer")" || fail "no 'Start' (mic test)"
     rig_say_bg "$OUT/in-1.wav"
     # (the result line under the button is not in the accessibility tree: see 2-mic-test.png)
     for _ in $(seq 12); do links | grep -q "^in .*<- ${RIG_ID}_mic" && break; sleep 0.25; done
@@ -300,7 +357,7 @@ case "$CASE" in
     sleep 7
     shot 2-mic-test
     wait "$RIG_SAY_PID" 2>/dev/null
-    ui_seek "$SX" "$SY" --exact "Lire"  || fail "no 'Lire' (voice test)"
+    ui_seek "$SX" "$SY" --exact "$(L "Play" "Lire")"  || fail "no 'Play' (voice test)"
     sleep 6
     shot 3-voice-test
     grep -q "playback on" "$OUT/app.log" && pass "voice test: the phrase was played on the (virtual) speaker" || fail "voice test: no playback in the log"
@@ -308,8 +365,8 @@ case "$CASE" in
     if [[ "$UI_BACKEND" == wayland ]]; then _ui_act "{\"type\":\"scroll\",\"at\":{\"x\":$SX,\"y\":$SY},\"dx\":0,\"dy\":-20}"
     else xdotool mousemove "$SX" "$SY" click --repeat 20 --delay 30 4; fi
     sleep 1
-    if ui_tap --role combobox "Déclenchement"; then
-      ui_tap --exact "Mains libres (mode vocal automatique)" || fail "no 'Mains libres' option"
+    if ui_tap --role combobox "$(L "Trigger" "Déclenchement")"; then
+      ui_tap --exact "$(L "Hands-free (automatic voice mode)" "Mains libres (mode vocal automatique)")" || fail "no hands-free option"
       for _ in $(seq 20); do links | grep -q "^in .*<- ${RIG_ID}_mic" && break; sleep 0.25; done
       links | grep -q "^in .*<- ${RIG_ID}_mic" && pass "trigger 'Mains libres' chosen in Settings: voice mode on, microphone open" || fail "trigger hands-free: no capture stream"
       grep -q "webview\[panel/voice\]: conversation on" "$OUT/app.log" && pass "conversation on (log)" || fail "no 'conversation on'"
@@ -319,9 +376,9 @@ case "$CASE" in
     fi
     # Settings → Modèles: the realtime voice card explains that the engine does not exist yet
     "$BIN" --settings models >>"$OUT/toggle.log" 2>&1
-    ui_wait_text "Reconnaissance vocale" 15 || true
-    read -r MX MY <<<"$(ui_find --role heading "Modèles")" || { MX=$SX; MY=$SY; }
-    ui_seek "$MX" "$MY" --exact "Pas encore disponible" && pass "Settings → Modèles: realtime card says 'Pas encore disponible' (no dead picker)" || fail "no realtime explanation in Settings → Modèles"
+    ui_wait_text "$(L "Speech to text" "Reconnaissance vocale")" 15 || true
+    read -r MX MY <<<"$(ui_find --role heading "$(L "Models" "Modèles")")" || { MX=$SX; MY=$SY; }
+    ui_seek "$MX" "$MY" --exact "$(L "Not available yet" "Pas encore disponible")" && pass "Settings → Models: realtime card says it is not available yet (no dead picker)" || fail "no realtime explanation in Settings → Models"
     shot 5-models-realtime
     ;;
   noisy-conv | noisy-tv | task-noise | task-stop | noise-60 | isolation-ui | task-steer | task-controls | human | busy-drop)
@@ -343,8 +400,12 @@ case "$CASE" in
       && pass "hands-free: listening again after the second answer" || fail "hands-free: did not return to listening"
     ;;
   *)
-    ANSWER_HINT[1]="quarante deux|42"
+    ANSWER_HINT[1]="quarante deux|42" ANSWER_HINT[2]="rome"
     turn 1 "$OUT/in-1.wav" "douze|12" "trente|30" --
+    # normal / click: a second tap on the warm app (tap-to-listening latency of a later tap).
+    if [[ "$CASE" == normal || "$CASE" == click ]] && (( ${E2E_TURNS:-2} >= 2 )); then
+      turn 2 "$OUT/in-2.wav" "capitale" "italie" --
+    fi
     if [[ "$CASE" == coldstart && -f "$OUT/stt-1.wav" ]]; then
       S1="$($WAV stats "$OUT/stt-1.wav")"
       P1="$(echo "$S1" | grep -o '"peakDbfs":[-0-9.]*' | cut -d: -f2)"
@@ -403,6 +464,13 @@ if [[ "$CASE" != handsfree && "$CASE" != isolation-ui ]]; then # (isolation-ui: 
   echo "$LINKS" | grep -q "^out " && fail "output stream still open while idle" || pass "output stream released when idle"
 fi
 unset OAK
+# The spoken language sent to the STT: with the default voice language ("System language") the
+# desktop's French, whatever the interface language (English by default).
+if [[ -z "${E2E_VOICE_LANGUAGE:-}" && "$DESKTOP_LANG" == fr* ]] && (( $(stt_count) > 0 )); then
+  nfr=$(grep "audio/transcriptions" "$OUT/relay.log" 2>/dev/null | grep -c "language=fr " || true)
+  nall=$(grep -c "audio/transcriptions" "$OUT/relay.log" 2>/dev/null || true)
+  (( nfr == nall )) && pass "every STT request carried language=fr ($nfr of $nall; interface $UI_LANG, desktop $DESKTOP_LANG)" || fail "STT language: $nfr of $nall requests with language=fr ($(grep -o 'language=[^ ]*' "$OUT/relay.log" | sort | uniq -c | tr '\n' ' '))"
+fi
 if [[ "$CASE" == normal ]]; then
   "$BIN" --settings voice >>"$OUT/toggle.log" 2>&1 # Settings → Voice: the "Spoken language" row
   sleep 4

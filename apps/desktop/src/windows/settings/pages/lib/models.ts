@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { inferCapabilities, lookupStaticPricing, type ModelBinding, type ModelInfo, type ProviderConfig } from '@opendive/core';
 import { useSettings } from '@/settings/store';
+import { fmtUsd } from '@/i18n/format';
 import { errMessage } from './shell';
 import { useServices } from './services';
 
@@ -113,6 +114,6 @@ export function useResolvedModel(binding: Pick<ModelBinding, 'providerId' | 'mod
 /** Price as a short string, `null` when unknown. USD per 1M tokens (input / output). */
 export function formatPricing(p: ModelInfo['pricing'] | undefined): string | null {
   if (!p || (p.input === undefined && p.output === undefined)) return null;
-  const f = (n: number | undefined) => (n === undefined ? '?' : n < 1 ? n.toFixed(2) : n.toFixed(n < 10 ? 2 : 1));
-  return `$${f(p.input)} / $${f(p.output)}`;
+  const f = (n: number | undefined) => (n === undefined ? '?' : fmtUsd(n, n < 10 ? 2 : 1));
+  return `${f(p.input)} / ${f(p.output)}`;
 }

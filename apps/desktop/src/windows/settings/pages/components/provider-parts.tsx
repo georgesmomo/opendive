@@ -10,6 +10,7 @@ import { hintForError, removeApiKey, storeApiKey } from '../lib/providers';
 import { patchProvider } from '../lib/providerActions';
 import { useServices } from '../lib/services';
 import { Notice } from './layout';
+import { fmtInt } from '@/i18n/format';
 
 /** Where the secrets live, as a short sentence. */
 export function useSecretBackend(): 'keychain' | 'file' | null {
@@ -163,7 +164,7 @@ export function ConnectionResult({ result, provider }: { result: ConnectionTestR
     return (
       <Notice tone="good" role="status" title={t('providers.testOk')}>
         {[
-          result.latencyMs !== undefined ? t('providers.testLatency', { ms: Math.round(result.latencyMs) }) : null,
+          result.latencyMs !== undefined ? t('providers.testLatency', { ms: fmtInt(result.latencyMs) }) : null,
           result.models !== undefined ? t('providers.testModels', { count: result.models }) : null,
         ]
           .filter(Boolean)

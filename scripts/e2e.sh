@@ -15,7 +15,7 @@ export E2E_ROOT="$(cd "$HERE/.." && pwd)"
 # shellcheck source=/dev/null
 source "$HERE/dev-env.sh"
 SCEN_DIR="$E2E_ROOT/e2e/scenarios"
-ORDER=(01 02 03 05 04 06 09 08 07 12 14 15 16 17 19 11)
+ORDER=(01 02 03 05 04 06 09 08 07 12 14 15 16 17 19 20 21 22 11)
 SELECT=("$@")
 
 files=()
@@ -43,6 +43,8 @@ for f in "${files[@]}"; do
   [[ "$name" == *takeover* ]] && limit="${E2E_TAKEOVER_TIMEOUT:-900}"
   # the control-by-control audit scenarios click through every panel / settings control
   [[ "$name" == *panel-controls* || "$name" == *settings* || "$name" == *tray-cli* ]] && limit="${E2E_AUDIT_TIMEOUT:-1200}"
+  # every shipped interface language, one after the other
+  [[ "$name" == *languages* ]] && limit="${E2E_LANGUAGES_TIMEOUT:-1800}"
   timeout "$limit" "$HERE/x11-sandbox.sh" bash "$f" 2>&1 | tee "$OUT/run.log"
   status=${PIPESTATUS[0]}
   if ((status == 0)); then res=PASS; else res=FAIL; rc=1; fi

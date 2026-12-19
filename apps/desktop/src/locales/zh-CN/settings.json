@@ -1,0 +1,25 @@
+{
+  "title": "OpenDive 设置",
+  "nav": "设置分类",
+  "sidebarSubtitle": "设置",
+  "versionAria": "OpenDive 版本 {{version}}。打开“关于”",
+  "language": "语言",
+  "theme": "主题",
+  "system": "跟随系统",
+  "light": "浅色",
+  "dark": "深色",
+  "pages": {
+    "general": "常规",
+    "get-started": "快速入门",
+    "providers": "服务商",
+    "models": "模型",
+    "capture": "屏幕捕获",
+    "voice": "语音",
+    "shortcuts": "快捷键",
+    "safety": "安全",
+    "skills": "技能",
+    "instructions": "指令",
+    "history": "历史记录",
+    "about": "关于"
+  }
+}

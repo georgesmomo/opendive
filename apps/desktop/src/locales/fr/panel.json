@@ -9,9 +9,9 @@
     "awaiting-confirmation": "Accord requis",
     "awaiting-user": "Réponse attendue",
     "paused": "En pause",
-    "error": "Erreur"
+    "error": "Erreur",
+    "stopped": "Prêt · tâche arrêtée"
   },
-  "statusDetail": { "stopped": "tâche arrêtée" },
   "mode": {
     "label": "Mode",
     "act": "Agir",
@@ -57,10 +57,9 @@
       "doneSpoken": "C’est fait.",
       "errorSpoken": "Je n’ai pas pu terminer : {{message}}",
       "confirmSpoken": "J’ai besoin de votre accord avant cette étape : dites oui ou non.",
-      "stt": "la reconnaissance vocale",
-      "tts": "la synthèse vocale",
-      "and": " et ",
-      "needsModels": "Le mode vocal a besoin de {{what}} : choisissez un modèle pour ces rôles dans Réglages → Modèles, ou installez les modèles sur l’appareil dans Réglages → Voix.",
+      "needsModelsStt": "Le mode vocal a besoin de la reconnaissance vocale : choisissez un modèle de transcription dans Réglages → Modèles, ou installez le modèle sur l’appareil dans Réglages → Voix.",
+      "needsModelsTts": "Le mode vocal a besoin de la synthèse vocale : choisissez un modèle de synthèse vocale dans Réglages → Modèles, ou installez le modèle sur l’appareil dans Réglages → Voix.",
+      "needsModelsBoth": "Le mode vocal a besoin de la reconnaissance et de la synthèse vocales : choisissez un modèle pour ces rôles dans Réglages → Modèles, ou installez les modèles sur l’appareil dans Réglages → Voix.",
       "openModels": "Modèles"
     },
     "isolation": {
@@ -269,8 +268,10 @@
     "write_clipboard": { "now": "Copie de « {{text}} » dans le presse-papiers", "ok": "Copie de « {{text}} » dans le presse-papiers" },
     "annotate": {
       "now_one": "Affichage de {{count}} annotation à l’écran",
+      "now_many": "Affichage de {{count}} d’annotations à l’écran",
       "now_other": "Affichage de {{count}} annotations à l’écran",
       "ok_one": "Affichage de {{count}} annotation à l’écran",
+      "ok_many": "Affichage de {{count}} d’annotations à l’écran",
       "ok_other": "Affichage de {{count}} annotations à l’écran"
     },
     "clear_annotations": { "now": "Annotations effacées", "ok": "Annotations effacées" },
@@ -353,36 +354,46 @@
   "error": { "title": "Un problème est survenu", "retry": "Réessayer", "openSettings": "Ouvrir les réglages" },
   "usage": {
     "line_one": "{{count}} appel au modèle · {{input}} en entrée · {{output}} en sortie",
+    "line_many": "{{count}} d’appels au modèle · {{input}} en entrée · {{output}} en sortie",
     "line_other": "{{count}} appels au modèle · {{input}} en entrée · {{output}} en sortie"
   },
-  "done": { "stats_one": "{{count}} étape · {{duration}}", "stats_other": "{{count}} étapes · {{duration}}" },
+  "done": { "stats_one": "{{count}} étape · {{duration}}", "stats_many": "{{count}} d’étapes · {{duration}}", "stats_other": "{{count}} étapes · {{duration}}" },
   "errors": {
     "loop": {
       "failure": "Le modèle répétait une action qui échoue ({{what}}) : la tâche est arrêtée. Reformulez la demande ou essayez un modèle plus capable.",
       "no-effect": "Le modèle répétait une action sans effet à l’écran ({{what}}) : la tâche est arrêtée. Reformulez la demande ou essayez un modèle plus capable."
     },
     "capture": { "failed": "La capture d’écran a échoué : {{error}}" },
-    "theProvider": "Le fournisseur",
     "detail": "(Message du fournisseur : {{detail}})",
     "retryAfter": "Réessayez dans environ {{s}} s.",
     "visionPrefix": "Modèle de vision :",
-    "roles": { "orchestrator": "d’orchestration", "vision": "de vision", "fast": "rapide" },
-    "reasons": {
-      "realtime-only": "est un modèle vocal temps réel (parole à parole) et ne peut pas répondre aux requêtes de chat",
-      "stt-only": "est un modèle de transcription, pas un modèle de chat",
-      "tts-only": "est un modèle de synthèse vocale, pas un modèle de chat",
-      "audio-chat": "est un modèle de chat audio qui ne lit pas les captures d’écran et n’appelle pas d’outils",
-      "search-no-tools": "est un modèle de recherche web qui ne peut pas appeler d’outils",
-      "image-model": "génère des images et n’est pas un modèle de chat",
-      "embedding-model": "est un modèle d’embeddings, pas un modèle de chat",
-      "moderation-model": "est un modèle de modération, pas un modèle de chat",
-      "no-tools": "ne sait pas appeler d’outils : il ne peut ni cliquer ni taper",
-      "no-vision": "ne sait pas lire les images",
-      "not-chat": "n’est pas un modèle de chat"
+    "modelIssue": {
+      "text": "{{role}} {{reason}} {{fix}}",
+      "role": {
+        "orchestrator": "Le modèle d’orchestration est {{model}} ({{provider}}).",
+        "vision": "Le modèle de vision est {{model}} ({{provider}}).",
+        "fast": "Le modèle rapide est {{model}} ({{provider}})."
+      },
+      "reason": {
+        "realtime-only": "C’est un modèle vocal temps réel (parole à parole) : il ne peut pas répondre aux requêtes de chat.",
+        "stt-only": "C’est un modèle de transcription, pas un modèle de chat.",
+        "tts-only": "C’est un modèle de synthèse vocale, pas un modèle de chat.",
+        "audio-chat": "C’est un modèle de chat audio : il ne lit pas les captures d’écran et n’appelle pas d’outils.",
+        "search-no-tools": "C’est un modèle de recherche web : il ne peut pas appeler d’outils.",
+        "image-model": "Ce modèle génère des images, ce n’est pas un modèle de chat.",
+        "embedding-model": "C’est un modèle d’embeddings, pas un modèle de chat.",
+        "moderation-model": "C’est un modèle de modération, pas un modèle de chat.",
+        "no-tools": "Ce modèle ne sait pas appeler d’outils : il ne peut ni cliquer ni taper.",
+        "no-vision": "Ce modèle ne sait pas lire les images.",
+        "not-chat": "Ce n’est pas un modèle de chat."
+      }
+    },
+    "roleRefused": {
+      "orchestrator": "Tâche non lancée : le modèle d’orchestration {{model}} ne peut pas être utilisé ici. Corrigez-le en un clic avec l’avis au-dessus de la zone de saisie.",
+      "vision": "Tâche non lancée : le modèle de vision {{model}} ne peut pas être utilisé ici. Corrigez-le en un clic avec l’avis au-dessus de la zone de saisie.",
+      "fast": "Tâche non lancée : le modèle rapide {{model}} ne peut pas être utilisé ici. Corrigez-le en un clic avec l’avis au-dessus de la zone de saisie."
     },
     "role": {
-      "incompatible": "Le modèle {{role}} {{model}} ({{provider}}) {{reason}}. {{fix}}",
-      "refused": "Tâche non lancée : le modèle {{role}} {{model}} ne peut pas être utilisé ici. Corrigez-le en un clic avec l’avis au-dessus de la zone de saisie.",
       "fix": "Utilisez plutôt {{model}} : cliquez sur « Corriger » ou allez dans Réglages → Modèles.",
       "fixManual": "Choisissez un autre modèle dans Réglages → Modèles.",
       "missing-orchestrator": "Aucun modèle d’orchestration n’est choisi. Choisissez-en un dans Réglages → Modèles.",
@@ -391,16 +402,27 @@
     },
     "llm": {
       "invalid-key": "{{provider}} a refusé la clé d’API (HTTP {{status}}). Vérifiez dans Réglages → Fournisseurs que la clé est correcte, active et autorisée pour ce modèle.",
+      "invalid-key_unnamed": "Le fournisseur a refusé la clé d’API (HTTP {{status}}). Vérifiez dans Réglages → Fournisseurs que la clé est correcte, active et autorisée pour ce modèle.",
       "missing-key": "{{provider}} a besoin d’une clé d’API. Ajoutez-en une dans Réglages → Fournisseurs.",
+      "missing-key_unnamed": "Ce fournisseur a besoin d’une clé d’API. Ajoutez-en une dans Réglages → Fournisseurs.",
       "model-not-found": "{{provider}} ne propose pas le modèle « {{model}} » à ce compte. Choisissez un autre modèle dans Réglages → Modèles.",
+      "model-not-found_unnamed": "Le fournisseur ne propose pas le modèle « {{model}} » à ce compte. Choisissez un autre modèle dans Réglages → Modèles.",
       "quota": "{{provider}} : le compte n’a plus de crédit ou a dépassé son quota. Ajoutez du crédit ou relevez la limite sur le site du fournisseur, puis réessayez.",
+      "quota_unnamed": "Le compte chez le fournisseur n’a plus de crédit ou a dépassé son quota. Ajoutez du crédit ou relevez la limite sur le site du fournisseur, puis réessayez.",
       "rate-limit": "{{provider}} reçoit trop de requêtes (limite de débit). Patientez un instant puis réessayez.",
+      "rate-limit_unnamed": "Le fournisseur reçoit trop de requêtes (limite de débit). Patientez un instant puis réessayez.",
       "unreachable": "Impossible de joindre {{provider}}. Vérifiez la connexion internet, l’URL de base ou un proxy/pare-feu.",
+      "unreachable_unnamed": "Impossible de joindre le fournisseur. Vérifiez la connexion internet, l’URL de base ou un proxy/pare-feu.",
       "timeout": "{{provider}} n’a pas répondu à temps. Réessayez.",
+      "timeout_unnamed": "Le fournisseur n’a pas répondu à temps. Réessayez.",
       "bad-base-url": "{{provider}} a répondu « introuvable » : l’URL de base dans Réglages → Fournisseurs est probablement fausse.",
+      "bad-base-url_unnamed": "Le fournisseur a répondu « introuvable » : l’URL de base dans Réglages → Fournisseurs est probablement fausse.",
       "server-error": "{{provider}} a eu une erreur interne (HTTP {{status}}). Réessayez dans un instant.",
+      "server-error_unnamed": "Le fournisseur a eu une erreur interne (HTTP {{status}}). Réessayez dans un instant.",
       "content-filter": "{{provider}} a bloqué la requête avec son filtre de contenu.",
+      "content-filter_unnamed": "Le fournisseur a bloqué la requête avec son filtre de contenu.",
       "bad-request": "{{provider}} a refusé la requête (HTTP {{status}}).",
+      "bad-request_unnamed": "Le fournisseur a refusé la requête (HTTP {{status}}).",
       "provider-disabled": "Le fournisseur {{provider}} est désactivé. Activez-le dans Réglages → Fournisseurs ou choisissez un autre modèle.",
       "unknown-provider": "Le fournisseur de ce modèle n’est plus configuré. Choisissez un autre modèle dans Réglages → Modèles."
     }

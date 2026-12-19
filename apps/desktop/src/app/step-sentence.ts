@@ -8,6 +8,7 @@
  */
 import type { TFunction } from 'i18next';
 import type { ToolCallInfo } from '@opendive/core';
+import { fmtNumber } from '@/i18n/format';
 
 export type StepState = 'running' | 'ok' | 'failed';
 
@@ -75,7 +76,8 @@ function targetPhrase(t: TFunction, label: unknown, element: unknown, x: unknown
   return t('step.target.here');
 }
 
-const seconds = (v: unknown): string => String(Math.round((num(v) ?? 0) * 10) / 10);
+/** "0.2" / "0,2": seconds with one decimal at most, in the interface language. */
+const seconds = (v: unknown, lang: string): string => fmtNumber(Math.round((num(v) ?? 0) * 10) / 10, { maximumFractionDigits: 1 }, lang);
 
 /**
  * @param t `panel`-namespace translate function (`useTranslation('panel').t`, or `i18n.getFixedT(lng, 'panel')`).
@@ -122,7 +124,7 @@ export function buildStepSentence(t: TFunction, call: Pick<ToolCallInfo, 'name' 
     case 'open_app': return p('open_app', { name: clip(str(i.name)) });
     case 'list_windows': return p('list_windows');
     case 'focus_window': return p('focus_window', { id: clip(str(i.window_id)) });
-    case 'wait': return p(i.until_change ? 'wait.untilChange' : 'wait.plain', { s: seconds(i.seconds) });
+    case 'wait': return p(i.until_change ? 'wait.untilChange' : 'wait.plain', { s: seconds(i.seconds, lang) });
     case 'read_clipboard': return p('read_clipboard');
     case 'write_clipboard': return p('write_clipboard', { text: clip(str(i.text)) });
     case 'annotate': return p('annotate', { count: Array.isArray(i.items) ? i.items.length : 0 });

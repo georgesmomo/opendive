@@ -1,0 +1,25 @@
+{
+  "title": "OpenDive 설정",
+  "nav": "설정 섹션",
+  "sidebarSubtitle": "설정",
+  "versionAria": "OpenDive 버전 {{version}}. 정보 열기",
+  "language": "언어",
+  "theme": "테마",
+  "system": "시스템",
+  "light": "라이트",
+  "dark": "다크",
+  "pages": {
+    "general": "일반",
+    "get-started": "시작하기",
+    "providers": "공급자",
+    "models": "모델",
+    "capture": "화면 캡처",
+    "voice": "음성",
+    "shortcuts": "단축키",
+    "safety": "안전",
+    "skills": "스킬",
+    "instructions": "지침",
+    "history": "기록",
+    "about": "정보"
+  }
+}

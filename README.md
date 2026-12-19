@@ -198,7 +198,16 @@ screen shows. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 - In the voice strip, **mute the microphone** (the task goes on) and **turn spoken answers off** (the agent answers in
   text while you keep talking), both remembered.
 - **Speech engines**: any OpenAI-compatible transcription and speech endpoint, Groq, Deepgram, ElevenLabs, or fully
-  on-device (Whisper, Supertonic 3, Silero voice detection; downloaded on demand). English and French interface.
+  on-device (Whisper, Supertonic 3, Silero voice detection; downloaded on demand). The spoken language follows
+  your desktop's language by default, whatever the interface language.
+- **Interface languages**: English (the default on every system), French, Spanish, Portuguese (Brazil), German,
+  Italian, Chinese (Simplified), Japanese, Korean, Hindi, Russian and Arabic (right to left). Switch in Settings →
+  General → "Language · Langue", or on the first screen of the set-up — it changes at once, no restart. The
+  spoken commands (stop, wait, go on, yes, no, mute) are understood in all of them. English and French are
+  written by the project; **the other ten are machine translations, not yet reviewed by native speakers**:
+  if a word is wrong, odd or cut, please [open an issue](https://github.com/georgesmomo/opendive/issues) with a
+  screenshot, or correct the file yourself — adding or fixing a language is data files only
+  ([docs/TRANSLATING.md](docs/TRANSLATING.md)).
 - **Not there yet**: a real-time speech-to-speech model (the kind Skydive uses), and a reliable wake phrase
   (experimental).
 

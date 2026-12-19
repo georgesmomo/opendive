@@ -112,6 +112,6 @@ set -- $xy; ui_click "$1" "$2"
 wait_audit stop "" 15 && pass "(c) Stop from the card stops the task" || fail "(c) no stop"
 settle 1.5
 ui_wait_text "la tâche a été arrêtée" 10 && pass "(c) the card says the task was stopped (not 'continued')" || fail "(c) stopped card text missing"
-ui_text "tâche arrêtée" && pass "(c) status detail translated" || fail "(c) status detail not translated"
+ui_text "Prêt · tâche arrêtée" && pass "(c) status translated (one label, “Prêt · tâche arrêtée”)" || fail "(c) status not translated"
 shot c1-stopped
 e2e_finish

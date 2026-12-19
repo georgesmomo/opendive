@@ -19,9 +19,16 @@ export {
 export type { VoiceEngineDeps } from './engines';
 export { SentenceChunker, speakableText, splitSentences } from './chunker';
 export type { ChunkerOptions } from './chunker';
-export { isResumeCommand, isStopCommand, levenshtein, matchWakePhrase, normalizeText, wakeTolerance } from './wake';
+export { foldText, levenshtein, matchWakePhrase, normalizeText, wakeTolerance } from './wake';
+export {
+  commandKey, commandKeys, isPhrase, unicodePattern, isResumeCommand, isStopCommand, noisePatterns, phraseKey, registeredVoicePhraseLanguages, registerVoicePhrases,
+} from './phrases';
+export type { VoicePhraseFile, VoicePhraseKind } from './phrases';
 export type { WakeMatch } from './wake';
-export { languageOption, resolveVoiceLanguage, shouldSpeakResponse, VOICE_LANGUAGE_AUTO, VOICE_LANGUAGE_UI } from './policy';
+export {
+  languageOption, resolveVoiceLanguage, shouldSpeakResponse, SPEECH_LANGUAGES, systemSpeechLanguage, VOICE_LANGUAGE_AUTO, VOICE_LANGUAGE_SYSTEM,
+  VOICE_LANGUAGE_UI,
+} from './policy';
 export { analyseSpeech, isLikelyHallucination, LOW_LEVEL_DBFS, normaliseSpeech, speechGainDb } from './speech';
 export type { SpeechAnalysis } from './speech';
 export {
