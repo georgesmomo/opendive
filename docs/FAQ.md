@@ -100,7 +100,7 @@ A web page, document or email on your screen can contain text written to manipul
 
 ### How do I stop it?
 
-Press `Esc` twice, click the Stop button, or use the stop shortcut (default `Ctrl+Shift+Escape`). Moving the mouse or typing pauses it. Stopping aborts the model's response and the action in flight. On GNOME Wayland, `Esc` `Esc` does not work while the agent acts and typing does not pause it (mouse only): click Stop, or bind a GNOME custom shortcut to `opendive --stop`.
+Press `Esc` twice, click the Stop button, or use the stop shortcut (default `Ctrl+Shift+Escape`; `Ctrl+Alt+Escape` on Windows, where `Ctrl+Shift+Escape` opens the Task Manager). Moving the mouse or typing pauses it. Stopping aborts the model's response and the action in flight. On GNOME Wayland, `Esc` `Esc` does not work while the agent acts and typing does not pause it (mouse only): click Stop, or bind a GNOME custom shortcut to `opendive --stop`.
 
 ### Where does my data go?
 

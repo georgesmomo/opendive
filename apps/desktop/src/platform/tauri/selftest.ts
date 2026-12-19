@@ -8,7 +8,7 @@
  * script to act from outside (press a global shortcut, click the panel); the script answers with
  * real X11 input.
  */
-import type { Platform } from '@opendive/core';
+import { defaultShortcuts, detectHostOs, type Platform } from '@opendive/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from './ipc';
 import { previousWindow, restorePreviousFocus, shortcuts as shortcutHelpers, takeover } from './shell';
@@ -40,6 +40,18 @@ function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(msg);
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Accelerator ("Ctrl+Alt+Escape") to the key spec the driving scripts press: xdotool on Linux
+ * ("ctrl+alt+Escape"), e2e/cross-os/desk.py elsewhere (which lower-cases it).
+ */
+export function pressSpec(accelerator: string): string {
+  const mods: Record<string, string> = { ctrl: 'ctrl', control: 'ctrl', alt: 'alt', option: 'alt', shift: 'shift', super: 'super', meta: 'super', cmd: 'cmd', command: 'cmd' };
+  const keys: Record<string, string> = { escape: 'Escape', esc: 'Escape', space: 'space' };
+  return accelerator
+    .split('+')
+    .map((k) => mods[k.toLowerCase()] ?? keys[k.toLowerCase()] ?? k)
+    .join('+');
+}
 const log = (line: string) => invoke('selftest_log', { line }).catch(() => undefined);
 const errCode = (e: unknown) => (e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : '');
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -252,6 +264,27 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     await p.system.setShortcuts({});
     assert(got.includes('pushToTalk:pressed') && got.includes('pushToTalk:released'), `events: ${got.join(',') || 'none'}`);
     return { failed: res.failed, events: got, backends: status.backends };
+  });
+  // The default shortcuts of THIS system (they differ per OS, see defaultShortcuts) must all
+  // register, and a real press of the default Stop shortcut must reach the app.
+  await check('system.default-shortcuts', async () => {
+    const os = detectHostOs();
+    const d = defaultShortcuts(os);
+    const wanted = { togglePanel: d.togglePanel, pushToTalk: d.pushToTalk, stop: d.stop };
+    const res = await p.system.setShortcuts(wanted);
+    if (res.failed.length) {
+      await p.system.setShortcuts({});
+      throw new Error(`${os}: could not register ${res.failed.map((id) => `${id} (${wanted[id as keyof typeof wanted]})`).join(', ')}`);
+    }
+    const got: string[] = [];
+    const un = p.system.onShortcut((id, phase) => got.push(`${id}:${phase}`));
+    await sleep(200);
+    void log(`REQUEST shortcut ${pressSpec(d.stop)}`);
+    for (let i = 0; i < 150 && !got.includes('stop:pressed'); i++) await sleep(100);
+    un();
+    await p.system.setShortcuts({});
+    assert(got.includes('stop:pressed'), `${os}: ${d.stop} registered but its press was not received (events: ${got.join(',') || 'none'})`);
+    return { os, registered: wanted, events: got };
   });
 
   // ── fetch (streaming) ──

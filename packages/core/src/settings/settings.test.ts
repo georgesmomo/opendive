@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ModelInfo } from '../contracts/llm';
 import type { ProviderConfig, Settings } from '../contracts/settings';
 import {
-  defaultSettings, exportSettings, getRolePreset, importSettings, migrateSettings, normalizeAccelerator,
+  defaultSettings, defaultShortcuts, detectHostOs, exportSettings, getRolePreset, importSettings, migrateSettings, normalizeAccelerator,
   parseSettings, rolePresets, settingsSchema, updateSettings, validateShortcuts,
 } from './index';
 
@@ -28,6 +28,47 @@ describe('defaults', () => {
     expect(d.roles.orchestrator).toBeNull();
     expect(d.onboardingDone).toBe(false);
     expect(d.lastSeenVersion).toBe('');
+  });
+
+  it('default shortcuts avoid the ones each system reserves; Linux keeps the original ones', () => {
+    expect(defaultSettings('linux').shortcuts).toMatchObject({ togglePanel: 'Ctrl+Space', pushToTalk: 'Ctrl+Shift+Space', stop: 'Ctrl+Shift+Escape' });
+    // Windows: Ctrl+Shift+Esc opens Task Manager and can never be registered.
+    expect(defaultSettings('windows').shortcuts).toMatchObject({ togglePanel: 'Ctrl+Space', pushToTalk: 'Ctrl+Shift+Space', stop: 'Ctrl+Alt+Escape' });
+    // macOS: Control+Space switches the input source.
+    expect(defaultSettings('macos').shortcuts).toMatchObject({ togglePanel: 'Alt+Space', pushToTalk: 'Ctrl+Shift+Space', stop: 'Ctrl+Shift+Escape' });
+    for (const os of ['linux', 'windows', 'macos'] as const) {
+      const s = defaultSettings(os);
+      expect(settingsSchema.safeParse(s).success).toBe(true);
+      expect(validateShortcuts(s.shortcuts, {})).toEqual([]);
+      expect(defaultShortcuts(os)).toEqual(s.shortcuts);
+    }
+  });
+
+  it('reads the system from the webview user agent, anything else is Linux', () => {
+    const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const withUa = (userAgent: string) => {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent }, configurable: true });
+      return detectHostOs();
+    };
+    try {
+      expect(withUa('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0')).toBe('windows');
+      expect(withUa('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe('linux');
+      expect(withUa('Node.js/22')).toBe('linux');
+      expect(withUa('Mozilla/5.0 (win32) AppleWebKit/537.36 (KHTML, like Gecko) jsdom/26.1.0')).toBe('linux');
+      expect(withUa('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe('macos');
+      // With no argument, the defaults follow the detected system.
+      expect(defaultSettings().shortcuts.togglePanel).toBe('Alt+Space');
+      // A saved shortcut is never replaced by the system's default; a missing one gets it.
+      const saved = parseSettings({ shortcuts: { togglePanel: 'Ctrl+Space' } }).settings.shortcuts;
+      expect(saved.togglePanel).toBe('Ctrl+Space');
+      withUa('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
+      const win = parseSettings({ shortcuts: { stop: 'Ctrl+Shift+Escape' } }).settings.shortcuts;
+      expect(win.stop).toBe('Ctrl+Shift+Escape');
+      expect(parseSettings({}).settings.shortcuts.stop).toBe('Ctrl+Alt+Escape');
+    } finally {
+      if (real) Object.defineProperty(globalThis, 'navigator', real);
+      else delete (globalThis as { navigator?: unknown }).navigator;
+    }
   });
 
   it('a settings file from before versioning gets an empty lastSeenVersion without any repair message', () => {

@@ -72,7 +72,7 @@ if IS_WIN:
         return i
 
     VK = {"ctrl": 0x11, "alt": 0x12, "shift": 0x10, "win": 0x5B, "enter": 0x0D, "return": 0x0D, "esc": 0x1B,
-          "tab": 0x09, "y": 0x59, "n": 0x4E, "a": 0x41}
+          "escape": 0x1B, "space": 0x20, "tab": 0x09, "y": 0x59, "n": 0x4E, "a": 0x41}
     for _i in range(1, 25):
         VK[f"f{_i}"] = 0x70 + _i - 1
 
@@ -154,7 +154,7 @@ if IS_WIN:
 elif IS_MAC:
     import Quartz  # pyobjc-framework-Quartz
 
-    MAC_KEYCODE = {"return": 36, "enter": 36, "tab": 48, "esc": 53, "y": 16, "n": 45, "a": 0,
+    MAC_KEYCODE = {"return": 36, "enter": 36, "tab": 48, "esc": 53, "escape": 53, "space": 49, "y": 16, "n": 45, "a": 0,
                    "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97, "f7": 98, "f8": 100,
                    "f9": 101, "f10": 109, "f11": 103, "f12": 111}
     MAC_FLAG = {"ctrl": Quartz.kCGEventFlagMaskControl, "alt": Quartz.kCGEventFlagMaskAlternate,

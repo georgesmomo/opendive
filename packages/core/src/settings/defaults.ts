@@ -9,8 +9,46 @@ export const DEFAULT_BLOCKED_APPS: readonly string[] = [
   'seahorse', 'gnome-keyring', 'keychain access', 'keychainaccess', 'credential manager', 'credwiz',
 ];
 
-/** Factory (not a constant) so callers can never mutate shared defaults. */
-export function defaultSettings(): Settings {
+/** Desktop system family, for the few defaults that must differ per system. */
+export type HostOs = 'linux' | 'windows' | 'macos';
+
+/**
+ * The system the UI runs on, read from the webview's user agent (WebView2 says "Windows NT", WKWebView
+ * "Macintosh", WebKitGTK "X11; Linux"). Anything else (Node, jsdom in unit tests) counts as Linux, so
+ * tests are deterministic on every CI system.
+ */
+export function detectHostOs(): HostOs {
+  const ua = typeof navigator !== 'undefined' && typeof navigator.userAgent === 'string' ? navigator.userAgent : '';
+  if (/Windows NT|Windows Phone|Win64|Win32/.test(ua)) return 'windows';
+  if (/Macintosh|Mac OS X/.test(ua)) return 'macos';
+  return 'linux';
+}
+
+/**
+ * Default global shortcuts per system. Only the defaults differ: a saved shortcut is never changed.
+ * - Windows keeps `Ctrl+Shift+Esc` for Task Manager (it can never be registered), so Stop is
+ *   `Ctrl+Alt+Escape`, which no stock Windows shortcut uses.
+ * - macOS uses `Control+Space` for "select the previous input source" (and `Command+Space` for
+ *   Spotlight, `Shift+Command+Space` for Siri from macOS 27), so the panel toggle is `Option+Space`.
+ * Sources: the Microsoft and Apple keyboard shortcut lists, see docs/PORTING.md.
+ */
+export function defaultShortcuts(os: HostOs = detectHostOs()): Settings['shortcuts'] {
+  return {
+    togglePanel: os === 'macos' ? 'Alt+Space' : 'Ctrl+Space',
+    pushToTalk: 'Ctrl+Shift+Space',
+    stop: os === 'windows' ? 'Ctrl+Alt+Escape' : 'Ctrl+Shift+Escape',
+    toggleVoiceText: '',
+    cycleMode: '',
+    openSettings: '',
+    doubleEscapeStops: true,
+  };
+}
+
+/**
+ * Factory (not a constant) so callers can never mutate shared defaults. `os` defaults to the system
+ * the UI runs on (only the shortcuts depend on it).
+ */
+export function defaultSettings(os: HostOs = detectHostOs()): Settings {
   return {
     version: 1,
     general: {
@@ -77,15 +115,7 @@ export function defaultSettings(): Settings {
       maxStepsPerTask: 50,
       allowShell: false,
     },
-    shortcuts: {
-      togglePanel: 'Ctrl+Space',
-      pushToTalk: 'Ctrl+Shift+Space',
-      stop: 'Ctrl+Shift+Escape',
-      toggleVoiceText: '',
-      cycleMode: '',
-      openSettings: '',
-      doubleEscapeStops: true,
-    },
+    shortcuts: defaultShortcuts(os),
     instructions: '',
     skills: { disabled: [], hotkeys: {} },
     budget: { dailyUsd: 0, sessionUsd: 0 },

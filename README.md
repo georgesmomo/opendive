@@ -129,7 +129,8 @@ Fast, 100 % local), and set your shortcuts. Start in **Guide** or **Ask** mode t
 you let it act.
 
 Default shortcuts: `Ctrl+Space` shows or hides the panel, `Ctrl+Shift+Space` is push-to-talk, `Ctrl+Shift+Escape` stops (and
-`Esc` `Esc` in the panel). On GNOME Wayland, bind GNOME custom shortcuts to `opendive --toggle` and `opendive --stop`
+`Esc` `Esc` in the panel). Windows keeps `Ctrl+Shift+Escape` for the Task Manager, so Stop is `Ctrl+Alt+Escape` there; macOS
+uses `Control+Space` to switch input sources, so the panel is `Option+Space` there. On GNOME Wayland, bind GNOME custom shortcuts to `opendive --toggle` and `opendive --stop`
 ([how](docs/WAYLAND.md)). More: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Bring your own model, or run one locally

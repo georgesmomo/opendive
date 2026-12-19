@@ -134,7 +134,9 @@ choisissez un modèle par rôle ou un préréglage (Économique, Qualité, Rapid
 Commencez en mode **Guider** ou **Demander** pour voir comment il lit votre écran avant de le laisser agir.
 
 Raccourcis par défaut : `Ctrl+Espace` affiche ou masque le panneau, `Ctrl+Maj+Espace` pour parler (maintenir),
-`Ctrl+Maj+Échap` arrête (et `Échap` `Échap` dans le panneau). Sous GNOME Wayland, associez des raccourcis
+`Ctrl+Maj+Échap` arrête (et `Échap` `Échap` dans le panneau). Windows réserve `Ctrl+Maj+Échap` au Gestionnaire des
+tâches : l'arrêt y est `Ctrl+Alt+Échap` ; macOS utilise `Contrôle+Espace` pour changer de source de saisie : le
+panneau y est `Option+Espace`. Sous GNOME Wayland, associez des raccourcis
 personnalisés de GNOME à `opendive --toggle` et `opendive --stop` ([comment](docs/WAYLAND.md)). Plus de détails :
 [docs/INSTALL.md](docs/INSTALL.md) et le guide de test en français [docs/TESTING.fr.md](docs/TESTING.fr.md).
 
