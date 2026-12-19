@@ -21,6 +21,7 @@ entries in French: the app shows these notes in Settings > About.
 
 ### Fixed
 
+- Linux (X11, XWayland): the app could freeze for good when a global shortcut was pressed or released at the moment the shortcuts were being registered again (for example when the shortcut settings were saved).
 - Windows: the app closed at once on start-up ("state() called before manage()").
 - macOS: the system could close the app the first time it used the microphone (missing usage text); macOS now asks with OpenDive's explanation.
 

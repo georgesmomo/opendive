@@ -21,6 +21,7 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ### Corrigé
 
+- Linux (X11, XWayland) : l'application pouvait se figer définitivement quand un raccourci global était appuyé ou relâché au moment où les raccourcis étaient réenregistrés (par exemple à l'enregistrement des réglages de raccourcis).
 - Windows : l'application se fermait aussitôt au démarrage (« state() called before manage() »).
 - macOS : le système pouvait fermer l'application à sa première utilisation du micro (texte d'explication manquant) ; macOS demande maintenant l'autorisation avec l'explication d'OpenDive.
 

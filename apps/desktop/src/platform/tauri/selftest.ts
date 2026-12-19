@@ -40,6 +40,8 @@ function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) throw new Error(msg);
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Longest single check (the slowest waits for the driving script are 15 s, plus their native calls). */
+const CHECK_TIMEOUT_MS = 45_000;
 /**
  * Accelerator ("Ctrl+Alt+Escape") to the key spec the driving scripts press: xdotool on Linux
  * ("ctrl+alt+Escape"), e2e/cross-os/desk.py elsewhere (which lower-cases it).
@@ -130,7 +132,13 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     const t0 = performance.now();
     try {
       if (only && !only.test(name)) skip('not selected (OPENDIVE_SELFTEST_ONLY)');
-      const detail = await fn();
+      // Every check has a deadline: a native call that never answers fails that check and the run
+      // goes on (the app-wide OPENDIVE_SELFTEST_TIMEOUT is only the last resort).
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`check timed out after ${CHECK_TIMEOUT_MS / 1000} s`)), CHECK_TIMEOUT_MS);
+      });
+      const detail = await Promise.race([fn(), deadline]).finally(() => clearTimeout(timer));
       results.push({ name, status: 'pass', ms: Math.round(performance.now() - t0), detail });
     } catch (e) {
       const status: Status = e instanceof Skip ? 'skip' : 'fail';

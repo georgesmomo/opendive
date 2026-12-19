@@ -42,6 +42,8 @@ pub struct ShortcutState {
     last: Mutex<HashMap<(String, Phase), Instant>>,
     /// Events produced before the webview listens (CLI flags on first launch).
     early: ReplayQueue<ShortcutPayload>,
+    /// Shortcuts this module registered with the plugin, unregistered one by one (see `register_all`).
+    registered: Mutex<Vec<tauri_plugin_global_shortcut::Shortcut>>,
     #[cfg(target_os = "linux")]
     pub portal: Mutex<PortalStatus>,
 }
@@ -150,7 +152,19 @@ pub fn normalize_accelerator(accel: &str) -> String {
 fn register_all<R: Runtime>(app: &AppHandle<R>, map: &BTreeMap<String, String>) -> Vec<String> {
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState as KeyState};
     let gs = app.global_shortcut();
-    let _ = gs.unregister_all();
+    // Never `unregister_all()`: the plugin holds its shortcut-map lock while it waits for the
+    // X11 hotkey thread to unregister, and that same thread delivers key events through a handler
+    // that takes the lock. A shortcut press or release arriving during the call (Linux X11 /
+    // XWayland) deadlocked the main thread: the whole app froze (self-test hung after
+    // `system.default-shortcuts`, whose Stop release came while the shortcuts were reset).
+    // `unregister(one)` waits for the hotkey thread WITHOUT holding the lock.
+    let st = app.state::<ShortcutState>();
+    let previous = std::mem::take(&mut *st.registered.lock().unwrap_or_else(|p| p.into_inner()));
+    for sc in previous {
+        if let Err(e) = gs.unregister(sc) {
+            log::warn!("shortcut {sc:?}: cannot unregister: {e}");
+        }
+    }
     let mut failed = Vec::new();
     let mut taken: Vec<Shortcut> = Vec::new();
     for (id, accel) in map {
@@ -177,7 +191,13 @@ fn register_all<R: Runtime>(app: &AppHandle<R>, map: &BTreeMap<String, String>) 
             emit(app, &sid, phase);
         });
         match res {
-            Ok(()) => taken.push(sc),
+            Ok(()) => {
+                taken.push(sc);
+                st.registered
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .push(sc);
+            }
             Err(e) => {
                 log::warn!("shortcut {id}: cannot register {accel:?}: {e}");
                 failed.push(id.clone());
