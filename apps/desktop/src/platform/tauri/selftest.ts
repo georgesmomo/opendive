@@ -239,8 +239,16 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     if (os.platform === 'linux') skip('no per-permission settings pane in the Linux sandbox');
     await p.system.openPermissionSettings('screen-capture');
     void log('REQUEST settings-pane-opened');
-    await sleep(8000); // the driving script looks for the pane, screenshots it and closes it
-    return { opened: 'screen-capture' };
+    // The driving script looks for the pane, screenshots it, closes it, clicks the target window,
+    // then writes SETTINGS_DONE to the clipboard. Wait for that (30 s at most) instead of a fixed
+    // time: on a slow runner its click landed in the middle of input.cursor-move.
+    const SETTINGS_DONE = 'opendive-selftest-settings-done';
+    let acknowledged = false;
+    for (let i = 0; i < 120 && !acknowledged; i++) {
+      await sleep(250);
+      acknowledged = ((await p.system.readClipboard().catch(() => '')) ?? '').trim() === SETTINGS_DONE;
+    }
+    return { opened: 'screen-capture', scriptDone: acknowledged };
   });
   await check('system.clipboard', async () => {
     const text = `opendive selftest ${Date.now()} ✓`;

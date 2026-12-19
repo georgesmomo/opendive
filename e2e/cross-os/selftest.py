@@ -29,6 +29,19 @@ import desk  # noqa: E402
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TSX = os.path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs")
 TARGET_TITLE = "OpenDive E2E target"
+# Clipboard text that tells the app this script has finished with the settings pane (same string
+# in apps/desktop/src/platform/tauri/selftest.ts).
+SETTINGS_DONE = "opendive-selftest-settings-done"
+
+
+def set_clipboard(text: str) -> None:
+    try:
+        if desk.IS_WIN:
+            subprocess.run(["clip"], input=text, text=True, capture_output=True, timeout=20)
+        elif desk.IS_MAC:
+            subprocess.run(["pbcopy"], input=text, text=True, capture_output=True, timeout=20)
+    except Exception as e:  # pragma: no cover - evidence only
+        print(f"clipboard write failed: {e}")
 
 
 def main() -> int:
@@ -132,9 +145,11 @@ def main() -> int:
                     shot("10-panel-clicked")
                 elif req == "settings-pane-opened":
                     pane, names = [], []
-                    # System Settings can take seconds to appear; the app waits 8 s before its next
-                    # check (a global shortcut press this script must answer in time).
-                    for _ in range(10):
+                    # System Settings can take seconds to appear (over 5 s on the Intel macOS runner).
+                    # The app waits until this script puts SETTINGS_DONE in the clipboard (30 s at
+                    # most): a fixed wait let the click on the target below land in the middle of
+                    # the app's next checks (input.cursor-move failed with the cursor at that click).
+                    for _ in range(30):
                         time.sleep(0.5)
                         names = sorted({f"{w.owner}:{w.title}" if w.owner else w.title for w in desk.windows()})
                         pane = [n for n in names if "Settings" in n or "Privacy" in n]
@@ -152,6 +167,8 @@ def main() -> int:
                     time.sleep(0.5)
                     if tgt:
                         desk.click(tgt.x + tgt.w // 2, tgt.y + tgt.h // 2)
+                        time.sleep(0.3)
+                    set_clipboard(SETTINGS_DONE)
             if not shots_taken and time.time() - t0 > 12:
                 shot("05-app-running")
                 shots_taken = True
