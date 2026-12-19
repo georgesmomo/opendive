@@ -246,7 +246,8 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
     const un = p.system.onShortcut((id, phase) => got.push(`${id}:${phase}`));
     await sleep(200);
     void log('REQUEST shortcut ctrl+alt+shift+F10');
-    for (let i = 0; i < 60 && !(got.includes('pushToTalk:pressed') && got.includes('pushToTalk:released')); i++) await sleep(100);
+    // Up to 15 s: on the slow macOS CI runners the driving script's key press (System Events) can take seconds.
+    for (let i = 0; i < 150 && !(got.includes('pushToTalk:pressed') && got.includes('pushToTalk:released')); i++) await sleep(100);
     un();
     await p.system.setShortcuts({});
     assert(got.includes('pushToTalk:pressed') && got.includes('pushToTalk:released'), `events: ${got.join(',') || 'none'}`);

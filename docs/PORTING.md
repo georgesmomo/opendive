@@ -7,7 +7,7 @@ and driven on GitHub-hosted runners** by the [Cross-OS validation](../.github/wo
 is real evidence, but on virtual machines: no real microphone, speaker, second monitor, Retina display or human in
 front of the screen. What follows is exactly what those runs show, and what they cannot show.
 
-| | Windows 11 / Server 2025, x64 | macOS 26, Apple silicon | macOS 15, Intel |
+| | Windows Server 2025, x64 (Windows 11 code base) | macOS 26.7, Apple silicon | macOS 15.8, Intel |
 |---|---|---|---|
 | Runner label | `windows-latest` | `macos-latest` | `macos-15-intel` |
 | Workspace compiles (`cargo check --all-targets`) | yes | yes | yes |
@@ -118,6 +118,9 @@ own responsible process and holds no permission. That run shows:
    first 10 ms block. Harmless for users (barge-in a few milliseconds slower), but the test or the stop path should
    be looked at.
 7. Windows runners have no audio device at all (`audio.devices` lists nothing): audio is not exercised there.
+8. For comparison, the Linux self-test in the X11 sandbox on `ubuntu-24.04` failed once in three runs:
+   `input.type-into-xterm` stopped after 29 of 33 characters because the keyboard focus moved to another window
+   (the safety check that aborts typing did its job; what took the focus is not known).
 
 ## What only a person with real hardware can check
 
@@ -134,6 +137,8 @@ virtual audio device, no camera, one monitor and nobody at the keyboard. Not pro
 - **First launch of a downloaded build:** Gatekeeper ("cannot be verified", System Settings > Privacy & Security >
   Open Anyway; the Control-click bypass is gone since macOS 15) and Windows SmartScreen ("Windows protected your
   PC", More info > Run anyway). The runners install from artifacts, which carry no quarantine flag.
+- **Windows 10 and 11 desktop editions:** the runner is Windows Server 2025 (same code base as Windows 11, but no
+  Store apps, a different default shell setup, and a non-default "Test Mode").
 - **Windows specifics:** AZERTY and other layouts, typing into consoles and Store apps, elevated (administrator)
   windows, the low-level hooks' latency, Teams / Zoom sharing (OpenDive windows are excluded from capture).
 - **Long use:** CPU and memory over hours, sleep / wake, launch at login, tray menu, auto-update.
@@ -247,7 +252,8 @@ Runs of the Cross-OS validation workflow on the `porting/ci` branch (artifacts a
 | [50403843106](https://github.com/georgesmomo/opendive/actions/runs/50403843106) | First release builds and installers on all three. macOS arm64: self-test 22 of 24, end-to-end task passes. Windows: NSIS installs and uninstalls, but the app aborts at start (fixed). macOS through Launch Services: permissions denied, readable errors, macOS's Accessibility dialog. |
 | [50407819310](https://github.com/georgesmomo/opendive/actions/runs/50407819310) | macOS arm64 installed copy: self-test 24 of 24; a task without permissions shows the error card and macOS's Microphone dialog with OpenDive's text. macOS Intel: 23 of 24. |
 | [50411875261](https://github.com/georgesmomo/opendive/actions/runs/50411875261) | Windows: self-test 24 of 24 (built and installed copies), NSIS and MSI silent install, launch and uninstall. macOS Intel: self-test 24 of 24 and end-to-end task pass. Linux X11 sandbox: 23 pass, 1 skipped (no settings pane in the sandbox). |
-| [50415312791](https://github.com/georgesmomo/opendive/actions/runs/50415312791) | All three compile-and-test jobs green. Windows: self-test 24 of 24 and end-to-end task pass. macOS: end-to-end task passes on both; self-test misses caused by the test script's timing (fixed) and open issue 1. |
+| [50415312791](https://github.com/georgesmomo/opendive/actions/runs/50415312791) | All three compile-and-test jobs green. Windows: self-test 24 of 24 and end-to-end task pass, installed copy 24 of 24. macOS: end-to-end task passes on both; installed copies 23 of 24 on both (the shortcut check, missed because of the test script's timing, fixed). |
+| [50417854657](https://github.com/georgesmomo/opendive/actions/runs/50417854657) | All three compile-and-test jobs green. Windows: self-test 24 of 24 and end-to-end task pass. macOS: end-to-end task passes on both; self-test 23 of 24 on Apple silicon (open issue 1) and 22 of 24 on Intel (System Settings and the shortcut press too slow for the test script on that runner). Linux sandbox: open issue 8. |
 
 Artifacts per run: `installers-<os>` (the installers), `evidence-app-<os>` (`runner.txt`, `installers.txt` with sizes
 and SHA-256, `codesign.txt` on macOS, `selftest/` and `e2e/` with `summary.json`, `report.json`, logs and
