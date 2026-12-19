@@ -1,6 +1,6 @@
 {
   "name": "@opendive/core",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "OpenDive agent core: pure TypeScript, runs in Node and in the webview.",
   "license": "MIT",
   "private": true,

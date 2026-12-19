@@ -18,4 +18,4 @@ export * from './capture';
 export * from './safety';
 export * from './voice';
 
-export const CORE_VERSION = '0.4.0';
+export const CORE_VERSION = '0.4.1';

@@ -98,7 +98,8 @@ describe('About page: what is new', () => {
     expect(screen.getByText(`What’s new in ${VERSION}`)).toBeInTheDocument();
     expect(within(notes).getByText('Added')).toBeInTheDocument();
     expect(within(notes).getByText('Fixed')).toBeInTheDocument();
-    expect(within(notes).getAllByRole('listitem').length).toBeGreaterThan(5);
+    // At least one entry: a small release (a patch) may list only a few.
+    expect(within(notes).getAllByRole('listitem').length).toBeGreaterThan(0);
   });
 
   it('and in French', async () => {

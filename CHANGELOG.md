@@ -11,6 +11,8 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
 ### Added
 
 - Windows and macOS: first validation. Every change can now be built, installed (NSIS `.exe` and MSI on Windows, `.dmg` on macOS) and tested on GitHub's Windows, macOS Apple silicon and macOS Intel virtual machines: native self-test, and a scripted task that clicks and types into another window. Both remain experimental and unsigned: nobody has used them on a real PC or Mac yet (docs/PORTING.md).
@@ -121,7 +123,8 @@ entries in French: the app shows these notes in Settings > About.
 - English and French interface, light and dark themes, no telemetry.
 - Linux packages: `.deb` and AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/georgesmomo/opendive/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/georgesmomo/opendive/compare/v0.1.0...v0.2.0

@@ -2,6 +2,54 @@
   "generatedBy": "scripts/version.mjs from CHANGELOG.md and CHANGELOG.fr.md: do not edit",
   "releases": [
     {
+      "version": "0.4.1",
+      "date": "2026-12-19",
+      "en": [
+        {
+          "kind": "added",
+          "items": [
+            "Windows and macOS: first validation. Every change can now be built, installed (NSIS .exe and MSI on Windows, .dmg on macOS) and tested on GitHub's Windows, macOS Apple silicon and macOS Intel virtual machines: native self-test, and a scripted task that clicks and types into another window. Both remain experimental and unsigned: nobody has used them on a real PC or Mac yet (docs/PORTING.md)."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Default shortcuts now depend on the system. Windows: Stop is Ctrl+Alt+Escape, because Windows keeps Ctrl+Shift+Escape for the Task Manager and the old default could never be registered. macOS: the panel is shown or hidden with Option+Space, because Control+Space switches the input source. Linux keeps its defaults, and a shortcut you saved is never changed."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "Linux (X11, XWayland): the app could freeze for good when a global shortcut was pressed or released at the moment the shortcuts were being registered again (for example when the shortcut settings were saved).",
+            "Windows: the app closed at once on start-up (\"state() called before manage()\").",
+            "macOS: the system could close the app the first time it used the microphone (missing usage text); macOS now asks with OpenDive's explanation."
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "kind": "added",
+          "items": [
+            "Windows et macOS : première validation. Chaque modification peut désormais être compilée, installée (.exe NSIS et MSI sous Windows, .dmg sous macOS) et testée sur les machines virtuelles Windows, macOS Apple silicon et macOS Intel de GitHub : autotest natif, et une tâche scriptée qui clique et tape dans une autre fenêtre. Les deux restent expérimentales et non signées : personne ne les a encore utilisées sur un vrai PC ou Mac (docs/PORTING.md)."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Les raccourcis par défaut dépendent maintenant du système. Windows : l'arrêt est Ctrl+Alt+Échap, car Windows réserve Ctrl+Maj+Échap au Gestionnaire des tâches et l'ancien raccourci ne pouvait jamais être enregistré. macOS : le panneau s'affiche ou se masque avec Option+Espace, car Contrôle+Espace change la source de saisie. Linux garde ses raccourcis, et un raccourci que vous avez enregistré n'est jamais modifié."
+          ]
+        },
+        {
+          "kind": "fixed",
+          "items": [
+            "Linux (X11, XWayland) : l'application pouvait se figer définitivement quand un raccourci global était appuyé ou relâché au moment où les raccourcis étaient réenregistrés (par exemple à l'enregistrement des réglages de raccourcis).",
+            "Windows : l'application se fermait aussitôt au démarrage (« state() called before manage() »).",
+            "macOS : le système pouvait fermer l'application à sa première utilisation du micro (texte d'explication manquant) ; macOS demande maintenant l'autorisation avec l'explication d'OpenDive."
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.4.0",
       "date": "2026-12-19",
       "en": [

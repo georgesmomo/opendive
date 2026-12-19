@@ -11,6 +11,8 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
 ### Ajouté
 
 - Windows et macOS : première validation. Chaque modification peut désormais être compilée, installée (`.exe` NSIS et MSI sous Windows, `.dmg` sous macOS) et testée sur les machines virtuelles Windows, macOS Apple silicon et macOS Intel de GitHub : autotest natif, et une tâche scriptée qui clique et tape dans une autre fenêtre. Les deux restent expérimentales et non signées : personne ne les a encore utilisées sur un vrai PC ou Mac (docs/PORTING.md).
@@ -121,7 +123,8 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 - Interface en anglais et en français, thèmes clair et sombre, aucune télémétrie.
 - Paquets Linux : `.deb` et AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/georgesmomo/opendive/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/georgesmomo/opendive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/georgesmomo/opendive/compare/v0.1.0...v0.2.0
