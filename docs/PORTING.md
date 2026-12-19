@@ -1,23 +1,49 @@
 # Porting and validation: Windows and macOS
 
-## Status (2026-12-18)
+## Status (0.4.0, 2026-12-19)
 
 OpenDive is developed on Linux. Since December 2026 the Windows and macOS builds are **built, unit-tested, started
 and driven on GitHub-hosted runners** by the [Cross-OS validation](../.github/workflows/cross-os.yml) workflow. That
 is real evidence, but on virtual machines: no real microphone, speaker, second monitor, Retina display or human in
 front of the screen. What follows is exactly what those runs show, and what they cannot show.
 
+The table is the 0.4.0 code (release 0.4.0 merged with the porting work, plus the per-OS default shortcuts), run
+[50457169917](https://github.com/georgesmomo/opendive/actions/runs/50457169917): **all 10 jobs green**, the first
+fully green run. One green run does not make the intermittent macOS items below solved.
+
 | | Windows Server 2025, x64 (Windows 11 code base) | macOS 26.7, Apple silicon | macOS 15.8, Intel |
 |---|---|---|---|
 | Runner label | `windows-latest` | `macos-latest` | `macos-15-intel` |
-| Workspace compiles (`cargo check --all-targets`) | yes | yes | yes |
-| Rust unit tests (`cargo test --workspace`) | pass | pass | pass (one timing-sensitive audio test fails about one run in two, open issue 6) |
+| Workspace compiles (`cargo check --all-targets`), 0.4.0 code included | yes | yes | yes |
+| Rust unit tests (`cargo test --workspace`) | pass | pass | pass (one timing-sensitive audio test failed about one run in two on 0.3.0, open issue 6; passed this run) |
 | TypeScript tests (`npm test`) | pass | pass | pass |
-| Release build + installers | NSIS `.exe` (12 MB) and MSI (17 MB) | `.app` and `.dmg` (17 MB), ad-hoc signed | `.app` and `.dmg` (20 MB), ad-hoc signed |
-| Native self-test (24 checks) | 24 of 24, built and installed copies, in every run since the start-up fix | 24 of 24 (built and installed copies, last run); the focus hand-back fails in about half of the runs (open issue 1) | installed copy 24 of 24 (last run); built copy 23 of 24 (open issue 1) |
-| End-to-end task (mock model clicks and types into a text window) | pass (ASCII and accented text exact) | pass (ASCII and accented text exact) | pass (one run saw a false "user took over" on the first click, open issue 2) |
+| Release build + installers | NSIS `.exe` (12.2 MB) and MSI (16.9 MB) | `.app` and `.dmg` (17.3 MB), ad-hoc signed | `.app` and `.dmg` (19.8 MB), ad-hoc signed |
+| Native self-test (25 checks) | 25 of 25, built and installed copies | 25 of 25, built and installed copies | 25 of 25, built and installed copies |
+| Default shortcuts of the system register, real press of Stop received (`system.default-shortcuts`) | pass (`Ctrl+Space`, `Ctrl+Shift+Space`, `Ctrl+Alt+Escape`) | pass (`Alt+Space`, `Ctrl+Shift+Space`, `Ctrl+Shift+Escape`) | pass (same as Apple silicon) |
+| End-to-end task (mock model clicks and types into a text window) | pass (ASCII and accented text exact) | pass (text exact; the model's first click was refused as "user took over", open issue 2) | pass (text exact) |
 | Installer installs, app runs from the installed copy, uninstalls | pass (NSIS silent per user, MSI silent) | pass (dmg, copy to /Applications) | pass |
 | Behaviour without permissions (started like a user, through Launch Services) | no permission needed | clear errors, macOS permission dialogs appear | same |
+
+### Default shortcuts per system
+
+The first runs showed that two of the Linux defaults cannot work elsewhere, so the defaults now depend on the system
+(`defaultShortcuts` in `packages/core/src/settings/defaults.ts`; the system is read from the webview's user agent).
+A saved shortcut is never changed: only a missing field takes the system's default.
+
+| | Show / hide the panel | Push-to-talk | Stop the agent |
+|---|---|---|---|
+| Linux | `Ctrl+Space` | `Ctrl+Shift+Space` | `Ctrl+Shift+Escape` |
+| Windows | `Ctrl+Space` | `Ctrl+Shift+Space` | `Ctrl+Alt+Escape` |
+| macOS | `Option+Space` (`Alt+Space`) | `Control+Shift+Space` | `Control+Shift+Escape` |
+
+Why: Windows reserves `Ctrl+Shift+Esc` (Task Manager), `Ctrl+Esc` (Start) and `Alt+Esc`; `Ctrl+Alt+Esc` is not in
+its list. macOS uses `Control+Space` / `Control+Option+Space` (input sources), `Command+Space` (Spotlight),
+`Option+Command+Space`, `Control+Command+Space` (Character Viewer) and, from macOS 27 with Siri AI,
+`Shift+Command+Space`; `Option+Space` is not a system shortcut (it types a non-breaking space in text fields, which
+the global shortcut then takes). Sources: [Keyboard shortcuts in Windows](https://support.microsoft.com/en-us/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec),
+[Mac keyboard shortcuts](https://support.apple.com/en-us/102650). Proof: `system.default-shortcuts` passes on the
+built and installed copies of every system in run 50457169917 (also on macOS started through Launch Services, without
+any permission). On Windows only the press of Stop was received, not its release; the check needs the press only.
 
 The run ids, artifact names and per-check details are in [Evidence](#evidence) below.
 
@@ -90,10 +116,16 @@ own responsible process and holds no permission. That run shows:
 | `npm/opendive/src/paths.js` | Cache directory used the host's path separator for another target OS (unit test failed on Windows). | `path.win32` / `path.posix` per target. |
 | `apps/desktop/src/lib/build-info.test.ts` | Racy test, failed about one run in two on every OS. | Wait for the hook's own load before publishing the native answer. |
 | `focus.rs`, `native/idle.rs`, `shortcuts.rs` | Warnings in Linux-only code on Windows / macOS. | Platform gates. |
+| `packages/core/src/settings/defaults.ts` | **Windows: the default Stop shortcut `Ctrl+Shift+Escape` could never be registered** (Task Manager); macOS: the default panel shortcut `Ctrl+Space` is the input-source switch. | Per-OS defaults (see above), self-test check `system.default-shortcuts`. |
+| `selftest.ts` (`focus.restore-previous`) | The check went on as soon as the panel had the focus, without waiting for the click it had asked for. Since 0.4.0 the panel is often focused already, so the late click took the keyboard back in the middle of `input.type-into-xterm` (Linux sandbox, run 50456507645). Very likely the cause of some of the macOS hand-back failures too (open issue 1). | The check waits for the click's `pointerdown` (5 s at most) before handing the focus back. |
 
 ## Open issues
 
-1. **macOS focus hand-back (intermittent).** After a click on the panel, giving the focus back to the previous
+1. **macOS focus hand-back (intermittent until 0.3.0; passed in every macOS self-test of run 50457169917).** The
+   self-test itself had a race (see the defects table: the hand-back could run before the click it waited for, and
+   that late click then took the keyboard back), fixed for the 0.4.0 runs; on macOS the page never sees that click
+   (the first click on an inactive panel only activates it), so the check now waits 5 s for it. One green run does
+   not prove the issue gone; what follows is the earlier analysis. After a click on the panel, giving the focus back to the previous
    window (`focus.restore-previous`) failed in about half of the macOS runs, on both runners: OpenDive asks macOS to
    activate the previous app, macOS reports that app as focused, yet the panel keeps the keyboard, so text typed
    right after goes to the panel. The focused app is now read from the accessibility server instead of
@@ -101,12 +133,15 @@ own responsible process and holds no permission. That run shows:
    failure still occurred after that change. In the end-to-end task the model clicks the target first, which always
    worked. Needs a real Mac (cooperative activation since macOS 14; the target in CI is a Tk window, which may
    behave differently from native apps). Validation checklist items 3 and 5.
-2. **macOS: a false "user took over" on the first click** (one run, Intel): the scripted model answers instantly, so
+2. **macOS: a false "user took over" on the first click** (one run on Intel with 0.3.0, again on Apple silicon in
+   run 50457169917: the click and its retry were refused, the typing that followed landed in the target because it
+   already had the focus, so the task passed): the scripted model answers instantly, so
    the agent's first click came a few milliseconds after the Enter key that submitted the task, and the keyboard
    idle-time check took that key for the user. A real model takes a second or more. Checklist item 9.
-3. **Windows: the default "Stop the agent" shortcut cannot be registered.** It is `Ctrl+Shift+Escape`, which Windows
-   keeps for the Task Manager; the panel says "These shortcuts could not be registered: stop". Needs a different
-   default on Windows. On macOS the default `Ctrl+Space` is macOS's own "previous input source" shortcut.
+3. **Fixed in the 0.4.0 runs: default shortcuts.** Windows could never register the default Stop shortcut
+   (`Ctrl+Shift+Escape`, Task Manager) and the macOS default `Ctrl+Space` is the input-source switch. The defaults
+   are now per system ([above](#default-shortcuts-per-system)). A user who saved the old value on Windows keeps it
+   (saved settings are never rewritten) and sees "could not be registered: stop" until they choose another one.
 4. **Windows: OpenDive stays excluded from screen captures after a task.** `WDA_EXCLUDEFROMCAPTURE` works (the panel
    is absent from the runner's screenshots once the agent has captured the screen), and it stays on after the task:
    the user's own screen sharing would not show OpenDive until it restarts. Checklist item 8.
@@ -118,9 +153,16 @@ own responsible process and holds no permission. That run shows:
    first 10 ms block. Harmless for users (barge-in a few milliseconds slower), but the test or the stop path should
    be looked at.
 7. Windows runners have no audio device at all (`audio.devices` lists nothing): audio is not exercised there.
-8. For comparison, the Linux self-test in the X11 sandbox on `ubuntu-24.04` failed once in three runs:
-   `input.type-into-xterm` stopped after 29 of 33 characters because the keyboard focus moved to another window
-   (the safety check that aborts typing did its job; what took the focus is not known).
+8. For comparison, the Linux self-test in the X11 sandbox on `ubuntu-24.04` failed once in three runs on 0.3.0 and in
+   the first 0.4.0 run: `input.type-into-xterm` stopped after 29 (then 18) of 33 characters because the keyboard focus
+   moved to the panel. Explained by the self-test race fixed for 0.4.0 (defects table); green in run 50457169917.
+9. Code new in 0.4.0 that only does something on Linux (AT-SPI page reading and target window, the desktop
+   accessibility flag restore, the X11 panel activation, the `SIGTERM` / `SIGINT` handler on Unix, which macOS also
+   runs) compiles and passes the unit tests on the three runners. Page reading (`page_text`) answers "unsupported" on
+   Windows and macOS, and their accessibility snapshots ignore the new target window option (they read the active
+   window). Voice isolation
+   (`nnnoiseless`) is portable Rust and its unit tests pass on the three runners; it has not processed a real
+   microphone there.
 
 ## What only a person with real hardware can check
 
@@ -228,7 +270,7 @@ machine.
 2. [ ] **macOS keyboard thread safety.** enigo's layout lookup for characters runs off the main thread and may crash or assert on macOS 14+. Runner: ASCII and accented text typed with no crash on macOS 15 and 26. Still to check: combos such as cmd+c during a task.
 3. [ ] **Windows focus.** Runner: the hand-back to the previous window passed in every Windows run. Test foreground-lock behaviour when focusing another window. Test the "give focus back to the previous window" path after submitting a task from the panel. Look for focus stolen by the wrong window or left on OpenDive.
 4. [ ] **macOS Retina and mixed-scale displays.** Test click accuracy and capture alignment, including displays placed left of or above the main display. Click a known target on each display and verify it lands.
-5. [ ] **macOS focus.** Runner: the hand-back to the previous window fails intermittently (open issue 1). Check that the frontmost application is reported correctly when queried from a background thread, and app activation on macOS 14+.
+5. [ ] **macOS focus.** Runner: the hand-back to the previous window failed intermittently up to 0.3.0, passed in every macOS self-test of the first 0.4.0 green run after a test fix (open issue 1). Check that the frontmost application is reported correctly when queried from a background thread, and app activation on macOS 14+.
 6. [ ] **Windows low-level hooks.** Measure input latency. Confirm there are no false "user took control" pauses caused by the agent's own injected events.
 7. [ ] **Windows DPI.** Confirm per-monitor DPI awareness v2 is really active (check the reported scale factors). Test at 125 % and 150 % scaling with a monitor at negative coordinates.
 8. [ ] **Windows capture exclusion.** Runner: GDI capture honours `WDA_EXCLUDEFROMCAPTURE` (the panel disappears from screenshots), and the exclusion stays on after the task (open issue 4). Known side effect: OpenDive windows are also hidden from the user's own Teams or Zoom screen sharing. Record this as expected behaviour or file a fix.
@@ -236,7 +278,7 @@ machine.
 10. [ ] **Window lists and launching.** Test Start-menu shortcut launching and App Paths names on Windows. Test the system-UI filter on macOS. On both, measure the cost of polling the window list every 400 ms (CPU usage, stutter in the UI).
 11. [ ] **Accessibility tree.** Runner: UI Automation snapshot of a Tk window on Windows (156 nodes); AX snapshot of a Tk window and of OpenDive's own window on macOS, and "not available" without the Accessibility permission. Still to do: a browser and native apps, on both systems; bounds must be screen pixels: click the centre of a reported button and verify it lands.
 12. [ ] **Audio.** Runner: device listing only. Test microphone capture, playback, and barge-in through cpal. Test the local model download and a full offline speech round trip.
-13. [ ] **Shell.** Runner: global shortcut press and release (Windows, macOS), second-instance flags (`--hide`, `--toggle`, `--show`, `--settings`), transparent always-on-top panel, overlay, keychain (macOS Keychain, Windows Credential Manager), NSIS / MSI / dmg installers. Still to check:
+13. [ ] **Shell.** Runner: global shortcut press and release (Windows, macOS), the per-OS default shortcuts register and the default Stop press arrives, second-instance flags (`--hide`, `--toggle`, `--show`, `--settings`), transparent always-on-top panel, overlay, keychain (macOS Keychain, Windows Credential Manager), NSIS / MSI / dmg installers. Still to check:
     - tray menu
     - click-through overlay over other apps
     - launch at login
@@ -259,14 +301,40 @@ Artifacts per run: `installers-<os>` (the installers), `evidence-app-<os>` (`run
 and SHA-256, `codesign.txt` on macOS, `selftest/` and `e2e/` with `summary.json`, `report.json`, logs and
 screenshots), `evidence-install-<os>` (`install.txt`, the installed copy's self-test, macOS Launch Services runs).
 
-**Last run on the branch head**, [50421470721](https://github.com/georgesmomo/opendive/actions/runs/50421470721): 9 of
-10 jobs green. Compile and unit tests green on all three; Linux sandbox self-test green; Windows built copy 24 of 24
-and end-to-end task pass; macOS Apple silicon built copy 24 of 24 and end-to-end task pass; installed copies 24 of 24
-on Windows (NSIS, then MSI install / launch / uninstall), macOS Apple silicon and macOS Intel. The one red job: macOS
-Intel built copy 23 of 24 (focus hand-back, open issue 1), its end-to-end task passed. Installer sizes in that run:
-Windows `OpenDive_0.3.0_x64-setup.exe` 12.2 MB, `OpenDive_0.3.0_x64_en-US.msi` 16.9 MB; macOS
-`OpenDive_0.3.0_aarch64.dmg` 17.3 MB, `OpenDive_0.3.0_x64.dmg` 19.8 MB (SHA-256 in each `installers.txt`; these CI
-builds are test artifacts, not releases).
+Last 0.3.0 run, [50421470721](https://github.com/georgesmomo/opendive/actions/runs/50421470721): 9 of 10 jobs green
+(macOS Intel built copy 23 of 24, focus hand-back, open issue 1).
+
+### 0.4.0
+
+| Run | What it showed |
+|---|---|
+| [50456507645](https://github.com/georgesmomo/opendive/actions/runs/50456507645) | 0.4.0 merged with the porting work, per-OS shortcuts: macOS Apple silicon compile and unit tests green; Linux sandbox 23 pass, 1 fail (`input.type-into-xterm`, the self-test race above), `system.default-shortcuts` passes on Linux. Cancelled by the next push. |
+| [50457169917](https://github.com/georgesmomo/opendive/actions/runs/50457169917) | **All 10 jobs green** on commit `f0619c7`. Details below. |
+
+Run 50457169917, per system (runner images: Windows Server 2025 Datacenter 10.0.26100 with WebView2 158; macOS
+26.7.3 on Apple silicon; macOS 15.8.3 on Intel):
+
+- **Compile and unit tests** (`cargo check --workspace --all-targets`, `cargo test --workspace`, `npm test`): green on
+  `windows-latest`, `macos-latest` and `macos-15-intel`.
+- **Self-test** 25 of 25 on the built copy and on the installed copy of each system (Windows: NSIS per-user install;
+  macOS: dmg copied to `/Applications`). Linux X11 sandbox: 24 pass, 1 skipped (no settings pane there).
+- **End-to-end task**: passes on the three; the target window reads "Hello world 123" and
+  "Café déjà vu, ça marche: 5€ ñ ü ö" exactly. Screenshots: Windows shows the target with both lines and no OpenDive
+  panel (excluded from capture, open issue 4); both macOS show the panel with the five steps and "Typed both lines."
+  next to the target. On Apple silicon the first click is marked failed ("user took over", open issue 2).
+- **Install / run / uninstall**: Windows NSIS silent install, self-test, silent uninstall (binary removed), then MSI
+  install, app alive after 15 s, uninstall; macOS `codesign`: `Signature=adhoc`, Gatekeeper (`spctl`): rejected (as
+  expected for an unsigned build). Started through Launch Services without permissions: 19 pass, 5 fail on both macOS
+  (capture and input refused with the "permission missing" message, as intended; `system.default-shortcuts` passes).
+
+Installers of run 50457169917 (CI test builds of 0.4.0, not releases):
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `OpenDive_0.4.0_x64-setup.exe` | 12 189 179 bytes (12.2 MB) | `ac7e2201231a098603c5cc08f87c574495e36a61c1be79f7902c84759f19b026` |
+| `OpenDive_0.4.0_x64_en-US.msi` | 16 879 616 bytes (16.9 MB) | `7fcc2d50077108678f2949cae53a4254c84f7b9d2110f67503c384f7a0a2bace` |
+| `OpenDive_0.4.0_aarch64.dmg` | 17 323 707 bytes (17.3 MB) | `48f26fb494b6efe96fe00636437753d54aa5a94df11d62547073e59f3c863313` |
+| `OpenDive_0.4.0_x64.dmg` | 19 796 317 bytes (19.8 MB) | `f5644a3d060ba695f33950dbf935549b7918c4a1a0054a1544722a8ec2676f45` |
 
 ## Reporting results
 
