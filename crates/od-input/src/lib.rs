@@ -877,7 +877,12 @@ mod tests {
         );
         // a "human" moves the pointer
         *r.pos.lock().unwrap() = Point::new(10, 10);
-        std::thread::sleep(Duration::from_millis(150));
+        // Wait for the watcher's next poll: a fixed 150 ms was too short on the slow Intel macOS
+        // runner (cross-os run 50467054327: no event yet).
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        while got.lock().unwrap().is_empty() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
         assert_eq!(got.lock().unwrap().len(), 1);
         assert_eq!(got.lock().unwrap()[0].kind, ActivityKind::Mouse);
         inp.stop_watch();
