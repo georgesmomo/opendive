@@ -363,7 +363,18 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
   await check('focus.restore-previous', async () => {
     if (!cfg.xtermTitle) skip('no xterm started (OPENDIVE_SELFTEST_XTERM unset)');
     // Panel must be focused by a real click, then focus handed back to the xterm.
+    // Wait for the click itself, not only for the focus: since 0.4.0 the panel is often focused
+    // already, and a click landing after the hand-back took the keyboard back in the middle of
+    // input.type-into-xterm ("keyboard focus changed while typing"). A first click the window
+    // system swallows to activate the window never reaches the page: then wait 5 s, by which time
+    // the click has landed anyway.
+    const clicked = new Promise<boolean>((resolve) => {
+      const t = setTimeout(() => resolve(false), 5000);
+      window.addEventListener('pointerdown', () => { clearTimeout(t); resolve(true); }, { once: true, capture: true });
+    });
     void log('REQUEST click-panel');
+    const sawClick = await clicked;
+    await sleep(sawClick ? 300 : 0);
     for (let i = 0; i < 50 && !document.hasFocus(); i++) await sleep(100);
     assert(document.hasFocus(), 'panel did not get focus from the click');
     const prev = await previousWindow();
@@ -387,7 +398,7 @@ async function runSelftest(p: Platform, cfg: SelftestConfig): Promise<void> {
       /* od-input pending */
     }
     if (active !== undefined) assert(active.includes(cfg.xtermTitle!), `active window is ${active}`);
-    return { previous: prev, activeTitle: active };
+    return { previous: prev, activeTitle: active, clickSeenByPage: sawClick };
   });
   await check('input.type-into-xterm', async () => {
     if (!cfg.input) skip('OPENDIVE_SELFTEST_INPUT != 1');
