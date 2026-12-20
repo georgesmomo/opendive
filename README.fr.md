@@ -12,6 +12,8 @@ avec votre propre clé d'API (OpenAI, Claude, Gemini, OpenRouter…) ou un modè
 [![État : préversion](https://img.shields.io/badge/%C3%A9tat-pr%C3%A9version-orange)](#état-actuel-préversion)
 [![Plateforme : Linux](https://img.shields.io/badge/plateforme-Linux%20(X11%2C%20GNOME%20Wayland)-1A1F24)](#état-actuel-préversion)
 
+Installer : [Linux](#linux) · [Windows](#windows) · [macOS](#macos)
+
 [Démarrage rapide](#démarrage-rapide) · [Modèles](#votre-modèle-ou-un-modèle-local) · [Sécurité](#confidentialité-et-sécurité) · [Face à Skydive](#opendive-et-chatgpt-skydive) · [Questions](#questions-fréquentes) · [English](README.md)
 
 </div>
@@ -108,39 +110,90 @@ sans écran (X11 avec Xvfb, ou GNOME Shell sous Wayland sans écran), face à un
 
 ## Démarrage rapide
 
-**Linux** (x86-64, glibc 2.39+ : Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed ; sous Ubuntu
-22.04 ou Debian 12, le script refuse et renvoie vers la [compilation depuis les sources](#compiler-depuis-les-sources)).
+Choisissez votre système. Les installeurs sont sur la page de la
+[dernière version](https://github.com/georgesmomo/opendive/releases/latest) (si elle n'affiche encore aucune version,
+[compilez depuis les sources](#compiler-depuis-les-sources)). Aucun compte n'est nécessaire : vous apportez une clé
+d'API, ou un modèle local.
+
+| Système | État | Comment |
+|---|---|---|
+| **Linux** | Plateforme de référence | [Une commande](#linux), ou un `.deb` / `.rpm` / AppImage |
+| **Windows** 10 / 11 | Expérimental, non signé | [Installeur `-setup.exe`](#windows) |
+| **macOS** 12+ | Expérimental, non signé | [`.dmg`](#macos), Apple silicon ou Intel |
+
+### Linux
+
+Pour x86-64 avec la glibc 2.39 ou plus récente : Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed.
 Sans sudo ni outils de compilation :
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh
 ```
 
-1. Lancez **OpenDive** depuis le menu des applications (ou tapez `opendive`).
-2. Cliquez sur **Configurer**, choisissez un fournisseur et **collez une clé d'API** (ou choisissez un Ollama local),
-   puis **Terminer**. Aucun compte.
+Lancez ensuite **OpenDive** depuis le menu des applications, ou tapez `opendive`.
 
-Le script télécharge la dernière version de la page [Releases](https://github.com/georgesmomo/opendive/releases),
-vérifie son SHA-256, l'installe dans votre dossier personnel avec une entrée de menu, et donne le paquet exact à
-installer s'il manque une bibliothèque système. Relancez-le pour mettre à jour ; ajoutez `-s -- --uninstall` après
-`sh` pour désinstaller. Il ne fonctionne qu'une fois une version publiée sur cette page (il le dit sinon) : d'ici là,
-[compilez depuis les sources](#compiler-depuis-les-sources).
+- Le script télécharge la dernière version, vérifie son SHA-256, l'installe dans votre dossier personnel avec une
+  entrée de menu et l'icône, et donne le paquet exact à installer s'il manque une bibliothèque système.
+- Mise à jour : relancez la même commande. Désinstallation : ajoutez `-s -- --uninstall` après `sh`.
+- Vous préférez un paquet ? Téléchargez `opendive_<version>_amd64.deb` (`sudo apt install ./opendive_*_amd64.deb`),
+  `opendive-<version>-1.x86_64.rpm` ou l'AppImage sur la page de la version.
+- Ubuntu 22.04, Debian 12 et ARM ne sont pas couverts par les installeurs : le script le dit et renvoie vers la
+  [compilation depuis les sources](#compiler-depuis-les-sources).
 
-**Autres moyens** ([docs/INSTALL.md](docs/INSTALL.md), en anglais) : le `.deb` (`sudo apt install ./opendive_*_amd64.deb`),
-l'AppImage ou le `.rpm` de la page Releases ; `npx opendive` quand le lanceur sera sur npm. Les téléchargements
-**macOS** (`.dmg`, Apple silicon ou Intel) et **Windows** (`-setup.exe`, sans droits d'administrateur) y sont aussi,
-**expérimentaux et non signés** : macOS demande d'autoriser l'app dans Réglages Système → Confidentialité et sécurité →
-**Ouvrir quand même**, Windows SmartScreen dans **Informations complémentaires → Exécuter quand même**
-([détails](docs/INSTALL.md#macos)).
+### Windows
 
-Commencez en mode **Guider** ou **Demander** pour voir comment il lit votre écran avant de le laisser agir.
+Windows 10 ou 11, 64 bits. **Expérimental** : ces versions passent leurs tests sur des machines virtuelles
+d'intégration continue mais n'ont pas encore servi sur un vrai PC, et elles ne sont pas signées.
 
-Raccourcis par défaut : `Ctrl+Espace` affiche ou masque le panneau, `Ctrl+Maj+Espace` pour parler (maintenir),
-`Ctrl+Maj+Échap` arrête (et `Échap` `Échap` dans le panneau). Windows réserve `Ctrl+Maj+Échap` au Gestionnaire des
-tâches : l'arrêt y est `Ctrl+Alt+Échap` ; macOS utilise `Contrôle+Espace` pour changer de source de saisie : le
-panneau y est `Option+Espace`. Sous GNOME Wayland, associez des raccourcis
-personnalisés de GNOME à `opendive --toggle` et `opendive --stop` ([comment](docs/WAYLAND.md)). Plus de détails :
-[docs/INSTALL.md](docs/INSTALL.md) et le guide de test en français [docs/TESTING.fr.md](docs/TESTING.fr.md).
+1. Sur la page de la [dernière version](https://github.com/georgesmomo/opendive/releases/latest), téléchargez
+   **`OpenDive_<version>_x64-setup.exe`**.
+2. Lancez-le. Windows SmartScreen affiche « Windows a protégé votre ordinateur » parce que l'installeur n'est pas
+   signé : cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. L'installation se fait pour
+   votre utilisateur seulement, sans droits d'administrateur.
+3. Lancez **OpenDive** depuis le menu Démarrer.
+
+Un `.msi` (`OpenDive_<version>_x64_en-US.msi`) est aussi fourni pour un déploiement géré, par machine. OpenDive ne
+peut pas cliquer dans les fenêtres lancées en administrateur (invites UAC, terminal administrateur) : Windows
+l'interdit. [En savoir plus sur Windows](docs/INSTALL.md#windows) (en anglais).
+
+### macOS
+
+macOS 12 ou plus récent. **Expérimental** : testé seulement sur des machines virtuelles d'intégration continue, non
+signé avec un identifiant de développeur Apple et non notarié.
+
+1. Sur la page de la [dernière version](https://github.com/georgesmomo/opendive/releases/latest), téléchargez
+   **`OpenDive_<version>_aarch64.dmg`** pour Apple silicon (M1 et suivants) ou **`OpenDive_<version>_x64.dmg`** pour
+   un Mac Intel.
+2. Ouvrez le `.dmg` et glissez **OpenDive** dans **Applications**.
+3. Double-cliquez sur OpenDive : macOS refuse la première fois. Ouvrez **Réglages Système → Confidentialité et
+   sécurité**, descendez jusqu'au message sur OpenDive et cliquez sur **Ouvrir quand même**. (Si macOS dit que l'app
+   « est endommagée », lancez `xattr -dr com.apple.quarantine /Applications/OpenDive.app` dans le Terminal.)
+4. Quand macOS le demande, autorisez **Enregistrement de l'écran**, **Accessibilité** et **Microphone** dans Réglages
+   Système → Confidentialité et sécurité, puis quittez et rouvrez OpenDive.
+
+[En savoir plus sur macOS](docs/INSTALL.md#macos) (en anglais).
+
+### Premier lancement (tous les systèmes)
+
+1. Cliquez sur **Configurer**, choisissez un fournisseur et **collez une clé d'API** (OpenAI, Anthropic, Google,
+   OpenRouter…), ou choisissez un Ollama local. Cliquez sur **Terminer**.
+2. Tapez ou dites ce que vous voulez. Commencez en mode **Guider** ou **Demander** pour voir comment il lit votre
+   écran avant de le laisser agir.
+3. La pastille à côté de Agir / Guider / Demander règle sa liberté d'action : **Supervisé**, **Semi-pilote
+   automatique** (par défaut) ou **Pilote automatique complet**.
+
+Raccourcis par défaut :
+
+| | Linux | Windows | macOS |
+|---|---|---|---|
+| Afficher ou masquer le panneau | `Ctrl+Espace` | `Ctrl+Espace` | `Option+Espace` |
+| Parler (maintenir) | `Ctrl+Maj+Espace` | `Ctrl+Maj+Espace` | `Contrôle+Maj+Espace` |
+| Arrêter l'agent | `Ctrl+Maj+Échap` | `Ctrl+Alt+Échap` | `Contrôle+Maj+Échap` |
+
+`Échap` `Échap` dans le panneau arrête aussi. Sous GNOME Wayland, associez des raccourcis personnalisés de GNOME à
+`opendive --toggle` et `opendive --stop` ([comment](docs/WAYLAND.md)). `npx opendive` fonctionnera quand le lanceur
+sera sur npm. Tout le reste : [docs/INSTALL.md](docs/INSTALL.md) (en anglais) et le guide de test en français
+[docs/TESTING.fr.md](docs/TESTING.fr.md).
 
 ### Compiler depuis les sources
 

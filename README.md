@@ -12,6 +12,8 @@ with your own API key (OpenAI, Claude, Gemini, OpenRouter…) or a local model (
 [![Status: early preview](https://img.shields.io/badge/status-early%20preview-orange)](#status-early-preview)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux%20(X11%2C%20GNOME%20Wayland)-1A1F24)](#status-early-preview)
 
+Install: [Linux](#linux) · [Windows](#windows) · [macOS](#macos)
+
 [Quick start](#quick-start) · [Models](#bring-your-own-model-or-run-one-locally) · [Safety](#privacy-and-safety) · [vs Skydive](#opendive-vs-chatgpt-skydive) · [FAQ](#faq) · [Français](README.fr.md)
 
 </div>
@@ -105,33 +107,86 @@ version history in [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start
 
-**Linux** (x86-64, glibc 2.39+: Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed; on Ubuntu 22.04 or
-Debian 12 the script refuses and points to [building from source](#build-from-source)). No sudo, no build tools:
+Pick your system. Installers are on the [latest release](https://github.com/georgesmomo/opendive/releases/latest)
+page (if it shows no release yet, [build from source](#build-from-source)). No account is needed: you bring one API
+key, or a local model.
+
+| System | Status | How |
+|---|---|---|
+| **Linux** | Reference platform | [One command](#linux), or a `.deb` / `.rpm` / AppImage |
+| **Windows** 10 / 11 | Experimental, unsigned | [`-setup.exe` installer](#windows) |
+| **macOS** 12+ | Experimental, unsigned | [`.dmg`](#macos), Apple silicon or Intel |
+
+### Linux
+
+For x86-64 with glibc 2.39 or newer: Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed. No sudo, no
+build tools:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh
 ```
 
-1. Start **OpenDive** from your applications menu (or type `opendive`).
-2. Click **Set up**, pick a provider and **paste one API key** (or choose a local Ollama), then **Finish**. No account.
+Then start **OpenDive** from your applications menu, or type `opendive`.
 
-The script downloads the latest release from the [Releases](https://github.com/georgesmomo/opendive/releases) page,
-checks its SHA-256, installs it in your home folder with a menu entry, and names the exact package to install if a
-system library is missing. Run it again to update; add `-s -- --uninstall` after `sh` to remove it. It only works once
-a release is published there (it says so otherwise): until then, [build from source](#build-from-source).
+- The script downloads the latest release, checks its SHA-256, installs it in your home folder with a menu entry and
+  the icon, and names the exact package to install if a system library is missing.
+- Update: run the same command again. Uninstall: add `-s -- --uninstall` after `sh`.
+- Prefer a package? Download `opendive_<version>_amd64.deb` (`sudo apt install ./opendive_*_amd64.deb`),
+  `opendive-<version>-1.x86_64.rpm` or the AppImage from the release page.
+- Ubuntu 22.04, Debian 12 and ARM are not covered by the installers: the script says so and points to
+  [building from source](#build-from-source).
 
-**Other ways** ([docs/INSTALL.md](docs/INSTALL.md)): the `.deb` (`sudo apt install ./opendive_*_amd64.deb`), the
-AppImage or the `.rpm` from the Releases page; `npx opendive` once the launcher is on npm. **macOS** (`.dmg`, Apple
-silicon or Intel) and **Windows** (`-setup.exe`, no admin rights) downloads are there too, **experimental and
-unsigned**: macOS asks you to allow it in System Settings → Privacy & Security → **Open Anyway**, Windows SmartScreen
-in **More info → Run anyway** ([details](docs/INSTALL.md#macos)).
+### Windows
 
-Start in **Guide** or **Ask** mode to see how it reads your screen before you let it act.
+Windows 10 or 11, 64-bit. **Experimental**: these builds pass their tests on CI virtual machines but have not been
+used on a real PC yet, and they are not code-signed.
 
-Default shortcuts: `Ctrl+Space` shows or hides the panel, `Ctrl+Shift+Space` is push-to-talk, `Ctrl+Shift+Escape` stops (and
-`Esc` `Esc` in the panel). Windows keeps `Ctrl+Shift+Escape` for the Task Manager, so Stop is `Ctrl+Alt+Escape` there; macOS
-uses `Control+Space` to switch input sources, so the panel is `Option+Space` there. On GNOME Wayland, bind GNOME custom shortcuts to `opendive --toggle` and `opendive --stop`
-([how](docs/WAYLAND.md)). More: [docs/INSTALL.md](docs/INSTALL.md).
+1. On the [latest release](https://github.com/georgesmomo/opendive/releases/latest) page, download
+   **`OpenDive_<version>_x64-setup.exe`**.
+2. Run it. Windows SmartScreen shows "Windows protected your PC" because the installer is unsigned: click
+   **More info**, then **Run anyway**. It installs for your user only; no administrator rights are needed.
+3. Start **OpenDive** from the Start menu.
+
+An `.msi` (`OpenDive_<version>_x64_en-US.msi`) is there too for managed, per-machine deployment. OpenDive cannot
+click inside windows that run as administrator (UAC prompts, an admin terminal): Windows forbids it.
+[More about Windows](docs/INSTALL.md#windows).
+
+### macOS
+
+macOS 12 or later. **Experimental**: tested only on CI virtual machines, not signed with an Apple Developer ID and
+not notarised.
+
+1. On the [latest release](https://github.com/georgesmomo/opendive/releases/latest) page, download
+   **`OpenDive_<version>_aarch64.dmg`** for Apple silicon (M1 and later) or **`OpenDive_<version>_x64.dmg`** for an
+   Intel Mac.
+2. Open the `.dmg` and drag **OpenDive** to **Applications**.
+3. Double-click OpenDive: macOS refuses the first time. Open **System Settings → Privacy & Security**, scroll to the
+   message about OpenDive and click **Open Anyway**. (If macOS says the app "is damaged", run
+   `xattr -dr com.apple.quarantine /Applications/OpenDive.app` in Terminal.)
+4. When asked, allow **Screen Recording**, **Accessibility** and **Microphone** in System Settings → Privacy &
+   Security, then quit and reopen OpenDive.
+
+[More about macOS](docs/INSTALL.md#macos).
+
+### First launch (all systems)
+
+1. Click **Set up**, pick a provider and **paste one API key** (OpenAI, Anthropic, Google, OpenRouter…), or choose a
+   local Ollama. Click **Finish**.
+2. Type or say what you want. Start in **Guide** or **Ask** mode to see how it reads your screen before you let it act.
+3. The pill next to Act / Guide / Ask sets how freely it acts: **Supervised**, **Semi-autopilot** (default) or
+   **Full autopilot**.
+
+Default shortcuts:
+
+| | Linux | Windows | macOS |
+|---|---|---|---|
+| Show or hide the panel | `Ctrl+Space` | `Ctrl+Space` | `Option+Space` |
+| Push-to-talk | `Ctrl+Shift+Space` | `Ctrl+Shift+Space` | `Control+Shift+Space` |
+| Stop the agent | `Ctrl+Shift+Escape` | `Ctrl+Alt+Escape` | `Control+Shift+Escape` |
+
+`Esc` `Esc` in the panel also stops. On GNOME Wayland, bind GNOME custom shortcuts to `opendive --toggle` and
+`opendive --stop` ([how](docs/WAYLAND.md)). `npx opendive` will work once the launcher is on npm. Everything else:
+[docs/INSTALL.md](docs/INSTALL.md).
 
 ### Build from source
 
