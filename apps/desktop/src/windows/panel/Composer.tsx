@@ -545,7 +545,7 @@ export function Composer() {
         )}
       </div>
 
-      <div className="mt-1.5 flex h-[36px] items-center gap-1.5">
+      <div className="mt-1.5 flex h-[36px] items-center gap-1">
         <ModeSwitcher />
         <AutonomyPill />
         <div className="flex-1" />

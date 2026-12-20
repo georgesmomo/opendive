@@ -2,6 +2,60 @@
   "generatedBy": "scripts/version.mjs from CHANGELOG.md and CHANGELOG.fr.md: do not edit",
   "releases": [
     {
+      "version": "0.6.0",
+      "date": "2026-12-20",
+      "en": [
+        {
+          "kind": "added",
+          "items": [
+            "Three autonomy levels, one control: Supervised (asks before every action that changes something; looking and reading never ask), Semi-autopilot (the default: acts alone, asks only before sensitive actions) and Full autopilot (never asks, does whatever the task needs). The current level is always visible in the panel, next to Act / Guide / Ask, and can be changed there, in Settings → Safety (with the full explanation), in the first-run wizard, from the tray menu, by voice (\"supervised mode\", \"full autopilot\", in every interface language) and with opendive --autonomy supervised|semi|full.",
+            "Full autopilot is turned on deliberately: a warning the first time (what it can do, that a page or a document may try to manipulate the agent, that you stay responsible) with a confirmation that is never the default button, and by voice a spoken \"yes\". You choose how long it lasts (this task only, this conversation, until you turn it off) and an optional time limit after which it goes back to semi-autopilot. While it is on, the panel shows an amber badge and frame, and the screen edge turns amber with a badge while the agent works. Stop, Esc Esc, saying \"stop\", taking the mouse, the step and budget limits and the history keep working. The app block list stays on by default (password managers out of reach) unless you lift it for full autopilot; text read on the screen is never taken as an instruction, in every level; by default the agent decides by itself when a reasonable default exists instead of asking.",
+            "Approval cards answer in one click: Allow, Allow for this task, Always allow this kind (reviewed and revoked in Settings → Safety; never offered for payments and passwords) or Deny. In voice conversation mode the card is spoken briefly and \"yes\", \"yes for the whole task\" or \"no\" answers it.",
+            "The level a task ran at is shown on its done card, written in the history with every task, and included in \"Copy information\" in Settings → About.",
+            "Voice conversation: a request spoken in two breaths (\"Open Firefox and…\", pause, \"search for…\") is now sent as one request. An utterance ending on a conjunction, a hesitation or \"…\" waits up to 1.5 s for its continuation; complete sentences are never delayed.",
+            "One-line install on Linux, without sudo or build tools: curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh. It downloads the AppImage of the latest release, checks it against SHA256SUMS.txt, installs it in your home folder with an opendive command, a menu entry and the icon, and tells you exactly which package to install if a system library is missing. Run it again to update; --uninstall removes it (and asks before deleting your settings); --deb installs the .deb system-wide instead.",
+            "Releases now include an .rpm for Fedora and openSUSE (built, not tested yet).",
+            "Set-up wizard: once the connection test passes and no permission is missing, a Finish button ends the set-up at once; models, permissions and shortcuts keep their working defaults and stay in Settings."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "What needs your approval in semi-autopilot is decided by OpenDive's own rules, not only by what the model declares: deleting or overwriting, sending, publishing, paying, passwords, installing, system or security settings, and commands that change something. A command typed in a terminal is judged once, as a whole, when it runs: typing ls ~ and pressing Enter no longer asks twice; read-only commands (ls, pwd, cat, git status…) never ask, while rm -rf, curl … | sh, sudo, git push --force, dd or a > that overwrites a file ask once, with the whole command on the card.",
+            "Existing settings keep today's behaviour: \"only sensitive actions\" becomes semi-autopilot, \"before every action\" supervised, \"never\" full autopilot until turned off. A skill's autonomy: can lower the level, never raise it above yours unless you allow it in Settings → Safety.",
+            "The notice \"Blocked apps cannot be verified on this session…\" no longer appears on every task: it is written once in the history, and Settings → Safety explains it where the block list is edited.",
+            "The Linux installers are built on Ubuntu 24.04: they need glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+, Fedora 40+, current Arch and openSUSE Tumbleweed). Older systems can build from source.",
+            "GNOME custom shortcuts created by OpenDive call the opendive command installed by the installer, so they keep working when the app runs without FUSE."
+          ]
+        }
+      ],
+      "fr": [
+        {
+          "kind": "added",
+          "items": [
+            "Trois niveaux d'autonomie, un seul contrôle : Supervisé (demande avant chaque action qui modifie quelque chose ; regarder et lire ne demandent jamais), Semi-pilote automatique (par défaut : agit seul, ne demande qu'avant les actions sensibles) et Pilote automatique complet (ne demande jamais, fait tout ce que la tâche demande). Le niveau actuel est toujours visible dans le panneau, à côté de Agir / Guider / Demander, et se change là, dans Réglages → Sécurité (avec l'explication complète), dans l'assistant de configuration, depuis le menu de la zone de notification, à la voix (« mode supervisé », « pilote automatique », dans chaque langue de l'interface) et avec opendive --autonomy supervised|semi|full.",
+            "Le pilote automatique complet s'active délibérément : un avertissement la première fois (ce qu'il peut faire, qu'une page ou un document peut essayer de manipuler l'agent, que vous restez responsable) avec une confirmation qui n'est jamais le bouton par défaut, et à la voix un « oui » prononcé. Vous choisissez sa durée (cette tâche seulement, cette conversation, jusqu'à ce que vous le coupiez) et une limite de temps facultative après laquelle il revient au semi-pilote automatique. Tant qu'il est actif, le panneau affiche un badge et un cadre orange, et le bord de l'écran devient orange avec un badge pendant que l'agent travaille. Stop, Échap Échap, dire « stop », reprendre la souris, les limites d'étapes et de budget et l'historique fonctionnent toujours. La liste de blocage reste active par défaut (gestionnaires de mots de passe hors de portée) sauf si vous la levez pour le pilote automatique complet ; un texte lu à l'écran n'est jamais pris pour une instruction, à tous les niveaux ; par défaut l'agent décide lui-même quand un choix raisonnable existe au lieu de demander.",
+            "Les cartes d'autorisation se répondent en un clic : Autoriser, Autoriser pour cette tâche, Toujours autoriser ce type (à revoir et retirer dans Réglages → Sécurité ; jamais proposé pour les paiements et les mots de passe) ou Refuser. En mode conversation vocale, la carte est dite brièvement et « oui », « oui pour toute la tâche » ou « non » y répond.",
+            "Le niveau auquel une tâche s'est exécutée est indiqué sur sa carte de fin, noté dans l'historique avec chaque tâche, et inclus dans « Copier les informations » de Réglages → À propos.",
+            "Conversation vocale : une demande dite en deux temps (« Lance Firefox et… », pause, « fais la recherche sur… ») part désormais en une seule demande. Un énoncé qui finit sur une conjonction, une hésitation ou « … » attend jusqu'à 1,5 s sa suite ; une phrase complète n'est jamais retardée.",
+            "Installation en une ligne sous Linux, sans sudo ni outils de compilation : curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh. Le script télécharge l'AppImage de la dernière version, la vérifie avec SHA256SUMS.txt, l'installe dans votre dossier personnel avec une commande opendive, une entrée de menu et l'icône, et indique exactement quel paquet installer s'il manque une bibliothèque système. Relancez-le pour mettre à jour ; --uninstall désinstalle (et demande avant d'effacer vos réglages) ; --deb installe plutôt le .deb pour tout le système.",
+            "Les versions publiées comprennent maintenant un .rpm pour Fedora et openSUSE (construit, pas encore testé).",
+            "Assistant de configuration : dès que le test de connexion réussit et qu'aucune autorisation ne manque, un bouton Terminer clôt la configuration ; modèles, autorisations et raccourcis gardent leurs réglages par défaut et restent modifiables dans les Réglages."
+          ]
+        },
+        {
+          "kind": "changed",
+          "items": [
+            "Ce qui demande votre accord en semi-pilote automatique est décidé par les règles d'OpenDive, pas seulement par ce que le modèle déclare : supprimer ou écraser, envoyer, publier, payer, mots de passe, installer, réglages du système ou de sécurité, et commandes qui modifient quelque chose. Une commande tapée dans un terminal est jugée une seule fois, en entier, au moment où elle s'exécute : taper ls ~ puis Entrée ne demande plus deux fois ; les commandes en lecture seule (ls, pwd, cat, git status…) ne demandent jamais, tandis que rm -rf, curl … | sh, sudo, git push --force, dd ou un > qui écrase un fichier demandent une fois, avec la commande entière sur la carte.",
+            "Les réglages existants gardent le comportement d'aujourd'hui : « seulement pour les actions sensibles » devient le semi-pilote automatique, « avant chaque action » le mode supervisé, « jamais » le pilote automatique complet jusqu'à ce que vous le coupiez. Le champ autonomy: d'un skill peut baisser le niveau, jamais le monter au-dessus du vôtre sauf si vous l'autorisez dans Réglages → Sécurité.",
+            "L'avertissement « Blocked apps cannot be verified on this session… » n'apparaît plus à chaque tâche : il est noté une fois dans l'historique, et Réglages → Sécurité l'explique là où se règle la liste de blocage.",
+            "Les installeurs Linux sont construits sur Ubuntu 24.04 : il faut la glibc 2.39 ou plus récente (Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch et openSUSE Tumbleweed à jour). Sur un système plus ancien, compilez depuis les sources.",
+            "Les raccourcis personnalisés GNOME créés par OpenDive appellent la commande opendive installée par l'installeur : ils continuent de fonctionner quand l'application tourne sans FUSE."
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.5.0",
       "date": "2026-12-19",
       "en": [

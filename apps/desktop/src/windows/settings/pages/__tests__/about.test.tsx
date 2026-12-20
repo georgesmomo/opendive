@@ -97,8 +97,11 @@ describe('About page: what is new', () => {
     h.show(<AboutPage />);
     const notes = screen.getByTestId('release-notes');
     expect(screen.getByText(`What’s new in ${VERSION}`)).toBeInTheDocument();
-    expect(within(notes).getByText('Added')).toBeInTheDocument();
-    expect(within(notes).getByText('Fixed')).toBeInTheDocument();
+    // A release has at least one group, not necessarily all three (a feature release may fix nothing,
+    // a patch may add nothing): the headings present must be the translated group names.
+    const headings = within(notes).getAllByRole('heading').map((h) => h.textContent);
+    expect(headings.length).toBeGreaterThan(0);
+    for (const h of headings) expect(['Added', 'Changed', 'Fixed', 'Deprecated', 'Removed', 'Security']).toContain(h);
     // At least one entry: a small release (a patch) may list only a few.
     expect(within(notes).getAllByRole('listitem').length).toBeGreaterThan(0);
   });
@@ -108,8 +111,9 @@ describe('About page: what is new', () => {
     const h = setup();
     h.show(<AboutPage />);
     const notes = screen.getByTestId('release-notes');
-    expect(within(notes).getByText('Ajouté')).toBeInTheDocument();
-    expect(notes).toHaveTextContent('Corrigé');
+    const headings = within(notes).getAllByRole('heading').map((h) => h.textContent);
+    expect(headings.length).toBeGreaterThan(0);
+    for (const h of headings) expect(['Ajouté', 'Modifié', 'Corrigé', 'Obsolète', 'Supprimé', 'Sécurité']).toContain(h);
     await i18n.changeLanguage('en');
   });
 

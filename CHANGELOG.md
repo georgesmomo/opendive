@@ -11,6 +11,8 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-20
+
 ### Added
 
 - Three autonomy levels, one control: **Supervised** (asks before every action that changes something; looking and reading never ask), **Semi-autopilot** (the default: acts alone, asks only before sensitive actions) and **Full autopilot** (never asks, does whatever the task needs). The current level is always visible in the panel, next to Act / Guide / Ask, and can be changed there, in Settings → Safety (with the full explanation), in the first-run wizard, from the tray menu, by voice ("supervised mode", "full autopilot", in every interface language) and with `opendive --autonomy supervised|semi|full`.
@@ -165,7 +167,8 @@ entries in French: the app shows these notes in Settings > About.
 - English and French interface, light and dark themes, no telemetry.
 - Linux packages: `.deb` and AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/georgesmomo/opendive/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/georgesmomo/opendive/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/georgesmomo/opendive/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0

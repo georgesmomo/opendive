@@ -19,4 +19,4 @@ export * from './safety';
 export * from './voice';
 export * from './i18n/languages';
 
-export const CORE_VERSION = '0.5.0';
+export const CORE_VERSION = '0.6.0';

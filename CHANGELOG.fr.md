@@ -11,6 +11,8 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-20
+
 ### Ajouté
 
 - Trois niveaux d'autonomie, un seul contrôle : **Supervisé** (demande avant chaque action qui modifie quelque chose ; regarder et lire ne demandent jamais), **Semi-pilote automatique** (par défaut : agit seul, ne demande qu'avant les actions sensibles) et **Pilote automatique complet** (ne demande jamais, fait tout ce que la tâche demande). Le niveau actuel est toujours visible dans le panneau, à côté de Agir / Guider / Demander, et se change là, dans Réglages → Sécurité (avec l'explication complète), dans l'assistant de configuration, depuis le menu de la zone de notification, à la voix (« mode supervisé », « pilote automatique », dans chaque langue de l'interface) et avec `opendive --autonomy supervised|semi|full`.
@@ -165,7 +167,8 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 - Interface en anglais et en français, thèmes clair et sombre, aucune télémétrie.
 - Paquets Linux : `.deb` et AppImage.
 
-[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/georgesmomo/opendive/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/georgesmomo/opendive/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/georgesmomo/opendive/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/georgesmomo/opendive/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/georgesmomo/opendive/compare/v0.3.0...v0.4.0
