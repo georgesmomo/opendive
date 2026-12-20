@@ -18,8 +18,14 @@ check() { local n="$1"; shift; if "$@" >/dev/null 2>&1; then echo "PASS $n"; pas
 PORT=$((20000 + RANDOM % 20000))
 (cd "$T" && mkdir -p good bad && cp "$MIRROR"/SHA256SUMS.txt good/ && ln -s "$MIRROR"/* good/ 2>/dev/null; true)
 cp "$MIRROR/SHA256SUMS.txt" "$T/bad/"
-for f in "$MIRROR"/*.AppImage; do head -c 1000000 "$f" > "$T/bad/$(basename "$f")"; done
-python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$T" >"$T/http.log" 2>&1 &
+# Tampered copy: same size, a few bytes changed (what a checksum must catch).
+for f in "$MIRROR"/*.AppImage; do
+  b="$T/bad/$(basename "$f")"
+  cp "$f" "$b" && printf 'TAMPERED' | dd of="$b" bs=1 seek=4096 conv=notrunc status=none
+done
+# HTTP/1.1 like GitHub (python's default HTTP/1.0 closes each connection, which Node's fetch
+# handled badly on one runner: an internal assertion instead of a clean result).
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$T" --protocol HTTP/1.1 >"$T/http.log" 2>&1 &
 HTTP=$!
 trap 'kill $HTTP 2>/dev/null; rm -rf "$T"' EXIT
 sleep 1

@@ -72,7 +72,7 @@ echo "== self-test"
 if command -v apt-get >/dev/null; then pm_install xvfb xauth dbus at-spi2-core > /tmp/pm2.log 2>&1
 elif command -v dnf >/dev/null; then pm_install xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dbus-tools at-spi2-core which > /tmp/pm2.log 2>&1
 elif command -v pacman >/dev/null; then pm_install xorg-server-xvfb xorg-xauth dbus at-spi2-core which > /tmp/pm2.log 2>&1
-elif command -v zypper >/dev/null; then pm_install xvfb-run dbus-1 at-spi2-core which > /tmp/pm2.log 2>&1
+elif command -v zypper >/dev/null; then pm_install xorg-x11-server-Xvfb dbus-1 at-spi2-core which > /tmp/pm2.log 2>&1
 fi
 if command -v Xvfb >/dev/null && command -v dbus-run-session >/dev/null; then
   Xvfb :77 -screen 0 1600x1000x24 > /tmp/xvfb.log 2>&1 &

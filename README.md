@@ -100,12 +100,13 @@ version history in [CHANGELOG.md](CHANGELOG.md).
 | Voice: wake phrase | **Experimental.** |
 | Real-time speech-to-speech model | **Not built.** Voice goes through speech-to-text, the agent, then text-to-speech. |
 | Video mode (continuous frames) | **Partly built**, not tested end to end. |
-| Installers (`install.sh`, `.deb`, AppImage, `.rpm`; `.dmg`, `.exe`, `.msi`), npm launcher | **Built and tested by the release pipeline** on pre-release tags (install.sh in clean Ubuntu, Debian, Fedora, Arch and openSUSE containers; the `.rpm` is not tested). Not published yet: no public release, nothing on npm. |
+| Installers (`install.sh`, `.deb`, AppImage, `.rpm`; `.dmg`, `.exe`, `.msi`), npm launcher | **Built and tested by the release pipeline** on pre-release tags: `install.sh` in clean Ubuntu 24.04, Debian 13, Fedora 42, Arch and openSUSE Tumbleweed containers (exact missing-library advice, install, `opendive --version`, re-run, uninstall) and a clean refusal on Ubuntu 22.04 (glibc too old); on Ubuntu the installed app passes the full X11 sandbox self-test and the npm launcher installs it. The `.deb` and `.rpm` packages and the macOS / Windows installers of a release are built but not installed by this test. Not published yet: no public release, nothing on npm. |
 | MCP client, blackout zones, PII masking, long-term memory, auto-update | **Not built.** See the [roadmap](docs/ROADMAP.md). |
 
 ## Quick start
 
-**Linux** (x86-64, Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed). No sudo, no build tools:
+**Linux** (x86-64, glibc 2.39+: Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed; on Ubuntu 22.04 or
+Debian 12 the script refuses and points to [building from source](#build-from-source)). No sudo, no build tools:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh

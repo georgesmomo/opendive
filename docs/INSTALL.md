@@ -19,7 +19,7 @@ What the script does, step by step (read it first if you like: [install.sh](../i
 1. Detects the CPU, the distribution family (Debian/Ubuntu, Fedora/RHEL, Arch, openSUSE) and the glibc version, and stops with a clear message on an unsupported system (ARM, musl, glibc older than 2.39, macOS, Windows).
 2. Downloads `SHA256SUMS.txt` of the latest published release (or of `--version X`), then the AppImage it lists, and **verifies its SHA-256**. On a mismatch it deletes the file and installs nothing.
 3. Installs it in your home folder (below), with a launcher command and a menu entry with the OpenDive icon. The menu entry has `StartupWMClass=opendive`, so the dock and Alt-Tab show the OpenDive icon.
-4. Starts `opendive --version` to check that every library loads. If a system library is missing, it prints the exact command for your distribution (for example `sudo apt install libpipewire-0.3-0`) and exits with code 6; install it and run the script again.
+4. Starts `opendive --version` to check that every library loads. If a system library is missing, it prints the exact command for your distribution (for example `sudo apt install libpipewire-0.3-0t64 shared-mime-info` on Ubuntu 24.04) and exits with code 6; install it and run the script again.
 
 | Installed file | What it is |
 |---|---|

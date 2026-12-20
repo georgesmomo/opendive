@@ -103,13 +103,14 @@ sans écran (X11 avec Xvfb, ou GNOME Shell sous Wayland sans écran), face à un
 | Voix : mot d'activation | **Expérimental.** |
 | Modèle vocal temps réel (parole à parole) | **Non construit.** La voix passe par la reconnaissance, l'agent, puis la synthèse. |
 | Mode vidéo (images en continu) | **En partie construit**, pas testé de bout en bout. |
-| Installeurs (`install.sh`, `.deb`, AppImage, `.rpm` ; `.dmg`, `.exe`, `.msi`), lanceur npm | **Construits et testés par la chaîne de publication** sur des étiquettes de préversion (install.sh dans des conteneurs propres Ubuntu, Debian, Fedora, Arch et openSUSE ; le `.rpm` n'est pas testé). Pas encore publiés : aucune version publique, rien sur npm. |
+| Installeurs (`install.sh`, `.deb`, AppImage, `.rpm` ; `.dmg`, `.exe`, `.msi`), lanceur npm | **Construits et testés par la chaîne de publication** sur des étiquettes de préversion : `install.sh` dans des conteneurs propres Ubuntu 24.04, Debian 13, Fedora 42, Arch et openSUSE Tumbleweed (conseil exact sur les bibliothèques manquantes, installation, `opendive --version`, relance, désinstallation) et un refus clair sur Ubuntu 22.04 (glibc trop ancienne) ; sous Ubuntu, l'application installée passe l'autotest complet du bac à sable X11 et le lanceur npm l'installe. Les paquets `.deb` et `.rpm` et les installeurs macOS / Windows d'une version sont construits mais pas installés par ce test. Pas encore publiés : aucune version publique, rien sur npm. |
 | Client MCP, zones masquées, masquage des données personnelles, mémoire longue, mise à jour automatique | **Non construits.** Voir la [feuille de route](docs/ROADMAP.md). |
 
 ## Démarrage rapide
 
-**Linux** (x86-64, Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed). Sans sudo ni outils de
-compilation :
+**Linux** (x86-64, glibc 2.39+ : Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed ; sous Ubuntu
+22.04 ou Debian 12, le script refuse et renvoie vers la [compilation depuis les sources](#compiler-depuis-les-sources)).
+Sans sudo ni outils de compilation :
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh
