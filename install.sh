@@ -384,13 +384,54 @@ check_host_libs() {
   done
 }
 
-# Prints "sudo apt install a b c" for the missing libraries (or the bare list).
+# The MIME database (shared-mime-info): without it GTK cannot even load its own PNG icons and the
+# app aborts at start ("Unrecognized image file format"). Every desktop has it; minimal systems do not.
+MISSING_MIME=0
+MISSING_TOOLS=""
+# The few standard tools this script itself needs (minimal container images can lack awk).
+check_tools() {
+  MISSING_TOOLS=""
+  for od_t in awk sed grep; do
+    has "$od_t" || MISSING_TOOLS="$MISSING_TOOLS $od_t"
+  done
+  if [ -n "$MISSING_TOOLS" ]; then
+    MISSING_LIBS=""
+    say "This installer needs a few standard tools that are missing here:$MISSING_TOOLS"
+    say "Install them with:"
+    say "    $(libs_advice)"
+    say "then run this installer again."
+    exit "$E_DEPS"
+  fi
+}
+check_mime_db() {
+  MISSING_MIME=1
+  for od_d in /usr/share/mime /usr/local/share/mime; do
+    if [ -f "$od_d/mime.cache" ]; then MISSING_MIME=0; fi
+  done
+  return 0
+}
+
+# Debian 13+ / Ubuntu 24.04+ renamed a few library packages with a t64 suffix; apt refuses the
+# old name (a virtual package), so name the one this system has.
+deb_name() { # deb_name <package>
+  if [ "$FAMILY" = debian ] && has apt-cache && apt-cache show "${1}t64" >/dev/null 2>&1; then echo "${1}t64"; else echo "$1"; fi
+}
+
+# Prints "sudo apt install a b c" for the missing libraries and tools (or the bare list).
 libs_advice() {
   od_pkgs=""
   for od_lib in $MISSING_LIBS; do
     od_p="$(pkg_for "$od_lib")"
     [ -n "$od_p" ] || od_p="(the package providing $od_lib)"
+    case "$od_p" in libasound2|libpipewire-0.3-0) od_p="$(deb_name "$od_p")" ;; esac
     case " $od_pkgs " in *" $od_p "*) ;; *) od_pkgs="$od_pkgs $od_p" ;; esac
+  done
+  if [ "$MISSING_MIME" = 1 ]; then od_pkgs="$od_pkgs shared-mime-info"; fi
+  for od_t in $MISSING_TOOLS; do
+    if [ "$od_t" = awk ]; then
+      if [ "$FAMILY" = debian ]; then od_t=mawk; else od_t=gawk; fi
+    fi
+    od_pkgs="$od_pkgs $od_t"
   done
   if [ -n "$PKG_INSTALL" ]; then echo "$PKG_INSTALL$od_pkgs"; else echo "install:$od_pkgs"; fi
 }
@@ -603,8 +644,19 @@ do_install() {
   # Does it start? `opendive --version` loads every library and exits before opening a window.
   step "Checking that OpenDive starts"
   check_host_libs
+  check_mime_db
   if start_check "$od_target"; then
     ok "$(head -n 1 "$START_LOG")"
+    if [ "$MISSING_MIME" = 1 ]; then
+      # --version works, but the window would abort without the MIME database.
+      MISSING_LIBS=""
+      say ""
+      say "OpenDive is installed, but this system has no MIME database (shared-mime-info): GTK"
+      say "could not load its icons and OpenDive would stop at start. Install it with:"
+      say "    $(libs_advice)"
+      say "then run this installer again."
+      exit "$E_DEPS"
+    fi
   else
     say ""
     if [ "$od_mode" = fuse ] && grep -qi -e fuse -e 'mount' "$START_LOG"; then
@@ -618,9 +670,10 @@ do_install() {
     if [ -n "$od_exact" ]; then MISSING_LIBS="$od_exact"; fi
     say "OpenDive is installed but does not start yet. Its output:"
     sed 's/^/    /' "$START_LOG" | head -n 15 >&2
-    if [ -n "$MISSING_LIBS" ]; then
+    if [ -n "$MISSING_LIBS" ] || [ "$MISSING_MIME" = 1 ]; then
       say ""
       say "Missing system libraries:$MISSING_LIBS"
+      if [ "$MISSING_MIME" = 1 ]; then say "Missing: the MIME database (shared-mime-info)"; fi
       say "Install them with:"
       say "    $(libs_advice)"
       say "then run this installer again (or just start: opendive)."
@@ -749,6 +802,7 @@ do_uninstall() {
 
 # ---------------------------------------------------------------- main
 detect_system
+check_tools
 if [ "$MODE" = uninstall ]; then
   do_uninstall
   exit "$E_OK"

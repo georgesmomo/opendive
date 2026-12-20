@@ -41,16 +41,21 @@ case "$RC" in
   0) result bare-install pass "started without extra packages" ;;
   3) result bare-install pass "refused cleanly (unsupported system)"; grep error: /tmp/install.log; exit 0 ;;
   6)
-    advice="$(grep -E '^    sudo (apt|dnf|pacman|zypper) install|^    sudo pacman -S' /tmp/install.log | head -n 1 | sed 's/^ *sudo //')"
-    if [ -n "$advice" ]; then result bare-install pass "missing libraries reported with advice: $advice"; else result bare-install fail "exit 6 without an install command"; exit 1; fi
-    # 2. follow the advice (non-interactive flags added)
-    set -- $advice
-    shift 2 # drop "<pm> install" / "pacman -S"
-    while [ "$#" -gt 0 ] && [ "${1#-}" != "$1" ]; do shift; done # drop --needed
-    echo "== installing the advised packages: $*"
-    pm_install "$@" > /tmp/pm.log 2>&1 || { tail -n 20 /tmp/pm.log; result advice-packages fail "package manager failed"; }
-    run_install "$NEW"
-    if [ "$RC" = 0 ]; then result install-after-advice pass; else result install-after-advice fail "exit $RC"; exit 1; fi
+    # 2. follow the printed advice exactly (non-interactive flags added), at most three rounds
+    round=0
+    while [ "$RC" = 6 ] && [ "$round" -lt 3 ]; do
+      round=$((round + 1))
+      advice="$(grep -E '^    sudo (apt|dnf|pacman|zypper) install|^    sudo pacman -S' /tmp/install.log | head -n 1 | sed 's/^ *sudo //')"
+      if [ -z "$advice" ]; then result advice fail "exit 6 without an install command"; exit 1; fi
+      result advice-$round pass "$advice"
+      set -- $advice
+      shift 2 # drop "<pm> install" / "pacman -S"
+      while [ "$#" -gt 0 ] && [ "${1#-}" != "$1" ]; do shift; done # drop --needed
+      echo "== installing the advised packages: $*"
+      if ! pm_install "$@" > /tmp/pm.log 2>&1; then tail -n 20 /tmp/pm.log; result advice-packages-$round fail "package manager refused the advice"; exit 1; fi
+      run_install "$NEW"
+    done
+    if [ "$RC" = 0 ]; then result install-after-advice pass "after $round round(s)"; else result install-after-advice fail "exit $RC"; exit 1; fi
     ;;
   *) result bare-install fail "exit $RC"; exit 1 ;;
 esac
@@ -73,7 +78,9 @@ if command -v Xvfb >/dev/null && command -v dbus-run-session >/dev/null; then
   Xvfb :77 -screen 0 1600x1000x24 > /tmp/xvfb.log 2>&1 &
   XPID=$!
   sleep 2
-  DISPLAY=:77 OPENDIVE_SECRETS=file OPENDIVE_SELFTEST=/tmp/selftest.json OPENDIVE_SELFTEST_TIMEOUT=150 \
+  # Software rendering, as scripts/x11-sandbox.sh does (no GPU in a container).
+  DISPLAY=:77 GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 \
+    OPENDIVE_SECRETS=file OPENDIVE_SELFTEST=/tmp/selftest.json OPENDIVE_SELFTEST_TIMEOUT=150 \
     timeout 200 dbus-run-session -- opendive > /tmp/app.log 2>&1
   echo "app exit code: $?"
   kill "$XPID" 2>/dev/null
