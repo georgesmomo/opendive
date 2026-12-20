@@ -353,7 +353,9 @@ jobs:
           RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
         run: |
           set -euo pipefail
-          mkdir assets && cd assets
+          # Outside the checkout (it has an assets/ folder of its own).
+          work="$RUNNER_TEMP/release-assets"
+          rm -rf "$work"; mkdir -p "$work/files"; cd "$work/files"
           # Draft assets are only reachable through the API, by asset id.
           gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets[] | "\(.id)\t\(.name)"' > ../list.tsv
           while IFS=$'\t' read -r id name; do

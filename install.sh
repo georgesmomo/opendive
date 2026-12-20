@@ -139,7 +139,7 @@ case "$APP_DIR$BIN_DIR" in
 esac
 
 # ---------------------------------------------------------------- system detection
-OS_ID=""; OS_LIKE=""; OS_NAME="Linux"; OS_VERSION_ID=""
+OS_ID=""; OS_LIKE=""; OS_NAME="Linux"
 detect_system() {
   od_kernel="$(uname -s 2>/dev/null || echo unknown)"
   case "$od_kernel" in
@@ -158,7 +158,6 @@ detect_system() {
     # Read the few keys we need without sourcing the file.
     OS_ID="$(sed -n 's/^ID=//p' /etc/os-release | tr -d '"' | head -n 1)"
     OS_LIKE="$(sed -n 's/^ID_LIKE=//p' /etc/os-release | tr -d '"' | head -n 1)"
-    OS_VERSION_ID="$(sed -n 's/^VERSION_ID=//p' /etc/os-release | tr -d '"' | head -n 1)"
     OS_NAME="$(sed -n 's/^PRETTY_NAME=//p' /etc/os-release | tr -d '"' | head -n 1)"
     [ -n "$OS_NAME" ] || OS_NAME="Linux"
   fi
