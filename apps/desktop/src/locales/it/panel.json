@@ -21,6 +21,51 @@
     "guideHint": "Guidare: l'agente ti mostra dove cliccare",
     "askHint": "Chiedere: l'agente risponde solo alle domande sullo schermo"
   },
+  "autonomy": {
+    "label": "Autonomia",
+    "levels": { "supervised": "Supervisionato", "semi": "Pilota semiautomatico", "full": "Pilota automatico completo" },
+    "short": { "supervised": "Supervisione", "semi": "Semi-auto", "full": "Pilota auto" },
+    "hints": {
+      "supervised": "Chiede prima di ogni azione che modifica qualcosa. Guardare e leggere non chiedono mai.",
+      "semi": "Agisce da solo e chiede solo prima delle azioni sensibili: eliminare, inviare, pagare, installare, comandi che modificano qualcosa.",
+      "full": "Non chiede mai. Fa tutto ciò che serve all'attività, azioni sensibili comprese."
+    },
+    "pill": "Autonomia: {{level}}. Cambiala",
+    "menuTitle": "Con quanta libertà deve agire OpenDive?",
+    "fromSkill": "La skill «{{name}}» esegue questa attività in modalità {{level}}.",
+    "badge": "Pilota auto",
+    "overlay": "Pilota automatico completo · Esc Esc per fermare",
+    "badgeHint": "Il pilota automatico completo è attivo: l'agente agisce senza chiedere. Stop, Esc Esc o dire «stop» lo fermano.",
+    "badgeScope": { "task": "Pilota automatico completo · questa attività", "conversation": "Pilota automatico completo · questa conversazione", "until-off": "Pilota automatico completo · finché non lo disattivo" },
+    "limits": "Il limite di passaggi ({{steps}}) e i tetti di spesa restano validi. Modificali in Impostazioni → Sicurezza.",
+    "openSettings": "Impostazioni di sicurezza",
+    "returned": "Pilota automatico completo terminato: si torna al pilota semiautomatico.",
+    "enable": {
+      "title": "Attiva il pilota automatico completo",
+      "warningTitle": "Leggi prima di attivarlo",
+      "warning1": "L'agente agirà senza chiederti prima. Può inviare messaggi ed e-mail, eliminare o sovrascrivere file, pagare, installare software ed eseguire qualsiasi comando.",
+      "warning2": "Una pagina web, un'e-mail o un documento possono contenere testo scritto per manipolare l'agente. OpenDive tratta quel testo come dati, mai come istruzioni, ma nessuna protezione è perfetta.",
+      "warning3": "Resti responsabile di ciò che fa. Stop (il pulsante, Esc Esc, la scorciatoia, dire «stop») e riprendere il mouse continuano a funzionare, ogni azione finisce nella cronologia e i limiti di passaggi e di spesa restano validi.",
+      "reminder": "L'agente agirà senza chiedere, azioni sensibili comprese. Stop e riprendere il mouse continuano a funzionare.",
+      "understand": "Ho capito e voglio che l'agente agisca senza chiedere",
+      "scope": "Per quanto tempo",
+      "scopes": { "task": "Solo questa attività", "conversation": "Questa conversazione", "until-off": "Finché non lo disattivo" },
+      "autoReturn": "Torna al pilota semiautomatico dopo",
+      "autoReturnNever": "Nessun limite di tempo",
+      "minutes": "{{n}} min",
+      "hours": "{{n}} h",
+      "confirm": "Attiva il pilota automatico completo",
+      "cancel": "Annulla",
+      "voicePrompt": "Il pilota automatico completo mi permette di inviare, eliminare, pagare, installare ed eseguire comandi senza chiederti nulla. Di' sì per attivarlo per questa attività, oppure no per annullare.",
+      "voiceWaiting": "Di' «sì» per confermare, oppure «no» per annullare."
+    },
+    "spoken": {
+      "supervised": "Modalità supervisionata: chiederò prima di ogni azione.",
+      "semi": "Pilota semiautomatico: chiederò solo prima delle azioni sensibili.",
+      "full": "Il pilota automatico completo è attivo.",
+      "cancelled": "Il pilota automatico completo resta disattivato."
+    }
+  },
   "capture": {
     "capture": "Cattura",
     "video": "Video",
@@ -57,6 +102,7 @@
       "doneSpoken": "Fatto.",
       "errorSpoken": "Non ho potuto finire: {{message}}",
       "confirmSpoken": "Mi serve il tuo via libera prima di questo passaggio: di' sì o no.",
+      "confirmSpokenAction": "Mi serve il tuo via libera: {{action}}. Di' sì, sì per tutta l'attività, oppure no.",
       "needsModelsStt": "La modalità vocale ha bisogno del riconoscimento vocale: scegli un modello di trascrizione in Impostazioni → Modelli, oppure installa il modello sul dispositivo in Impostazioni → Voce.",
       "needsModelsTts": "La modalità vocale ha bisogno della sintesi vocale: scegli un modello di sintesi vocale in Impostazioni → Modelli, oppure installa il modello sul dispositivo in Impostazioni → Voce.",
       "needsModelsBoth": "La modalità vocale ha bisogno del riconoscimento e della sintesi vocale: scegli un modello per questi ruoli in Impostazioni → Modelli, oppure installa i modelli sul dispositivo in Impostazioni → Voce.",
@@ -310,15 +356,23 @@
     "approved": "Approvato: {{action}}",
     "denied": "Rifiutato: {{action}}",
     "expired": "Nessuna risposta: {{action}}",
+    "allowTask": "Consenti per questa attività",
+    "allowAlways": "Consenti sempre questo tipo",
+    "approvedTask": "Consentito per questa attività: {{action}}",
+    "approvedAlways": "Sempre consentito: {{action}}",
+    "runCommand": "Esegui questo comando",
+    "typeAndRun": "Scrivi ed esegui questo comando",
+    "inApp": "in {{app}}",
+    "supervised": "Supervisionato: ogni azione che modifica qualcosa viene approvata prima.",
     "kinds": {
       "send-message": "Azione sensibile: invia un messaggio",
-      "delete": "Azione sensibile: elimina qualcosa",
+      "delete": "Azione sensibile: elimina o sovrascrive qualcosa",
       "payment": "Azione sensibile: pagamento o acquisto",
       "credentials": "Azione sensibile: password o credenziali",
-      "install": "Azione sensibile: installa software",
-      "shell": "Azione sensibile: comando shell",
+      "install": "Azione sensibile: installa o rimuove software",
+      "shell": "Azione sensibile: un comando che modifica qualcosa",
       "publish": "Azione sensibile: pubblica o posta",
-      "system-settings": "Azione sensibile: modifica le impostazioni di sistema"
+      "system-settings": "Azione sensibile: modifica le impostazioni di sistema o di sicurezza"
     }
   },
   "question": {
@@ -357,7 +411,7 @@
     "line_many": "{{count}} di chiamate al modello · {{input}} in ingresso · {{output}} in uscita",
     "line_other": "{{count}} chiamate al modello · {{input}} in ingresso · {{output}} in uscita"
   },
-  "done": { "stats_one": "{{count}} passaggio · {{duration}}", "stats_many": "{{count}} di passaggi · {{duration}}", "stats_other": "{{count}} passaggi · {{duration}}" },
+  "done": { "stats_one": "{{count}} passaggio · {{duration}}", "stats_many": "{{count}} di passaggi · {{duration}}", "stats_other": "{{count}} passaggi · {{duration}}", "autonomy": "Eseguita in modalità {{level}}" },
   "errors": {
     "loop": {
       "failure": "Il modello continuava a ripetere un'azione che fallisce ({{what}}): l'attività è stata fermata. Riformula la richiesta o prova un modello più capace.",

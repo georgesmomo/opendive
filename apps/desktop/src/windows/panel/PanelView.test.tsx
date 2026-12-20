@@ -102,6 +102,78 @@ describe('transcript rendering', () => {
   });
 });
 
+describe('autonomy control', () => {
+  it('the pill shows the level; supervised and semi apply at once', async () => {
+    const { settings, shell } = await mount();
+    const pill = screen.getByTestId('autonomy-pill');
+    expect(pill).toHaveAttribute('data-level', 'semi');
+    expect(pill).toHaveTextContent('Semi-auto');
+    await userEvent.click(pill);
+    const sheet = screen.getByTestId('autonomy-sheet');
+    await userEvent.click(within(sheet).getByRole('radio', { name: /^Supervised/ }));
+    expect(settings.getState().settings.safety).toMatchObject({ autonomy: 'supervised', confirm: 'always' });
+    expect(screen.queryByTestId('autonomy-sheet')).toBeNull();
+    expect(screen.getByTestId('autonomy-pill')).toHaveAttribute('data-level', 'supervised');
+    expect(screen.queryByTestId('autopilot-badge')).toBeNull();
+    expect(shell.trayStates.at(-1)).toMatchObject({ autonomy: 'supervised' });
+  });
+
+  it('full autopilot: warning the first time, deliberate confirmation, scope, then the header badge', async () => {
+    const { settings } = await mount();
+    await userEvent.click(screen.getByTestId('autonomy-pill'));
+    await userEvent.click(within(screen.getByTestId('autonomy-sheet')).getByRole('radio', { name: /^Full autopilot/ }));
+    // nothing changed yet
+    expect(settings.getState().settings.safety.autonomy).toBe('semi');
+    expect(screen.getByTestId('autopilot-warning')).toHaveTextContent('delete or overwrite files');
+    const confirm = screen.getByTestId('autopilot-confirm');
+    expect(confirm).toBeDisabled();
+    // the default focus is Cancel, never the confirmation
+    expect(document.activeElement).toBe(screen.getByTestId('autopilot-cancel'));
+    await userEvent.click(screen.getByRole('radio', { name: 'This conversation' }));
+    await userEvent.click(screen.getByTestId('autopilot-understand'));
+    await userEvent.click(confirm);
+    const s = settings.getState().settings.safety;
+    expect(s).toMatchObject({ autonomy: 'full', confirm: 'never', fullAutopilot: { acknowledged: true, scope: 'conversation' } });
+    expect(s.fullAutopilot?.since).toBeGreaterThan(0);
+    expect(screen.getByTestId('autopilot-badge')).toHaveTextContent('Full autopilot');
+    expect(screen.getByTestId('panel-card')).toHaveAttribute('data-autonomy', 'full');
+  });
+
+  it('the second time: no long warning, still a deliberate click', async () => {
+    const { settings } = await mount({}, { safety: { fullAutopilot: { acknowledged: true, scope: 'task', autoReturnMinutes: 0, keepBlockList: true, questions: 'decide' } } });
+    await userEvent.click(screen.getByTestId('autonomy-pill'));
+    await userEvent.click(within(screen.getByTestId('autonomy-sheet')).getByRole('radio', { name: /^Full autopilot/ }));
+    expect(screen.queryByTestId('autopilot-warning')).toBeNull();
+    expect(screen.getByTestId('autopilot-confirm')).toBeEnabled();
+    await userEvent.click(screen.getByTestId('autopilot-confirm'));
+    expect(settings.getState().settings.safety.autonomy).toBe('full');
+  });
+
+  it('full autopilot ending by itself (task scope) goes back to semi-autopilot and says so', async () => {
+    const { settings, emit } = await mount({}, { safety: { autonomy: 'full', confirm: 'never', fullAutopilot: { acknowledged: true, scope: 'task', autoReturnMinutes: 0, keepBlockList: true, questions: 'decide', since: 1 } } });
+    expect(screen.getByTestId('autopilot-badge')).toBeInTheDocument();
+    await emit({ type: 'autonomy', level: 'semi', user: 'semi', source: 'user', reason: 'task-ended' });
+    expect(settings.getState().settings.safety.autonomy).toBe('semi');
+    expect(screen.queryByTestId('autopilot-badge')).toBeNull();
+    expect(screen.getByTestId('notice')).toHaveTextContent('back to semi-autopilot');
+  });
+
+  it('the done card says which level the task ran at', async () => {
+    const { emit } = await mount();
+    await emit({ type: 'done', summary: 'Listed.', steps: 2, durationMs: 1200, autonomy: 'full' });
+    expect(screen.getByTestId('done-autonomy')).toHaveTextContent('Ran in Full autopilot');
+  });
+
+  it('opendive --autonomy full (CLI) opens the confirmation, it never turns on by itself', async () => {
+    const { settings, controller } = await mount();
+    act(() => controller.handleShortcut('autonomyFull', 'pressed'));
+    expect(screen.getByTestId('autopilot-enable')).toBeInTheDocument();
+    expect(settings.getState().settings.safety.autonomy).toBe('semi');
+    act(() => controller.handleShortcut('autonomySupervised', 'pressed'));
+    expect(settings.getState().settings.safety.autonomy).toBe('supervised');
+  });
+});
+
 describe('interruption cards', () => {
   const pendingConfirm = [
     { type: 'status', status: 'awaiting-confirmation' },
@@ -126,6 +198,40 @@ describe('interruption cards', () => {
     await emit(...pendingConfirm);
     await userEvent.click(within(screen.getByTestId('confirmation-card')).getByRole('button', { name: /deny/i }));
     expect(session.confirmations).toEqual([['c1', false]]);
+  });
+
+  it('one card per command: the whole command, where, why, and the four answers', async () => {
+    const { emit, session, settings } = await mount();
+    await emit(
+      { type: 'status', status: 'awaiting-confirmation' },
+      {
+        type: 'confirmation-request', id: 'c1', key: 'delete', canAlwaysAllow: true, autonomy: 'semi',
+        call: call({ id: 'c1', name: 'press_key', input: { combo: 'Enter' }, summary: 'Press Enter', commandLine: 'rm -rf ~/scratch', app: 'gnome-terminal', sensitive: { kind: 'delete', reason: 'runs rm' } }),
+      },
+    );
+    const card = screen.getByTestId('confirmation-card');
+    expect(within(card).getByTestId('confirmation-command')).toHaveTextContent('rm -rf ~/scratch');
+    expect(card).toHaveTextContent('Run this command');
+    expect(card).toHaveTextContent('in gnome-terminal');
+    expect(card).toHaveTextContent('Sensitive action: deletes or overwrites something');
+    await userEvent.click(within(card).getByRole('button', { name: 'Always allow this kind' }));
+    expect(session.confirmations).toEqual([['c1', true]]);
+    expect(session.confirmScopes).toEqual(['always']);
+    expect(settings.getState().settings.safety.alwaysAllow).toEqual(['delete']);
+    expect(screen.getByTestId('confirmation-done')).toHaveTextContent('Always allowed:');
+  });
+
+  it('"Allow for this task" answers with the task scope; payment offers no "always"', async () => {
+    const { emit, session, settings } = await mount();
+    await emit(
+      { type: 'status', status: 'awaiting-confirmation' },
+      { type: 'confirmation-request', id: 'c1', key: 'payment', canAlwaysAllow: false, call: call({ id: 'c1', sensitive: { kind: 'payment', reason: 'x' } }) },
+    );
+    const card = screen.getByTestId('confirmation-card');
+    expect(within(card).queryByRole('button', { name: 'Always allow this kind' })).toBeNull();
+    await userEvent.click(within(card).getByRole('button', { name: 'Allow for this task' }));
+    expect(session.confirmScopes).toEqual(['task']);
+    expect(settings.getState().settings.safety.alwaysAllow).toEqual([]);
   });
 
   it('Y and N keys answer the pending confirmation', async () => {

@@ -3,7 +3,7 @@
  * See docs/ARCHITECTURE.md ("Agent loop") and contracts/agent.ts.
  */
 import { generateText, streamText, type LanguageModel, type ModelMessage, type ToolResultPart } from 'ai';
-import type { AgentEvent, AgentSession, AgentStatus, SendOptions, TaskOverrides, ToolCallInfo, UsageInfo } from '../contracts/agent';
+import type { AgentEvent, AgentSession, AgentStatus, ConfirmScope, SendOptions, TaskOverrides, ToolCallInfo, UsageInfo } from '../contracts/agent';
 import type { LlmRouter, ModelCapabilities } from '../contracts/llm';
 import type { A11ySnapshot, A11yTargetWindow, Annotation, Frame, InputAction, Platform, Point, Rect, Unsubscribe, UserActivity, WindowInfo } from '../contracts/platform';
 import type { AgentMode, ModelBinding, ProviderKind, Settings } from '../contracts/settings';
@@ -13,6 +13,8 @@ import { VideoStream, type VideoTimers } from '../capture/video';
 import { checkAppPolicy, isSelfWindow, normalizeAppName, resolveTargetWindow, SELF_APP_NAMES } from '../safety/apps';
 import { decideConfirmation } from '../safety/confirm';
 import { detectSensitivity, type TargetElement } from '../safety/sensitivity';
+import { actionKey, autopilotReturnDue, canAlwaysAllow, effectiveAutonomy, fullAutopilotOf, userAutonomy, type EffectiveAutonomy } from '../safety/autonomy';
+import { commandStep, type CommandLine } from './command-line';
 import { callSettings } from '../llm/call-settings';
 import { LlmError, type ClassifyContext } from '../llm/errors';
 import { withFallback } from '../llm/fallback';
@@ -173,6 +175,16 @@ interface Task {
   budgetWarned?: boolean;
   /** Times the model printed a tool call as text in this task (see disguised-call.ts). */
   disguisedCalls?: number;
+  /** Permission keys the user allowed for the rest of this task ("Allow for this task"). */
+  allowed: Set<string>;
+  /** The command line the agent is typing (see command-line.ts). */
+  line: CommandLine | null;
+  /** The app the agent opened last (a terminal opened then typed into while the active app is unknown). */
+  lastOpenedApp?: string;
+  /** What the agent last wrote to the clipboard (followed into a paste in a terminal). */
+  clipboard?: string;
+  /** Autonomy level the task started at (done card, audit). */
+  autonomy?: EffectiveAutonomy;
   done: Promise<void>;
 }
 
@@ -256,7 +268,11 @@ class Session implements OpenDiveAgentSession {
   /** Waiting before an input action for the user's mouse / keyboard to be idle. */
   private settling = false;
   private pauseWaiters: Array<() => void> = [];
-  private pendingConfirms = new Map<string, (approved: boolean) => void>();
+  private pendingConfirms = new Map<string, (approved: boolean, scope?: ConfirmScope) => void>();
+  /** The command line as the last task left it (see command-line.ts); forgotten with the conversation. */
+  private cmdLine: CommandLine | null = null;
+  /** `since` of the full autopilot this session already sent back to semi-autopilot (until the host applies it). */
+  private autopilotReturned: number | undefined;
   private pendingQuestion: { id: string; resolve: (answer: string) => void } | null = null;
   /** How the pending question's answer was given (see `answer` / `send`). */
   private answerVia: 'voice' | 'text' = 'text';
@@ -382,8 +398,8 @@ class Session implements OpenDiveAgentSession {
     this.releasePause();
   }
 
-  confirm(id: string, approved: boolean): void {
-    this.pendingConfirms.get(id)?.(approved);
+  confirm(id: string, approved: boolean, scope: ConfirmScope = 'once'): void {
+    this.pendingConfirms.get(id)?.(approved, scope);
   }
 
   answer(id: string, answerText: string, opts: { via?: 'voice' | 'text' } = {}): void {
@@ -406,6 +422,7 @@ class Session implements OpenDiveAgentSession {
       this.saveRecord(true);
       this.audit('new-conversation', 'Conversation closed; a new one starts');
     }
+    this.maybeReturnAutopilot('conversation-end');
     await this.auditChain;
     this.setStatus('idle');
     await this.p.overlay.clear().catch(() => undefined);
@@ -421,6 +438,7 @@ class Session implements OpenDiveAgentSession {
     this.lastSentFingerprint = undefined;
     this.pendingConfirms.clear();
     this.pendingQuestion = null;
+    this.cmdLine = null;
   }
 
   async dispose(): Promise<void> {
@@ -433,7 +451,9 @@ class Session implements OpenDiveAgentSession {
 
   // ── events, status, audit ──
 
-  private emit(e: AgentEvent): void {
+  private emit(ev: AgentEvent): void {
+    // the done card says which autonomy level the task ran at
+    const e: AgentEvent = ev.type === 'done' && ev.autonomy === undefined && this.task?.autonomy ? { ...ev, autonomy: this.task.autonomy.level } : ev;
     this.events.push(e);
     for (const l of [...this.listeners]) {
       try { l(e); } catch (err) { this.log.warn?.('listener threw', err); }
@@ -469,11 +489,40 @@ class Session implements OpenDiveAgentSession {
     return { target };
   }
 
-  /** Blocklist policy and the target app is unknown: allow, but say once per task that the list cannot be enforced. */
+  /**
+   * Blocklist policy and the target app is unknown (GNOME Wayland): allow, and write it once per
+   * session in the audit log. It is not shown in the transcript any more (it came back on every task):
+   * Settings → Safety says it where the block list is edited.
+   */
   private noteUnverifiableApp(policy: { appPolicy: 'blocklist' | 'allowlist'; blockedApps: string[] }): void {
     if (this.unverifiableNoticed || policy.appPolicy !== 'blocklist' || policy.blockedApps.length === 0) return;
     this.unverifiableNoticed = true;
-    this.notice('Blocked apps cannot be verified on this session: the desktop does not report which app is active, so the block list is best effort.');
+    const msg = 'Blocked apps cannot be verified on this session: the desktop does not report which app is active, so the block list is best effort.';
+    this.audit('notice', msg);
+    this.log.info?.(msg);
+  }
+
+  // ── autonomy ──
+
+  /** The autonomy level in force for an action of task `t` (or for the next task). */
+  private autonomyFor(t: Task | null): EffectiveAutonomy {
+    const s = this.getSettings();
+    let user = userAutonomy(s.safety, { now: this.now(), conversationId: this._id });
+    // Already sent back to semi-autopilot by this session; the host has not applied it yet.
+    if (user === 'full' && this.autopilotReturned !== undefined && (fullAutopilotOf(s.safety).since ?? -1) === this.autopilotReturned) user = 'semi';
+    return effectiveAutonomy(user, t?.overrides.autonomy === 'guide' ? undefined : t?.overrides.autonomy, s.safety.skillsMayRaise === true);
+  }
+
+  /** Full autopilot's scope or time limit is over: back to semi-autopilot (the host saves it). */
+  private maybeReturnAutopilot(event: 'task-end' | 'conversation-end'): void {
+    const s = this.getSettings();
+    const since = fullAutopilotOf(s.safety).since ?? -1;
+    if (s.safety.autonomy !== 'full' || this.autopilotReturned === since) return;
+    const reason = autopilotReturnDue(s.safety, event, this.now());
+    if (!reason) return;
+    this.autopilotReturned = since;
+    this.audit('autonomy', `Full autopilot ended (${reason}): back to semi-autopilot`, { level: 'semi', reason });
+    this.emit({ type: 'autonomy', level: 'semi', user: 'semi', source: 'user', reason });
   }
 
   /** Informational status detail (perception degraded, video off, …). */
@@ -664,16 +713,22 @@ class Session implements OpenDiveAgentSession {
     }
   }
 
-  private async askConfirmation(t: Task, call: ToolCallInfo): Promise<boolean> {
+  private async askConfirmation(t: Task, call: ToolCallInfo, key: string | undefined, level: EffectiveAutonomy['level']): Promise<boolean> {
     const id = this.idGen();
-    const pending = this.waitFor<boolean>((resolve) => { this.pendingConfirms.set(id, resolve); }, t.abort.signal);
+    const pending = this.waitFor<{ approved: boolean; scope: ConfirmScope }>((resolve) => {
+      this.pendingConfirms.set(id, (approved, scope = 'once') => resolve({ approved, scope }));
+    }, t.abort.signal);
     this.setStatus('awaiting-confirmation');
-    this.audit('confirmation', `Confirmation requested: ${call.summary}`, { callId: call.id, sensitive: call.sensitive });
-    this.emit({ type: 'confirmation-request', id, call });
+    this.audit('confirmation', `Confirmation requested: ${call.summary}`, { callId: call.id, sensitive: call.sensitive, key, autonomy: level, ...(call.commandLine ? { commandLine: call.commandLine } : {}) });
+    const always = !!key && canAlwaysAllow(key);
+    this.emit({ type: 'confirmation-request', id, call, ...(key ? { key, canAlwaysAllow: always } : {}), autonomy: level });
     try {
-      const approved = await pending;
-      this.emit({ type: 'confirmation-resolved', id, approved });
-      this.audit('confirmation', `${approved ? 'Approved' : 'Denied'}: ${call.summary}`, { callId: call.id, approved });
+      const { approved, scope: asked } = await pending;
+      // "Always" is never kept for payment / credentials: it counts as "for this task" there.
+      const scope: ConfirmScope = approved ? (asked === 'always' && !always ? 'task' : asked) : 'once';
+      if (approved && key && scope !== 'once') t.allowed.add(key);
+      this.emit({ type: 'confirmation-resolved', id, approved, ...(scope !== 'once' ? { scope } : {}) });
+      this.audit('confirmation', `${approved ? 'Approved' : 'Denied'}${scope === 'task' ? ' for this task' : scope === 'always' ? ' for good' : ''}: ${call.summary}`, { callId: call.id, approved, scope, key });
       return approved;
     } finally {
       this.pendingConfirms.delete(id);
@@ -707,6 +762,9 @@ class Session implements OpenDiveAgentSession {
       notes: [],
       pendingActions: [],
       pageItems: new Map(),
+      allowed: new Set(),
+      // what the previous task left on the command line (a denied command stays typed there)
+      line: this.cmdLine,
       done: Promise.resolve(),
     };
     this.task = t;
@@ -715,7 +773,6 @@ class Session implements OpenDiveAgentSession {
     this.lastActionUse = 'none';
     this.drivingInput = 'none';
     this.lastSnapshotWindow = null;
-    this.unverifiableNoticed = false;
     t.done = this.runTask(t, userText, opts).finally(() => {
       if (this.task === t) this.task = null;
     });
@@ -732,6 +789,7 @@ class Session implements OpenDiveAgentSession {
       this.convo.push({ role: 'user', content: userText });
 
       await this.activateSkillAtSend(t, userText, opts);
+      this.noteTaskAutonomy(t);
       await this.prepareModels(t);
       this.startVideo(t);
       await this.loop(t);
@@ -756,10 +814,27 @@ class Session implements OpenDiveAgentSession {
       await this.p.overlay.setCursor(null).catch(() => undefined);
       if (ended === 'stopped') await this.p.overlay.clear().catch(() => undefined);
       this.saveRecord(true);
+      // the command line outlives the task (an approval does not)
+      if (t.line) {
+        const { approved: _a, ...rest } = t.line;
+        this.cmdLine = rest;
+      } else this.cmdLine = null;
+      this.maybeReturnAutopilot('task-end');
       await this.auditChain;
       if (ended === 'error') this.setStatus('error');
       else this.setStatus('idle', ended === 'stopped' ? 'stopped' : undefined);
     }
+  }
+
+  /** The level the task starts at: recorded in the audit log and given to the host (done card, header). */
+  private noteTaskAutonomy(t: Task): void {
+    const a = this.autonomyFor(t);
+    t.autonomy = a;
+    const s = this.getSettings();
+    const f = fullAutopilotOf(s.safety);
+    const detail = { level: a.level, user: a.user, source: a.source, ...(a.level === 'full' ? { scope: f.scope, autoReturnMinutes: f.autoReturnMinutes, keepBlockList: f.keepBlockList, questions: f.questions } : {}) };
+    this.audit('autonomy', `Autonomy: ${a.level}${a.source === 'skill' ? ` (set by the skill; the user's level is ${a.user})` : ''}`, detail);
+    this.emit({ type: 'autonomy', level: a.level, user: a.user, source: a.source, reason: 'task-start' });
   }
 
   private async activateSkillAtSend(t: Task, userText: string, opts: SendOptions): Promise<void> {
@@ -796,6 +871,8 @@ class Session implements OpenDiveAgentSession {
     t.overrides = overrides;
     this.emit({ type: 'skill-activated', skillId: skill.id, name: skill.name });
     this.audit('skill', `Skill activated: ${skill.name}`, { skillId: skill.id, params });
+    // a skill chosen during the task (use_skill) may lower the level: say it again
+    if (t.autonomy && skill.autonomy) this.noteTaskAutonomy(t);
   }
 
   private async capabilitiesOf(b: ModelBinding): Promise<Partial<ModelCapabilities>> {
@@ -1454,6 +1531,8 @@ class Session implements OpenDiveAgentSession {
       now: new Date(this.now()),
       pageTools: toolNames.includes('read_page') || this.pageToolsAvailable(),
       ...(t.notes.length ? { notes: t.notes } : {}),
+      autonomy: this.autonomyFor(t).level,
+      questions: fullAutopilotOf(s.safety).questions,
     });
     const effort = t.orchestratorFast ? lowerEffort(binding.reasoningEffort) : binding.reasoningEffort;
     // Temperature / max tokens / reasoning effort go through the router's per-model rules (no effort for a
@@ -1690,9 +1769,11 @@ class Session implements OpenDiveAgentSession {
       return { output: fail(err) };
     }
 
-    // 2. app policy
+    // 2. app policy (full autopilot: the block list stays unless the user lifted it for full autopilot)
+    const autonomy = this.autonomyFor(t);
     const selfNames = this.opt.selfAppNames ?? SELF_APP_NAMES;
-    const policy = { appPolicy: s.safety.appPolicy, allowedApps: s.safety.allowedApps, blockedApps: s.safety.blockedApps };
+    const liftBlockList = autonomy.level === 'full' && !fullAutopilotOf(s.safety).keepBlockList;
+    const policy = { appPolicy: s.safety.appPolicy, allowedApps: s.safety.allowedApps, blockedApps: liftBlockList ? [] : s.safety.blockedApps };
     const skillApps = t.overrides.allowedApps;
     if (name === 'open_app') {
       const app = normalizeAppName(String(input.name ?? ''));
@@ -1720,37 +1801,72 @@ class Session implements OpenDiveAgentSession {
       }
     }
 
-    // 3. sensitivity
+    // 3. sensitivity. A command line is followed across calls (command-line.ts): typing it and
+    // pressing Enter are one decision, taken when it runs.
     const focused = focusedNode(this.snapshot);
+    const app = targetWindow?.app ?? null;
+    const step = commandStep(t.line, {
+      tool: name,
+      ...(typeof input.text === 'string' ? { text: input.text } : {}),
+      ...(typeof input.combo === 'string' ? { combo: input.combo } : {}),
+      clicksFirst: !!point,
+      app,
+      ...(targetWindow?.id ? { windowId: targetWindow.id } : {}),
+      ...(t.lastOpenedApp ? { lastOpenedApp: t.lastOpenedApp } : {}),
+      ...(t.clipboard !== undefined ? { clipboard: t.clipboard } : {}),
+    });
+    // Supervised: the card for typing a command also covers running it, so it is judged now.
+    const commands = step.context && autonomy.level === 'supervised' && step.context.typing?.trim()
+      ? { ...step.context, runs: [...step.context.runs, step.context.typing] }
+      : step.context;
     const findings = detectSensitivity({
       // following a page item is a click on it for the rules (a "Send" / "Delete" button…)
       tool: name === 'activate_item' ? 'click' : name,
       declared: isSensitiveKind(input.sensitive) ? input.sensitive : 'none',
+      ...(commands ? { commands } : {}),
       ...(targetEl ? { target: targetEl } : {}),
       ...(focused ? { focused } : {}),
-      app: targetWindow?.app ?? null,
+      app,
       ...(typeof input.text === 'string' ? { text: input.text } : {}),
       ...(typeof input.combo === 'string' ? { combo: input.combo } : {}),
       ...(name === 'open_app' ? { appToOpen: String(input.name ?? '') } : {}),
     });
     const relevant = findings.find((f) => s.safety.sensitiveKinds.includes(f.kind)) ?? findings[0];
     if (relevant) info.sensitive = { kind: relevant.kind, reason: relevant.reason };
+    // the command(s) the card shows: what Enter runs; for typing, what a typed new line runs, and
+    // (supervised) the command being typed, whose Enter the approval covers
+    const commandLine = name === 'press_key'
+      ? step.context?.runs[0]
+      : [...(step.context?.runs.filter((r) => r.trim()) ?? []), ...(autonomy.level === 'supervised' && step.context?.typing?.trim() ? [step.context.typing] : [])].join('\n');
+    if (commandLine?.trim()) info.commandLine = commandLine.trim();
+    if (app) info.app = app;
     this.emit({ type: 'tool-call', call: info });
-    this.audit('tool-call', info.summary, { callId: info.id, name, input, app: targetWindow?.app, sensitive: info.sensitive });
+    this.audit('tool-call', info.summary, { callId: info.id, name, input, app: targetWindow?.app, sensitive: info.sensitive, autonomy: autonomy.level, ...(info.commandLine ? { commandLine: info.commandLine } : {}) });
 
     // 4. confirmation
-    const decision = decideConfirmation({
-      confirm: s.safety.confirm,
-      sensitiveKinds: s.safety.sensitiveKinds,
-      ...(t.overrides.autonomy ? { autonomy: t.overrides.autonomy } : {}),
-      findings,
-    });
+    const coveredByTyping = name === 'press_key' && !!t.line?.approved && t.line.known && t.line.approved === t.line.text && !!step.context;
+    const decision = coveredByTyping
+      ? { required: false as const, why: 'none' as const }
+      : decideConfirmation({
+        level: autonomy.level,
+        sensitiveKinds: s.safety.sensitiveKinds,
+        findings,
+        actionKey: actionKey(name),
+        allowedForTask: t.allowed,
+        alwaysAllowed: s.safety.alwaysAllow ?? [],
+      });
+    if (coveredByTyping) this.stepLog(`step ${t.steps} enter covered by the approval of typing "${t.line!.text.slice(0, 60)}"`);
+    if (decision.why === 'allowed-task' || decision.why === 'allowed-always') {
+      this.audit('confirmation', `Allowed without asking (${decision.why === 'allowed-task' ? 'allowed for this task' : 'always allowed'}: ${decision.key}): ${info.summary}`, { callId: info.id, key: decision.key });
+    }
+    let approvedNow = false;
     if (decision.required) {
-      const approved = await this.askConfirmation(t, info);
+      const approved = await this.askConfirmation(t, info, decision.key, autonomy.level);
       if (!approved) {
         this.emit({ type: 'tool-result', id: info.id, ok: false, summary: `Denied: ${info.summary}` });
         return { output: fail('The user denied this action. Do not retry it; choose another approach or ask the user what to do.') };
       }
+      approvedNow = true;
       if (await this.gate(t)) t.need.force = true;
     }
 
@@ -1865,6 +1981,8 @@ class Session implements OpenDiveAgentSession {
         continue;
       }
       t.pendingActions.push({ tool: name, summary: info.summary, ...(targetWindow?.app ? { app: targetWindow.app } : {}), ms: this.now() - actStarted, ok: false });
+      // what is on the command line after a failed action is unknown
+      if (name === 'type_text' || name === 'press_key') t.line = null;
       this.emit({ type: 'tool-result', id: info.id, ok: false, summary: `Failed: ${info.summary}` });
       this.audit('error', `${name} failed: ${msg}`, { callId: info.id });
       this.setStatus('thinking');
@@ -1874,6 +1992,12 @@ class Session implements OpenDiveAgentSession {
     }
     if (injects) { this.lastActionEndedAt = this.now(); this.lastActionUse = use; }
     this.drivingInput = 'none';
+    // the command line after this action (an approved typing covers its own Enter, nothing else)
+    t.line = step.next;
+    if (t.line && name === 'type_text' && approvedNow && step.context?.typing !== undefined) t.line = { ...t.line, approved: t.line.text };
+    else if (t.line?.approved !== undefined && name !== 'type_text') { const { approved: _a, ...rest } = t.line; t.line = rest; }
+    if (name === 'open_app') t.lastOpenedApp = String(input.name ?? '');
+    if (name === 'write_clipboard') t.clipboard = String(input.text ?? '');
     this.emit({ type: 'tool-result', id: info.id, ok: true, summary: info.summary });
     this.audit('tool-result', info.summary, { callId: info.id, ok: true });
     t.pendingActions.push({ tool: name, summary: info.summary, ...(targetWindow?.app ? { app: targetWindow.app } : {}), ms: this.now() - actStarted, ok: true });

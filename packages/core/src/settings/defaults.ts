@@ -1,4 +1,4 @@
-import type { Settings } from '../contracts/settings';
+import type { FullAutopilotSettings, Settings } from '../contracts/settings';
 import { sensitiveKinds } from './schema';
 
 /** Apps blocked out of the box: anything that holds the user's secrets. Lower-case app names. */
@@ -8,6 +8,14 @@ export const DEFAULT_BLOCKED_APPS: readonly string[] = [
   // OS credential stores
   'seahorse', 'gnome-keyring', 'keychain access', 'keychainaccess', 'credential manager', 'credwiz',
 ];
+
+/**
+ * Full autopilot options before the user ever turns it on: warning not yet read, "this task only",
+ * no time limit, block list kept, the agent decides by itself when a reasonable default exists.
+ */
+export function defaultFullAutopilot(): FullAutopilotSettings {
+  return { acknowledged: false, scope: 'task', autoReturnMinutes: 0, keepBlockList: true, questions: 'decide' };
+}
 
 /** Desktop system family, for the few defaults that must differ per system. */
 export type HostOs = 'linux' | 'windows' | 'macos';
@@ -109,6 +117,10 @@ export function defaultSettings(os: HostOs = detectHostOs()): Settings {
     speed: { model: 'default', cursor: 'balanced' },
     safety: {
       confirm: 'sensitive',
+      autonomy: 'semi',
+      fullAutopilot: defaultFullAutopilot(),
+      alwaysAllow: [],
+      skillsMayRaise: false,
       sensitiveKinds: [...sensitiveKinds],
       appPolicy: 'blocklist',
       allowedApps: [],

@@ -17,9 +17,12 @@ export interface OverlayState {
   moveMs: number;
   items: OverlayItem[];
   acting: boolean;
+  /** Full autopilot: the acting edge turns amber and a badge says so. */
+  autopilot: boolean;
+  autopilotLabel?: string;
 }
 
-export const initialOverlayState: OverlayState = { cursor: null, clickSeq: 0, moveMs: 0, items: [], acting: false };
+export const initialOverlayState: OverlayState = { cursor: null, clickSeq: 0, moveMs: 0, items: [], acting: false, autopilot: false };
 
 export type OverlayAction = { type: 'command'; command: OverlayCommand } | { type: 'purge' };
 
@@ -51,6 +54,6 @@ export function overlayReducer(s: OverlayState, a: OverlayAction): OverlayState 
       return { ...s, items: s.items.map((i) => (!ids || ids.has(i.annotation.id) ? { ...i, leaving: true } : i)) };
     }
     case 'activity':
-      return { ...s, acting: c.active };
+      return { ...s, acting: c.active, autopilot: c.active && !!c.autopilot, autopilotLabel: c.label ?? 'Full autopilot' };
   }
 }

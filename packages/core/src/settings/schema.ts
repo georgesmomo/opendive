@@ -123,8 +123,24 @@ export const sensitiveKinds = [
   'send-message', 'delete', 'payment', 'credentials', 'install', 'shell', 'publish', 'system-settings',
 ] as const;
 
+export const autonomyLevels = ['supervised', 'semi', 'full'] as const;
+
+const fullAutopilotSchema = z.object({
+  acknowledged: z.boolean(),
+  scope: z.enum(['task', 'conversation', 'until-off']),
+  autoReturnMinutes: z.number().int().min(0).max(24 * 60),
+  keepBlockList: z.boolean(),
+  questions: z.enum(['decide', 'ask']),
+  since: z.number().optional(),
+  conversationId: z.string().max(128).optional(),
+});
+
 const safetySchema = z.object({
   confirm: z.enum(['always', 'sensitive', 'never']),
+  autonomy: z.enum(autonomyLevels).optional(),
+  fullAutopilot: fullAutopilotSchema.optional(),
+  alwaysAllow: z.array(z.string().max(64)).optional(),
+  skillsMayRaise: z.boolean().optional(),
   sensitiveKinds: z.array(z.enum(sensitiveKinds)),
   appPolicy: z.enum(['blocklist', 'allowlist']),
   allowedApps: z.array(z.string()),

@@ -7,6 +7,7 @@
 //! opendive --settings [page]                 open settings (optionally on a page)
 //! opendive --stop                            stop the running task
 //! opendive --new                             start a new conversation (asks first if a task runs)
+//! opendive --autonomy supervised|semi|full   autonomy level (full asks in the panel first)
 //! opendive --ptt-down / --ptt-up             push-to-talk press / release
 //! opendive --shortcut <id>                   fire any shortcut id (pressed + released)
 //! opendive --version | -V                    print the version and build, then exit (no window)
@@ -47,6 +48,7 @@ pub fn help_text() -> String {
         "      --settings [page]    open the settings (optionally on a page, e.g. voice, about)",
         "      --stop               stop the running task",
         "      --new                start a new conversation",
+        "      --autonomy <level>   supervised | semi | full (full asks in the panel first)",
         "      --ptt-down | --ptt-up  push-to-talk press / release",
         "      --shortcut <id>      fire any shortcut by its id",
         "",
@@ -113,6 +115,21 @@ pub fn parse(args: &[String]) -> Vec<CliAction> {
                 "pushToTalk".into(),
                 vec![Phase::Released],
             )),
+            // the autonomy level; full autopilot still asks in the panel before it turns on
+            "--autonomy" => {
+                let id = match next_value(&mut i).as_deref() {
+                    Some("supervised") => Some("autonomySupervised"),
+                    Some("semi") => Some("autonomySemi"),
+                    Some("full") => Some("autonomyFull"),
+                    _ => None,
+                };
+                if let Some(id) = id {
+                    out.push(CliAction::Shortcut(
+                        id.into(),
+                        vec![Phase::Pressed, Phase::Released],
+                    ));
+                }
+            }
             "--shortcut" => {
                 if let Some(id) = next_value(&mut i).filter(|id| !id.is_empty() && id.len() < 64) {
                     out.push(CliAction::Shortcut(
@@ -206,6 +223,21 @@ mod tests {
                 vec![Phase::Pressed, Phase::Released]
             )]
         );
+        assert_eq!(
+            p(&["--autonomy", "full"]),
+            vec![CliAction::Shortcut(
+                "autonomyFull".into(),
+                vec![Phase::Pressed, Phase::Released]
+            )]
+        );
+        assert_eq!(
+            p(&["--autonomy=supervised"]),
+            vec![CliAction::Shortcut(
+                "autonomySupervised".into(),
+                vec![Phase::Pressed, Phase::Released]
+            )]
+        );
+        assert!(p(&["--autonomy", "reckless"]).is_empty());
         assert!(p(&["%U", "--unknown", "file.txt"]).is_empty());
         assert!(p(&["--shortcut"]).is_empty());
     }

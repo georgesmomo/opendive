@@ -37,7 +37,8 @@ export type OverlayCommand =
   | { cmd: 'annotate'; items: Annotation[] }
   | { cmd: 'clear'; ids?: string[] }
   /** The agent is acting: draw the subtle screen-edge indication. */
-  | { cmd: 'activity'; active: boolean };
+  /** `autopilot`: full autopilot is on; `label`: its badge text, translated by the panel (the overlay has no settings). */
+  | { cmd: 'activity'; active: boolean; autopilot?: boolean; label?: string };
 
 export type BusMessage =
   | { type: 'overlay'; command: OverlayCommand }
@@ -55,7 +56,7 @@ export type BusMessage =
  *   od://overlay/cursor    { point, clicking?, durationMs? }
  *   od://overlay/annotate  { items }
  *   od://overlay/clear     { ids? }
- *   od://overlay/acting    { active }
+ *   od://overlay/acting    { active, autopilot? }
  *   od://nav/settings      { page? }         (to the settings window)
  *   od://settings/changed  {}
  *   od://panel/action      { action }        (panel control, UI-internal)
@@ -91,7 +92,7 @@ export function encodeMessage(msg: BusMessage): { event: string; payload: Record
         case 'clear':
           return { event: BUS_EVENTS.clear, payload: { ids: c.ids } };
         case 'activity':
-          return { event: BUS_EVENTS.acting, payload: { active: c.active } };
+          return { event: BUS_EVENTS.acting, payload: { active: c.active, autopilot: !!c.autopilot, ...(c.label ? { label: c.label } : {}) } };
       }
       break;
     }
@@ -115,7 +116,7 @@ export function decodeEvent(event: string, payload: Record<string, unknown> | nu
     case BUS_EVENTS.clear:
       return { type: 'overlay', command: { cmd: 'clear', ids: Array.isArray(p.ids) ? p.ids : undefined } };
     case BUS_EVENTS.acting:
-      return { type: 'overlay', command: { cmd: 'activity', active: !!p.active } };
+      return { type: 'overlay', command: { cmd: 'activity', active: !!p.active, ...(p.autopilot ? { autopilot: true } : {}), ...(typeof p.label === 'string' ? { label: p.label } : {}) } };
     case BUS_EVENTS.navSettings:
       return { type: 'open-settings', page: isSettingsPageId(p.page) ? p.page : undefined };
     case BUS_EVENTS.settingsChanged:

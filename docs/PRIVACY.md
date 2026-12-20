@@ -53,10 +53,10 @@ To check: run OpenDive with your firewall or a network monitor watching it. Afte
 
 ## Keeping sensitive apps out of reach
 
-- **Blocked apps.** Password managers and OS credential stores are on the block list by default (KeePass and KeePassXC, Bitwarden, 1Password, LastPass, Dashlane, Proton Pass, Enpass, NordPass, Seahorse, Keychain Access, Credential Manager). The agent will not act in them. Add your banking app, medical portal or anything else you want walled off.
+- **Blocked apps.** Password managers and OS credential stores are on the block list by default (KeePass and KeePassXC, Bitwarden, 1Password, LastPass, Dashlane, Proton Pass, Enpass, NordPass, Seahorse, Keychain Access, Credential Manager). The agent will not act in them, in full autopilot too, unless you turn off "Keep the block list in full autopilot" in Settings → Safety. Add your banking app, medical portal or anything else you want walled off.
 - **Allow-list mode.** Switch the app policy to an allow-list and the agent can only act in the apps you name.
 - **Active window only.** By default only the focused window is captured, not your whole desktop. Capturing all screens is a setting you must choose. **Exception: on GNOME Wayland the whole primary screen is always captured** (there is no active-window API), including the OpenDive panel, and the app lists are best effort there.
-- **Confirmations.** Entering credentials, paying, sending, deleting, installing, publishing and changing system settings ask you first.
+- **Confirmations.** In semi-autopilot (the default), entering credentials, paying, sending, deleting or overwriting, installing, publishing, changing system settings and shell commands that change something ask you first; read-only commands do not. Supervised asks before every action that changes something. **Full autopilot asks for nothing**: it is off by default, turned on deliberately, and shown by an amber strip in the panel. The level of every task is written in the local history.
 - **Not built yet (V1)**: blackout zones (screen regions never captured) and PII masking before images or text are sent.
 
 None of these can see through your screen: if a sensitive document is open in a window the agent captures, it is part of the screenshot. Close it, or pause the agent, before sharing what is on screen.

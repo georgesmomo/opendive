@@ -9,7 +9,11 @@
  * the same with the real session and with the demo session.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { LANGUAGES, resolveVoiceLanguage, type AgentEvent, type AgentMode, type AgentStatus, type IgnoredReason, type Skill, type Unsubscribe, type VoiceErrorCode, type VoiceEvent, type VoiceState } from '@opendive/core';
+import {
+  autonomyPatch, autopilotReturnDue, canAlwaysAllow, LANGUAGES, resolveVoiceLanguage,
+  type AgentEvent, type AgentMode, type AgentStatus, type AutonomyLevel, type AutopilotScope, type ConfirmScope, type IgnoredReason, type Skill, type Unsubscribe, type VoiceErrorCode, type VoiceEvent, type VoiceState,
+} from '@opendive/core';
+import { buildStepSentence } from '@/app/step-sentence';
 import i18n from '@/i18n';
 import {
   initialTranscript, isRunning, lastUserText, markConfirmationResolved, markQuestionAnswered, reduceEvent, type TranscriptItem, type TranscriptState,
@@ -115,7 +119,17 @@ export interface PanelState {
    * before anything is stopped. Cleared when the user answers or the task ends by itself.
    */
   confirmNew: boolean;
+  /**
+   * The autonomy chooser is open (in the panel, above the composer): `menu` lists the three levels,
+   * `enable` asks before turning full autopilot on (warning, scope, time limit). `via`: who opened it.
+   */
+  autonomySheet: { view: 'menu' | 'enable'; via: AutonomyVia } | null;
+  /** Level in force for the running / latest task (a skill may have lowered it), from the session. */
+  taskAutonomy: { level: AutonomyLevel; source: 'user' | 'skill' } | null;
 }
+
+/** Where a change of autonomy level came from. */
+export type AutonomyVia = 'panel' | 'voice' | 'tray' | 'cli' | 'settings';
 
 export interface PanelStorage {
   getItem(k: string): string | null;
@@ -161,7 +175,20 @@ export interface PanelController {
   resume(): void;
   /** Keep a takeover pause until Resume (cancels the automatic resume countdown). */
   stayPaused(): void;
-  confirm(id: string, approved: boolean): void;
+  /** `scope`: `task` also allows that kind for the rest of the task; `always` saves it in Settings → Safety. */
+  confirm(id: string, approved: boolean, scope?: ConfirmScope): void;
+  /**
+   * Change the autonomy level. Supervised and semi-autopilot apply at once; full autopilot opens the
+   * confirmation in the panel first (warning the first time, scope, time limit), or by voice asks for
+   * a spoken "yes".
+   */
+  setAutonomy(level: AutonomyLevel, via?: AutonomyVia): void;
+  /** The deliberate "Turn on full autopilot" of the confirmation. */
+  enableFullAutopilot(opts: { scope: AutopilotScope; autoReturnMinutes: number }): void;
+  openAutonomy(): void;
+  closeAutonomy(): void;
+  /** A spoken yes / no while a spoken "full autopilot" waits for it. True when it was that answer. */
+  autonomyVoiceAnswer(yes: boolean): boolean;
   answer(id: string, text: string): void;
   retry(): void;
   setMode(m: AgentMode): void;
@@ -223,13 +250,13 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
   const getSettings = () => settings.getState().settings;
   // Phrases the panel says aloud are heard, not read: in the language the user speaks (Settings →
   // Voice) when the interface has it, so an English interface does not answer a French speaker in English.
-  const spokenT = (key: string, opts: Record<string, unknown> = {}): string => {
+  const spokenLng = (): string => {
     const code = resolveVoiceLanguage(getSettings())?.toLowerCase();
     // the speech code ("pt") → the interface language that has those strings ("pt-BR")
     const spoken = code ? LANGUAGES.find((l) => !l.pseudo && (l.code.toLowerCase() === code || l.speech === code.split('-')[0]) && i18n.hasResourceBundle(l.code, 'panel')) : undefined;
-    const lng = spoken?.code ?? i18n.language;
-    return i18n.getFixedT(lng)(key, opts);
+    return spoken?.code ?? i18n.language;
   };
+  const spokenT = (key: string, opts: Record<string, unknown> = {}): string => i18n.getFixedT(spokenLng())(key, opts);
 
   const readExpanded = (): boolean => {
     try {
@@ -270,6 +297,8 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     shortcutFailures: [],
     modelIssue: chatModelIssue(getSettings()),
     confirmNew: false,
+    autonomySheet: null,
+    taskAutonomy: null,
   }));
   const set = store.setState;
   const get = store.getState;
@@ -306,8 +335,10 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
   let collapsedByAgent = false;
 
   const setActing = (active: boolean) => {
-    const overlay = runtime.platform.overlay as { setActing?: (a: boolean) => Promise<void> };
-    void overlay.setActing?.(active)?.catch?.(() => undefined);
+    const overlay = runtime.platform.overlay as { setActing?: (a: boolean, opts?: { autopilot?: boolean; label?: string }) => Promise<void> };
+    // full autopilot: the screen edge and a badge say so while the agent works
+    const autopilot = active && get().taskAutonomy?.level === 'full';
+    void overlay.setActing?.(active, autopilot ? { autopilot, label: i18n.t('panel:autonomy.overlay') } : {})?.catch?.(() => undefined);
   };
 
   // `acting` enables the tray's Pause/Resume and Stop items: they must stay usable while paused
@@ -385,7 +416,42 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     } else if (e.type === 'error') {
       sayInConversation(spokenT('panel:voice.conversation.errorSpoken', { message: shown.type === 'error' ? shown.message : e.message }));
       spokeSinceUser = true;
-    } else if (e.type === 'confirmation-request') sayInConversation(spokenT('panel:voice.conversation.confirmSpoken'));
+    } else if (e.type === 'confirmation-request') {
+      // brief, the action in words: a spoken answer is enough ("oui", "oui pour toute la tâche", "non")
+      const lng = spokenLng();
+      const action = buildStepSentence(i18n.getFixedT(lng, 'panel'), e.call, 'running', lng);
+      sayInConversation(action ? spokenT('panel:voice.conversation.confirmSpokenAction', { action }) : spokenT('panel:voice.conversation.confirmSpoken'));
+    } else if (e.type === 'autonomy') {
+      if (e.reason === 'task-start') {
+        set({ taskAutonomy: { level: e.level, source: e.source } });
+        const st = get().transcript.status;
+        setActing(st === 'acting' || st === 'thinking');
+      }
+      else if (getSettings().safety.autonomy === 'full') returnToSemi();
+    }
+  };
+
+  // ───────────── autonomy ─────────────
+
+  /** Full autopilot is over (its scope or its time): back to semi-autopilot, said once. */
+  const returnToSemi = () => {
+    const s = getSettings().safety;
+    settings.getState().update({ safety: autonomyPatch(s, 'semi', { now: Date.now() }) });
+    notice(i18n.t('panel:autonomy.returned'), 8000);
+    sayInConversation(spokenT('panel:autonomy.returned'));
+  };
+  const applyLevel = (level: AutonomyLevel, opts: { scope?: AutopilotScope; autoReturnMinutes?: number; acknowledged?: boolean } = {}) => {
+    const s = getSettings().safety;
+    settings.getState().update({
+      safety: autonomyPatch(s, level, { now: Date.now(), conversationId: session.id, ...opts }),
+    });
+    set({ autonomySheet: null });
+    sayInConversation(spokenT(`panel:autonomy.spoken.${level}`));
+  };
+  /** A spoken "full autopilot" waits for a spoken yes / no (until this time). */
+  let voiceAutopilotUntil = 0;
+  const syncAutonomy = () => {
+    void shell.tray.setState({ autonomy: getSettings().safety.autonomy ?? 'semi' });
   };
 
   // "Very low input" hint while a tap-to-talk turn listens: ~4 s with the meter at the bottom.
@@ -441,6 +507,12 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
         set((s) => ({ voice: { ...s.voice, ignored: { reason: e.reason, at: Date.now() } } }));
         if (ignoredTimer) clearTimeout(ignoredTimer);
         ignoredTimer = setTimeout(() => set((s) => ({ voice: { ...s.voice, ignored: undefined } })), 4000);
+        break;
+      case 'autonomy-command':
+        api.setAutonomy(e.level, 'voice');
+        break;
+      case 'autonomy-answer':
+        api.autonomyVoiceAnswer(e.yes);
         break;
       case 'task-command':
         set((s) => ({ voice: { ...s.voice, command: { command: e.command, at: Date.now() }, ignored: undefined } }));
@@ -613,6 +685,7 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
       subs.push(runtime.platform.system.onShortcut((id, phase) => api.handleShortcut(id, phase)));
       subs.push(shell.tray.onAction((a) => {
         if (a.action === 'mode') api.setMode(a.mode);
+        else if (a.action === 'autonomy') api.setAutonomy(a.level, 'tray');
         else if (a.action === 'pause') api.pause();
         else if (a.action === 'resume') api.resume();
         else void api.stop();
@@ -644,7 +717,14 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
         if (s.settings.roles !== prev.settings.roles || s.settings.providers !== prev.settings.providers) set({ modelIssue: chatModelIssue(s.settings) });
         // Settings → Safety → "Default mode" changed: the panel switches now (not only at the next start).
         if (s.settings.general.defaultMode !== prev.settings.general.defaultMode && MODES.includes(s.settings.general.defaultMode)) api.setMode(s.settings.general.defaultMode);
+        if (s.settings.safety.autonomy !== prev.settings.safety.autonomy) syncAutonomy();
       }));
+      // Full autopilot's time limit, also while nothing runs.
+      const tick = setInterval(() => {
+        if (autopilotReturnDue(getSettings().safety, 'tick', Date.now())) returnToSemi();
+      }, 15_000);
+      subs.push(() => clearInterval(tick));
+      syncAutonomy();
       const onFocus = () => reloadSkills();
       window.addEventListener('focus', onFocus);
       subs.push(() => window.removeEventListener('focus', onFocus));
@@ -693,11 +773,64 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
     // the app the agent works in first, otherwise the next observation (and keyboard actions) hit the panel.
     resume: () => void Promise.resolve(handBack()).catch(() => undefined).finally(() => session.resume()),
 
-    confirm(id, approved) {
-      set((s) => ({ transcript: markConfirmationResolved(s.transcript, id, approved) }));
-      session.confirm(id, approved);
+    confirm(id, approved, scope = 'once') {
+      const card = get().transcript.items.find((i): i is Extract<TranscriptItem, { kind: 'confirmation' }> => i.kind === 'confirmation' && i.id === id);
+      // "Always allow this kind": saved first (reviewed and revoked in Settings → Safety); never payment / credentials
+      let effective: ConfirmScope = scope;
+      if (approved && scope === 'always') {
+        if (card?.key && card.canAlwaysAllow !== false && canAlwaysAllow(card.key)) {
+          const cur = getSettings().safety.alwaysAllow ?? [];
+          if (!cur.includes(card.key)) settings.getState().update({ safety: { alwaysAllow: [...cur, card.key] } });
+        } else effective = 'task';
+      }
+      set((s) => ({ transcript: markConfirmationResolved(s.transcript, id, approved, effective) }));
+      session.confirm(id, approved, effective);
       // The panel took the focus to receive Y / N: hand it back so the next action types in the right app.
       void handBack();
+    },
+
+    setAutonomy(level, via = 'panel') {
+      if (level !== 'full') {
+        voiceAutopilotUntil = 0;
+        applyLevel(level);
+        return;
+      }
+      if (getSettings().safety.autonomy === 'full' && via !== 'voice') {
+        set({ autonomySheet: null });
+        return;
+      }
+      // Full autopilot is never turned on in one gesture: the panel asks (warning, scope), by voice a spoken yes.
+      if (!get().expanded) api.setExpanded(true);
+      set({ autonomySheet: { view: 'enable', via } });
+      if (via === 'tray' || via === 'cli') void shell.panel.show();
+      if (via === 'voice') {
+        voiceAutopilotUntil = Date.now() + 20_000;
+        void runtime.voice?.say(spokenT('panel:autonomy.enable.voicePrompt')).catch(() => undefined);
+      }
+    },
+    enableFullAutopilot({ scope, autoReturnMinutes }) {
+      voiceAutopilotUntil = 0;
+      applyLevel('full', { scope, autoReturnMinutes, acknowledged: true });
+    },
+    openAutonomy() {
+      set({ autonomySheet: get().autonomySheet ? null : { view: 'menu', via: 'panel' } });
+    },
+    closeAutonomy() {
+      voiceAutopilotUntil = 0;
+      set({ autonomySheet: null });
+    },
+    /** A spoken yes / no while "full autopilot?" waits for it (true when it was the answer). */
+    autonomyVoiceAnswer(yes: boolean): boolean {
+      if (Date.now() > voiceAutopilotUntil) return false;
+      voiceAutopilotUntil = 0;
+      if (yes) {
+        const f = getSettings().safety.fullAutopilot;
+        api.enableFullAutopilot({ scope: f?.scope ?? 'task', autoReturnMinutes: f?.autoReturnMinutes ?? 0 });
+      } else {
+        set({ autonomySheet: null });
+        sayInConversation(spokenT('panel:autonomy.spoken.cancelled'));
+      }
+      return true;
     },
     answer(id, text) {
       const a = text.trim();
@@ -831,6 +964,16 @@ export function createPanelController(deps: PanelControllerDeps): PanelControlle
           break;
         case 'openSettings':
           api.openSettings();
+          break;
+        // `opendive --autonomy supervised|semi|full`
+        case 'autonomySupervised':
+          api.setAutonomy('supervised', 'cli');
+          break;
+        case 'autonomySemi':
+          api.setAutonomy('semi', 'cli');
+          break;
+        case 'autonomyFull':
+          api.setAutonomy('full', 'cli');
           break;
       }
     },

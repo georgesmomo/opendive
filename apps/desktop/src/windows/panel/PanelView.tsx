@@ -21,6 +21,7 @@ import { VersionLabel } from './VersionLabel';
 import { formatCost } from './format';
 import { fmtClock, fmtFraction, fmtInt, isolate } from '@/i18n/format';
 import { Transcript } from './Transcript';
+import { AutonomySheet, AutopilotBadge } from './Autonomy';
 
 export const PANEL_WIDTH = 440;
 export const PANEL_EXPANDED_HEIGHT = 660;
@@ -425,6 +426,7 @@ export function PanelView({ shell }: { shell: AppShell }) {
   const expanded = usePanelState((s) => s.expanded);
   const status = usePanelState((s) => s.transcript.status);
   const configured = useSettings((s) => hasConfiguredModel(s.settings));
+  const autonomy = useSettings((s) => s.settings.safety.autonomy ?? 'semi');
   const cardRef = useRef<HTMLDivElement>(null);
   const showSetup = !configured && !panel.runtime.demo;
   // Collapsed and idle: a compact bar (header + composer). Anything going on: the status line shows.
@@ -509,12 +511,16 @@ export function PanelView({ shell }: { shell: AppShell }) {
         }}
         data-expanded={expanded}
         data-status={status}
+        data-autonomy={autonomy}
         className={cn(
           'flex min-h-0 w-full flex-col overflow-hidden rounded-[18px] border border-[var(--panel-border)] bg-[var(--panel-bg)] text-foreground shadow-panel-window',
+          // full autopilot: the whole panel is framed in amber
+          autonomy === 'full' && 'border-2 border-warn',
           expanded && 'h-full',
         )}
       >
         <Header />
+        <AutopilotBadge />
         {showStatus && <StatusRow />}
         {expanded && <Transcript />}
         {showSetup && <SetupBanner />}
@@ -523,6 +529,7 @@ export function PanelView({ shell }: { shell: AppShell }) {
         <UpdateNotice />
         <NewConversationConfirm />
         <ShortcutFailures />
+        <AutonomySheet />
         <Composer />
       </div>
     </div>

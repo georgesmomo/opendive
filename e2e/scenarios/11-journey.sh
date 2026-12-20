@@ -106,8 +106,10 @@ else
 fi
 shot 05-models
 UI_SEEK_MAX_Y=$((S_Y + S_HEIGHT - 10)) ui_seek $((S_X + S_WIDTH / 2 + 100)) $((S_Y + 400)) --role button --exact "Suivant"; sleep 1
-ui_tap --role button --exact "Suivant"; sleep 1      # permissions → shortcuts
-ui_tap --role button --exact "Terminer"
+wseek() { UI_SEEK_MAX_Y=$((S_Y + S_HEIGHT - 10)) ui_seek $((S_X + S_WIDTH / 2 + 100)) $((S_Y + 400)) --role button --exact "$1"; sleep 1; }
+wseek "Suivant"      # permissions → autonomy
+wseek "Suivant"      # autonomy → shortcuts (the autonomy step is taller: the footer may be below the fold)
+wseek "Terminer"
 ui_wait 15 --role button "Ouvrir le panneau" >/dev/null && pass "onboarding finished (last step shown)" || fail "no final onboarding step"
 shot 06-done
 for _ in $(seq 40); do grep -q '"onboardingDone": *true' "$SJ" 2>/dev/null && break; sleep 0.25; done

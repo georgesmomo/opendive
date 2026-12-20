@@ -3,7 +3,7 @@
 # sandbox, with a PipeWire virtual microphone/speaker rig. Needs OPENAI_API_KEY (it only reaches
 # the local relay, never the app):
 #   flock -w 3000 /tmp/opendive-sandbox.lock <with-openai-key.sh> scripts/e2e-voice-real.sh [case]
-#   case = normal (default) | quiet | room | silence | handsfree | mono44
+#   case = normal (default) | quiet | room | silence | handsfree | mono44 | split | conversation | task-steer …
 #   E2E_STT_MODEL=gpt-4o-mini-transcribe E2E_AGENT=openai … scripts/e2e-voice-real.sh normal
 # Not part of scripts/e2e.sh (real API calls, real PipeWire daemon).
 # Artifacts: e2e/out/13-voice-real-<case>/ (screenshots, app.log, relay.log, stt-*.wav = the exact

@@ -89,7 +89,8 @@ geom "$SETTINGS"; SX=$X SY=$Y SW=$WIDTH SH=$HEIGHT
 # invisible 25 px borders): keep a margin above the bottom edge of the visible window
 seek() { UI_SEEK_MAX_Y=$((SH - 50 - 12)) ui_seek $((SX + SW / 2 + 100)) $((SY + SH / 2)) "${S_IN[@]}" --role button --exact "$1"; sleep 1; }
 seek "Suivant"      # models → permissions
-seek "Suivant"      # permissions → shortcuts
+seek "Suivant"      # permissions → autonomy
+seek "Suivant"      # autonomy → shortcuts
 seek "Terminer"
 ui_wait 15 "${S_IN[@]}" --role button "Ouvrir le panneau" >/dev/null && pass "onboarding finished in the UI (GNOME)" || fail "no final onboarding step"
 shot 03d-done

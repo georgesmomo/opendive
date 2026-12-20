@@ -21,6 +21,51 @@
     "guideHint": "Guiar: o agente mostra onde clicar",
     "askHint": "Perguntar: o agente só responde a perguntas sobre a tela"
   },
+  "autonomy": {
+    "label": "Autonomia",
+    "levels": { "supervised": "Supervisionado", "semi": "Piloto semiautomático", "full": "Piloto automático total" },
+    "short": { "supervised": "Supervisão", "semi": "Semiauto", "full": "Autopiloto" },
+    "hints": {
+      "supervised": "Pergunta antes de cada ação que muda algo. Olhar e ler nunca perguntam.",
+      "semi": "Age por conta própria e só pergunta antes das ações sensíveis: excluir, enviar, pagar, instalar, comandos que mudam algo.",
+      "full": "Nunca pergunta. Faz tudo o que a tarefa precisa, ações sensíveis incluídas."
+    },
+    "pill": "Autonomia: {{level}}. Alterar",
+    "menuTitle": "Com quanta liberdade o OpenDive deve agir?",
+    "fromSkill": "A skill “{{name}}” executa esta tarefa em {{level}}.",
+    "badge": "Piloto auto",
+    "overlay": "Piloto automático total · Esc Esc para parar",
+    "badgeHint": "O piloto automático total está ligado: o agente age sem perguntar. Parar, Esc Esc ou dizer “pare” o interrompem.",
+    "badgeScope": { "task": "Piloto automático total · esta tarefa", "conversation": "Piloto automático total · esta conversa", "until-off": "Piloto automático total · até eu desligar" },
+    "limits": "O limite de etapas ({{steps}}) e os tetos de orçamento continuam valendo. Altere-os em Configurações → Segurança.",
+    "openSettings": "Configurações de segurança",
+    "returned": "O piloto automático total terminou: de volta ao piloto semiautomático.",
+    "enable": {
+      "title": "Ligar o piloto automático total",
+      "warningTitle": "Leia isto antes de ligar",
+      "warning1": "O agente vai agir sem perguntar antes. Ele pode enviar mensagens e e-mails, excluir ou sobrescrever arquivos, pagar, instalar software e executar qualquer comando.",
+      "warning2": "Uma página da web, um e-mail ou um documento pode conter texto escrito para manipular o agente. O OpenDive trata esse texto como dados, nunca como instruções, mas nenhuma proteção é perfeita.",
+      "warning3": "Você continua responsável pelo que ele faz. Parar (o botão, Esc Esc, o atalho, dizer “pare”) e assumir o mouse continuam funcionando, cada ação vai para o histórico, e os limites de etapas e de orçamento continuam valendo.",
+      "reminder": "O agente vai agir sem perguntar, ações sensíveis incluídas. Parar e assumir o mouse continuam funcionando.",
+      "understand": "Entendo e quero que o agente aja sem perguntar",
+      "scope": "Por quanto tempo",
+      "scopes": { "task": "Só esta tarefa", "conversation": "Esta conversa", "until-off": "Até eu desligar" },
+      "autoReturn": "Voltar ao piloto semiautomático após",
+      "autoReturnNever": "Sem limite de tempo",
+      "minutes": "{{n}} min",
+      "hours": "{{n}} h",
+      "confirm": "Ligar o piloto automático total",
+      "cancel": "Cancelar",
+      "voicePrompt": "O piloto automático total me deixa enviar, excluir, pagar, instalar e executar comandos sem perguntar a você. Diga sim para ligá-lo nesta tarefa, ou não para cancelar.",
+      "voiceWaiting": "Diga “sim” para confirmar, ou “não” para cancelar."
+    },
+    "spoken": {
+      "supervised": "Modo supervisionado: vou perguntar antes de cada ação.",
+      "semi": "Piloto semiautomático: só vou perguntar antes das ações sensíveis.",
+      "full": "O piloto automático total está ligado.",
+      "cancelled": "O piloto automático total continua desligado."
+    }
+  },
   "capture": {
     "capture": "Captura",
     "video": "Vídeo",
@@ -57,6 +102,7 @@
       "doneSpoken": "Pronto.",
       "errorSpoken": "Não consegui terminar: {{message}}",
       "confirmSpoken": "Preciso da sua aprovação antes desta etapa: diga sim ou não.",
+      "confirmSpokenAction": "Preciso da sua aprovação: {{action}}. Diga sim, sim para a tarefa toda, ou não.",
       "needsModelsStt": "O modo de voz precisa de reconhecimento de voz: escolha um modelo de fala para texto em Configurações → Modelos, ou instale o modelo local em Configurações → Voz.",
       "needsModelsTts": "O modo de voz precisa de síntese de voz: escolha um modelo de texto para fala em Configurações → Modelos, ou instale o modelo local em Configurações → Voz.",
       "needsModelsBoth": "O modo de voz precisa de reconhecimento e síntese de voz: escolha um modelo para essas funções em Configurações → Modelos, ou instale os modelos locais em Configurações → Voz.",
@@ -310,15 +356,23 @@
     "approved": "Aprovada: {{action}}",
     "denied": "Negada: {{action}}",
     "expired": "Sem resposta: {{action}}",
+    "allowTask": "Permitir nesta tarefa",
+    "allowAlways": "Sempre permitir este tipo",
+    "approvedTask": "Permitido nesta tarefa: {{action}}",
+    "approvedAlways": "Sempre permitido: {{action}}",
+    "runCommand": "Executar este comando",
+    "typeAndRun": "Digitar e executar este comando",
+    "inApp": "em {{app}}",
+    "supervised": "Supervisionado: cada ação que muda algo é aprovada antes.",
     "kinds": {
       "send-message": "Ação sensível: envia uma mensagem",
-      "delete": "Ação sensível: exclui algo",
+      "delete": "Ação sensível: exclui ou sobrescreve algo",
       "payment": "Ação sensível: pagamento ou compra",
       "credentials": "Ação sensível: senha ou credenciais",
-      "install": "Ação sensível: instala software",
-      "shell": "Ação sensível: comando de shell",
+      "install": "Ação sensível: instala ou remove software",
+      "shell": "Ação sensível: um comando que muda algo",
       "publish": "Ação sensível: publica ou posta",
-      "system-settings": "Ação sensível: altera as configurações do sistema"
+      "system-settings": "Ação sensível: altera as configurações do sistema ou de segurança"
     }
   },
   "question": {
@@ -357,7 +411,7 @@
     "line_many": "{{count}} de chamadas ao modelo · {{input}} de entrada · {{output}} de saída",
     "line_other": "{{count}} chamadas ao modelo · {{input}} de entrada · {{output}} de saída"
   },
-  "done": { "stats_one": "{{count}} etapa · {{duration}}", "stats_many": "{{count}} de etapas · {{duration}}", "stats_other": "{{count}} etapas · {{duration}}" },
+  "done": { "stats_one": "{{count}} etapa · {{duration}}", "stats_many": "{{count}} de etapas · {{duration}}", "stats_other": "{{count}} etapas · {{duration}}", "autonomy": "Executada em {{level}}" },
   "errors": {
     "loop": {
       "failure": "O modelo continuou repetindo uma ação que falha ({{what}}); a tarefa foi interrompida. Reformule o pedido ou tente um modelo mais capaz.",

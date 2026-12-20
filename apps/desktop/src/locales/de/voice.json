@@ -8,7 +8,12 @@
   "mute": ["mikrofon aus", "mikro aus", "mikrofon stumm", "mikro stumm", "mikrofon stummschalten", "mikro stummschalten", "mikrofon stumm schalten", "mikrofon ausschalten", "mikro ausschalten", "schalte das mikrofon aus", "schalte das mikro aus", "schalt das mikrofon aus", "mach das mikrofon aus", "mach das mikro aus", "stummschalten", "stumm", "hör nicht mehr zu", "hör mir nicht mehr zu", "hör auf zuzuhören"],
   "stopSpeaking": ["stopp", "stop", "halt", "hör auf", "hör auf zu reden", "hör auf zu sprechen", "nicht weiterreden", "halt den mund", "sei still", "sei ruhig", "sei leise", "still", "ruhe", "ruhig", "leise", "schweig", "genug", "es reicht", "das reicht", "danke das reicht", "abbrechen", "lass gut sein", "schluss"],
   "resumePaused": ["weiter", "mach weiter", "mach damit weiter", "weitermachen", "weiter machen", "fortsetzen", "setz fort", "setz es fort", "fahre fort", "fahr fort", "los", "weiter geht's", "weiter gehts", "es geht weiter", "du kannst weitermachen", "du kannst weiter machen"],
+  "yesTask": ["ja für die ganze aufgabe", "ja für diese aufgabe", "ja für die aufgabe", "ja für alles", "ja zu allem", "für die ganze aufgabe zulassen", "ja für den rest der aufgabe"],
+  "autonomySupervised": ["überwachter modus", "überwacht", "wechsle in den überwachten modus", "schalte auf überwacht", "frag mich vor jeder aktion", "frag mich immer"],
+  "autonomySemi": ["teilautopilot", "teil autopilot", "wechsle zum teilautopiloten", "halbautomatischer modus", "zurück zum teilautopiloten", "normaler modus", "semi autopilot"],
+  "autonomyFull": ["autopilot", "voller autopilot", "vollautopilot", "wechsle zum vollen autopiloten", "schalte den autopiloten ein", "autopilot an", "autopilot einschalten"],
   "fillersBefore": ["ok", "okay", "hey", "bitte", "also", "na", "ähm", "äh", "gut", "dann", "jetzt"],
   "fillersAfter": ["bitte", "jetzt", "sofort", "mal", "doch", "danke"],
+  "continuations": ["und", "und dann", "und danach", "und auch", "dann", "danach", "aber", "oder", "äh", "ähm", "öhm", "hm", "also", "weil", "sowie"],
   "noise": ["untertitel(ung|n)?( der| des| von| im auftrag)?", "vielen dank fürs zuschauen", "danke fürs zuschauen", "vielen dank für ihre aufmerksamkeit", "abonniert?( den kanal)?", "bis zum nächsten mal", "amara\\.org", "^[^\\p{L}\\p{N}]*(tschüss|tschüs|danke|vielen dank|äh+|ähm+|hm+|mhm+)[^\\p{L}\\p{N}]*$"]
 }

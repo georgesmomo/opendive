@@ -91,7 +91,7 @@ sans écran (X11 avec Xvfb, ou GNOME Shell sous Wayland sans écran), face à un
 | Domaine | État |
 |---|---|
 | Boucle de l'agent : Agir, Guider, Demander ; clics, saisie, touches, défilement, applications ; lecture de page ; contrôle de progression | **Fonctionne.** Testé avec un modèle scripté et avec de vrais modèles OpenAI (`gpt-5.4-mini`, `gpt-6.1-terra`). |
-| Sécurité : confirmations, Stop, pause quand vous bougez la souris, limite d'étapes, plafonds de budget, applications bloquées | **Fonctionne.** Testé. Les listes d'applications ne peuvent pas être appliquées sous GNOME Wayland (pas de liste des fenêtres). |
+| Sécurité : niveaux d'autonomie (supervisé, semi-pilote automatique, pilote automatique complet), cartes d'autorisation, Stop, pause quand vous bougez la souris, limite d'étapes, plafonds de budget, applications bloquées | **Fonctionne.** Testé (modèle scripté et vrais modèles OpenAI). Les listes d'applications ne peuvent pas être appliquées sous GNOME Wayland (pas de liste des fenêtres). |
 | Linux, X11 | **Fonctionne.** Plateforme de référence. |
 | Linux, GNOME sous Wayland | **Fonctionne, avec des limites.** L'application tourne via XWayland et agit par l'interface de bureau à distance de GNOME, sans fenêtre d'autorisation. Écran principal seulement, voir [docs/WAYLAND.md](docs/WAYLAND.md). Développé sous Ubuntu avec GNOME sous Wayland. |
 | Autres bureaux Wayland (KDE Plasma, Sway, Hyprland…) | **Pas encore pris en charge.** Utilisez une session X11. |
@@ -185,17 +185,31 @@ inaccessible, dans un fichier lisible par vous seul, non chiffré). Le fichier j
 
 **Vous gardez la main :**
 
-- **Confirmation** avant les actions sensibles (envoyer, supprimer, payer, identifiants, installer, publier, réglages
-  du système), activée par défaut ; vous pouvez aussi la demander pour chaque action.
+- **Trois niveaux d'autonomie**, toujours visibles dans le panneau à côté de Agir / Guider / Demander :
+  - **Supervisé** : il demande avant chaque action qui modifie quelque chose (regarder et lire ne demandent jamais).
+  - **Semi-pilote automatique** (par défaut) : il agit seul et ne demande qu'avant les actions sensibles, décidées par
+    les règles d'OpenDive et non par ce que dit le modèle : supprimer ou écraser, envoyer, publier, payer, identifiants,
+    installer, réglages du système, et commandes shell qui modifient quelque chose. Une commande tapée dans un terminal
+    est jugée une seule fois, quand elle s'exécute : `ls ~` ne demande jamais, `rm -rf ~/x` demande une fois, avec la
+    commande entière sur la carte.
+  - **Pilote automatique complet** : il ne demande jamais. Activé délibérément (un avertissement la première fois,
+    jamais un bouton par défaut, un « oui » prononcé à la voix), pour cette tâche, cette conversation ou jusqu'à ce que
+    vous le coupiez, avec une limite de temps facultative. Une bande orange dans le panneau et un bord d'écran orange
+    montrent qu'il est actif.
+  Les cartes d'autorisation se répondent par Autoriser, Autoriser pour cette tâche, Toujours autoriser ce type (à
+  retirer dans Réglages → Sécurité, jamais pour les paiements ni les mots de passe) ou Refuser ; en mode vocal, « oui »,
+  « oui pour toute la tâche » ou « non ».
 - **Stop** à tout moment : le bouton Stop rouge, `Échap` `Échap`, un raccourci global, `opendive --stop`, ou
   « arrête » dit à voix haute en mode vocal.
 - **Reprise en main** : bougez la souris pendant une action et l'agent se met en pause ; il reprend après quelques
   secondes d'inactivité, ou reste en pause si vous le choisissez.
 - **Limites** : 50 étapes par tâche par défaut, plafonds de budget facultatifs, gestionnaires de mots de passe bloqués
-  par défaut, journal d'audit de chaque action dans l'historique local.
+  par défaut (toujours bloqués en pilote automatique complet sauf si vous levez la liste), journal d'audit de chaque
+  action et du niveau d'autonomie de chaque tâche dans l'historique local. Ces limites valent à tous les niveaux.
 - **Injection de consignes** : le texte lu à l'écran ou dans une page web est transmis au modèle comme une donnée,
-  jamais comme une consigne, et les actions sensibles exigent toujours votre accord. Cela réduit le risque sans le
-  supprimer. Lisez [SECURITY.md](SECURITY.md).
+  jamais comme une consigne, à tous les niveaux. Sous le pilote automatique complet, les actions sensibles exigent
+  toujours votre accord ; en pilote automatique complet rien ne demande, donc une page qui trompe le modèle peut le
+  faire agir. Cela réduit le risque sans le supprimer. Lisez [SECURITY.md](SECURITY.md).
 
 ## Voix
 
@@ -326,10 +340,12 @@ ligne. Sachez que les petits modèles locaux se débrouillent mal aujourd'hui po
 de vision plus gros qui savent appeler des outils sont la meilleure piste et n'ont pas été évalués ici.
 
 **Est-ce prudent de laisser un agent d'IA piloter mon ordinateur ?**
-Plus prudent qu'un agent naïf, jamais sans risque. Les actions sensibles demandent votre accord, vous pouvez arrêter
-ou reprendre la main à tout moment, les gestionnaires de mots de passe sont bloqués et chaque action est journalisée
-en local. Commencez en mode Guider ou Demander, gardez les confirmations et ne le laissez pas seul sur des comptes
-importants.
+Plus prudent qu'un agent naïf, jamais sans risque. En semi-pilote automatique (le réglage par défaut), les actions
+sensibles demandent votre accord ; vous pouvez arrêter ou reprendre la main à tout moment, les gestionnaires de mots
+de passe sont bloqués et chaque action est journalisée en local. Le pilote automatique complet supprime les
+confirmations, c'est son principe : réservez-le aux tâches que vous confieriez à quelqu'un sans surveiller, de
+préférence « pour cette tâche seulement », et pas sur des comptes importants. Commencez en mode Guider ou Demander, ou
+en Supervisé, pour voir comment il travaille avant de le laisser agir seul.
 
 **Quelles données quittent mon ordinateur ?**
 Des captures d'écran, le texte à l'écran, vos demandes et, pour la voix, votre parole, envoyés seulement aux

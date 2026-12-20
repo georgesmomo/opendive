@@ -15,7 +15,7 @@ export E2E_ROOT="$(cd "$HERE/.." && pwd)"
 # shellcheck source=/dev/null
 source "$HERE/dev-env.sh"
 SCEN_DIR="$E2E_ROOT/e2e/scenarios"
-ORDER=(01 02 03 05 04 06 09 08 07 12 14 15 16 17 19 20 21 22 11)
+ORDER=(01 02 03 05 04 06 09 08 07 12 14 15 16 17 19 20 21 22 23 11)
 SELECT=("$@")
 
 files=()
@@ -41,6 +41,8 @@ for f in "${files[@]}"; do
   [[ "$name" == *journey* ]] && limit="${E2E_JOURNEY_TIMEOUT:-900}"
   # takeover: several full tasks with the hand moving at random moments
   [[ "$name" == *takeover* ]] && limit="${E2E_TAKEOVER_TIMEOUT:-900}"
+  # autonomy levels: about fifteen tasks, Settings twice, five languages
+  [[ "$name" == *autonomy* ]] && limit="${E2E_AUTONOMY_TIMEOUT:-900}"
   # the control-by-control audit scenarios click through every panel / settings control
   [[ "$name" == *panel-controls* || "$name" == *settings* || "$name" == *tray-cli* ]] && limit="${E2E_AUDIT_TIMEOUT:-1200}"
   # every shipped interface language, one after the other

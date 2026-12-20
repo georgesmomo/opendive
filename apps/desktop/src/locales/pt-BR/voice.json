@@ -8,7 +8,12 @@
   "mute": ["silencie o microfone", "silencia o microfone", "silenciar microfone", "silenciar o microfone", "silencie o mic", "silencia o mic", "desligue o microfone", "desliga o microfone", "desligue o mic", "desliga o mic", "desative o microfone", "desativa o microfone", "feche o microfone", "fecha o microfone", "microfone mudo", "coloque o microfone no mudo", "põe o microfone no mudo", "mute", "mutar", "muta o microfone", "mute o microfone", "pare de ouvir", "para de ouvir", "pare de me ouvir", "para de me ouvir", "não me ouça", "não me escute", "para de escutar", "pare de escutar"],
   "stopSpeaking": ["pare", "para", "para isso", "pare isso", "para com isso", "parar", "pode parar", "stop", "cancela", "cancele", "cancelar", "cancela isso", "cala", "cale-se", "cala a boca", "cale a boca", "silêncio", "chega", "já chega", "chega disso", "xiu", "deixa pra lá", "deixe pra lá", "esquece", "esqueça"],
   "resumePaused": ["retome", "retoma", "retomar", "continue", "continua", "continuar", "siga", "segue", "seguir", "prossiga", "prossegue", "pode continuar", "pode seguir", "pode retomar", "pode prosseguir", "vai em frente", "pode ir", "vamos lá", "retome a tarefa"],
+  "yesTask": ["sim para a tarefa toda", "sim para toda a tarefa", "sim para esta tarefa", "sim para a tarefa", "sim para tudo", "sim a tudo", "sim para o resto da tarefa"],
+  "autonomySupervised": ["modo supervisionado", "muda para o modo supervisionado", "mude para o modo supervisionado", "passa para o modo supervisionado", "me pergunte antes de cada ação", "me pergunte sempre"],
+  "autonomySemi": ["piloto semiautomático", "semipiloto automático", "muda para o piloto semiautomático", "modo semiautomático", "volta para o piloto semiautomático", "modo normal"],
+  "autonomyFull": ["piloto automático", "piloto automático total", "muda para o piloto automático", "liga o piloto automático", "ative o piloto automático", "ativa o piloto automático total", "modo piloto automático"],
   "fillersBefore": ["ei", "olha", "então", "bom", "bem", "ok", "okay", "por favor"],
   "fillersAfter": ["por favor", "agora", "agora mesmo", "já", "obrigado", "obrigada"],
+  "continuations": ["e", "e depois", "e aí", "e também", "depois", "aí", "mas", "ou", "hã", "ahn", "é que", "então", "porque", "tipo", "assim"],
   "noise": ["legendas? (pela|por|de|feitas)", "amara\\.org", "obrigad[oa] por (assistir|ver)", "inscreva-se", "se inscreva", "n[aã]o esque[cç]a de se inscrever", "^[^\\p{L}\\p{N}]*(obrigad[oa]|muito obrigad[oa]|tchau|até logo|até mais|hmm+|mm+|mmh+|ah+|oh+|uh+|um+)[^\\p{L}\\p{N}]*$"]
 }

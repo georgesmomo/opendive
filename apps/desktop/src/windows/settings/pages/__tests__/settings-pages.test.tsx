@@ -450,8 +450,32 @@ describe('Safety page', () => {
   it('toggles sensitive kinds', async () => {
     const h = setup();
     h.show(<SafetyPage />);
-    await h.user.click(screen.getByRole('checkbox', { name: 'Deleting something' }));
+    await h.user.click(screen.getByRole('checkbox', { name: 'Deleting or overwriting something' }));
     expect(h.settings().safety.sensitiveKinds).not.toContain('delete');
+  });
+
+  it('autonomy: supervised at once, full only after the warning; always-allowed kinds can be revoked', async () => {
+    const h = setup({ settings: (s) => ({ safety: { ...s.safety, alwaysAllow: ['shell', 'action:click'] } }) });
+    h.show(<SafetyPage />);
+    const group = screen.getByTestId('settings-autonomy');
+    await h.user.click(within(group).getByRole('radio', { name: /^Supervised/ }));
+    expect(h.settings().safety).toMatchObject({ autonomy: 'supervised', confirm: 'always' });
+    await h.user.click(within(group).getByRole('radio', { name: /^Full autopilot/ }));
+    expect(h.settings().safety.autonomy).toBe('supervised');
+    const confirm = screen.getByRole('button', { name: /Turn on full autopilot/ });
+    expect(confirm).toBeDisabled();
+    await h.user.click(screen.getByRole('checkbox', { name: /I understand/ }));
+    await h.user.click(confirm);
+    expect(h.settings().safety).toMatchObject({ autonomy: 'full', confirm: 'never', fullAutopilot: { acknowledged: true } });
+    // the list of kinds allowed for good, in words, with Revoke
+    const list = screen.getByTestId('always-allowed');
+    expect(list).toHaveTextContent('Commands that change something');
+    expect(list).toHaveTextContent('Clicks');
+    await h.user.click(within(list).getAllByRole('button', { name: 'Revoke' })[0]!);
+    expect(h.settings().safety.alwaysAllow).toEqual(['action:click']);
+    // a sub-option of full autopilot
+    await h.user.click(screen.getByRole('switch', { name: /Keep the block list/ }));
+    expect(h.settings().safety.fullAutopilot?.keepBlockList).toBe(false);
   });
 });
 

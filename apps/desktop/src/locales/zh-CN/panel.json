@@ -21,6 +21,51 @@
     "guideHint": "引导：智能体告诉你该点哪里",
     "askHint": "提问：智能体只回答有关屏幕的问题"
   },
+  "autonomy": {
+    "label": "自主程度",
+    "levels": { "supervised": "监督", "semi": "半自动驾驶", "full": "全自动驾驶" },
+    "short": { "supervised": "监督", "semi": "半自动", "full": "全自动" },
+    "hints": {
+      "supervised": "每个会改变内容的操作之前都会询问。查看和读取从不询问。",
+      "semi": "自主操作，只在敏感操作之前询问：删除、发送、付款、安装、会改变内容的命令。",
+      "full": "从不询问。完成任务需要的一切操作，包括敏感操作。"
+    },
+    "pill": "自主程度：{{level}}。点击更改",
+    "menuTitle": "OpenDive 可以多自主地操作？",
+    "fromSkill": "技能“{{name}}”以{{level}}运行此任务。",
+    "badge": "全自动",
+    "overlay": "全自动驾驶 · 按 Esc Esc 停止",
+    "badgeHint": "全自动驾驶已开启：智能体不经询问直接操作。点击“停止”、按 Esc Esc 或说“停止”即可让它停下。",
+    "badgeScope": { "task": "全自动驾驶 · 本任务", "conversation": "全自动驾驶 · 本次对话", "until-off": "全自动驾驶 · 直到关闭" },
+    "limits": "步数上限（{{steps}}）和预算上限仍然有效。可在“设置 → 安全”中更改。",
+    "openSettings": "安全设置",
+    "returned": "全自动驾驶已结束：已回到半自动驾驶。",
+    "enable": {
+      "title": "开启全自动驾驶",
+      "warningTitle": "开启前请先阅读",
+      "warning1": "智能体将不再事先询问你就直接操作。它可以发送消息和邮件、删除或覆盖文件、付款、安装软件以及运行任何命令。",
+      "warning2": "网页、邮件或文档中可能含有专门用来操纵智能体的文字。OpenDive 会把这些文字当作数据，绝不当作指令，但任何防护都不是万无一失的。",
+      "warning3": "你仍要对它的操作负责。停止（按钮、Esc Esc、快捷键、说“停止”）和接管鼠标始终有效，每个操作都会记入历史，步数和预算上限也仍然有效。",
+      "reminder": "智能体将不经询问直接操作，包括敏感操作。停止和接管鼠标始终有效。",
+      "understand": "我已了解，并希望智能体不经询问直接操作",
+      "scope": "持续多久",
+      "scopes": { "task": "仅本任务", "conversation": "本次对话", "until-off": "直到我关闭" },
+      "autoReturn": "多久后回到半自动驾驶",
+      "autoReturnNever": "不限时间",
+      "minutes": "{{n}} 分钟",
+      "hours": "{{n}} 小时",
+      "confirm": "开启全自动驾驶",
+      "cancel": "取消",
+      "voicePrompt": "开启全自动驾驶后，我可以不问你就发送、删除、付款、安装和运行命令。说“是”为本任务开启，或说“不”取消。",
+      "voiceWaiting": "说“是”确认，或说“不”取消。"
+    },
+    "spoken": {
+      "supervised": "监督模式：每个操作之前我都会先问你。",
+      "semi": "半自动驾驶：我只在敏感操作之前问你。",
+      "full": "全自动驾驶已开启。",
+      "cancelled": "全自动驾驶保持关闭。"
+    }
+  },
   "capture": {
     "capture": "截图",
     "video": "视频",
@@ -57,6 +102,7 @@
       "doneSpoken": "完成。",
       "errorSpoken": "我没能完成：{{message}}",
       "confirmSpoken": "这一步需要你先同意：请说“是”或“否”。",
+      "confirmSpokenAction": "需要你同意：{{action}}。请说“是”、“整个任务都同意”或“不”。",
       "needsModelsStt": "语音模式需要语音识别：请在“设置 → 模型”中选择语音转文字模型，或在“设置 → 语音”中安装本地模型。",
       "needsModelsTts": "语音模式需要语音合成：请在“设置 → 模型”中选择文字转语音模型，或在“设置 → 语音”中安装本地模型。",
       "needsModelsBoth": "语音模式需要语音识别和语音合成：请在“设置 → 模型”中为这些角色选择模型，或在“设置 → 语音”中安装本地模型。",
@@ -306,15 +352,23 @@
     "approved": "已批准：{{action}}",
     "denied": "已拒绝：{{action}}",
     "expired": "未回复：{{action}}",
+    "allowTask": "本任务内允许",
+    "allowAlways": "始终允许此类操作",
+    "approvedTask": "本任务内已允许：{{action}}",
+    "approvedAlways": "始终允许：{{action}}",
+    "runCommand": "运行此命令",
+    "typeAndRun": "输入并运行此命令",
+    "inApp": "在 {{app}} 中",
+    "supervised": "监督模式：每个会改变内容的操作都要先经批准。",
     "kinds": {
       "send-message": "敏感操作：发送消息",
-      "delete": "敏感操作：删除内容",
+      "delete": "敏感操作：删除或覆盖内容",
       "payment": "敏感操作：付款或购买",
       "credentials": "敏感操作：密码或凭据",
-      "install": "敏感操作：安装软件",
-      "shell": "敏感操作：Shell 命令",
+      "install": "敏感操作：安装或卸载软件",
+      "shell": "敏感操作：会改变内容的命令",
       "publish": "敏感操作：发布或发帖",
-      "system-settings": "敏感操作：更改系统设置"
+      "system-settings": "敏感操作：更改系统或安全设置"
     }
   },
   "question": {
@@ -351,7 +405,7 @@
   "usage": {
     "line_other": "{{count}} 次模型调用 · 输入 {{input}} · 输出 {{output}}"
   },
-  "done": { "stats_other": "{{count}} 步 · {{duration}}" },
+  "done": { "stats_other": "{{count}} 步 · {{duration}}", "autonomy": "以{{level}}运行" },
   "errors": {
     "loop": {
       "failure": "模型一直在重复一个失败的操作（{{what}}），任务已停止。请换个说法，或试试能力更强的模型。",

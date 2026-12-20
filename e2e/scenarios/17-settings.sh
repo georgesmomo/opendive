@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Scenario 17 — Settings, control by control, checking the EFFECT each one claims (not only that the
 # value is saved), then a restart (French UI, simulated model e2e/handlers/controls.ts).
-#   Sécurité: default mode (live + after restart), confirmation level (every action / never), sensitive
+#   Sécurité: default mode (live + after restart), autonomy level (supervised / full with its confirmation), sensitive
 #   kinds, blocked apps, step limit, session budget, launch at login, shell switch (not built: disabled)
 #   Capture: max width + format (what the model receives), accessibility tree off (+ set-of-marks greyed),
 #   video mode cost dialog (keep / switch) and the panel badge
@@ -45,7 +45,8 @@ page() { # page NAV-LABEL: open Settings (if needed) on that page
 }
 # scroll the page to its top, then down until the element is fully visible, and click it
 stap() {
-  ui_find --max-y 712 --in "$SW" "$@" >/dev/null || { xdotool mousemove 520 420 click --repeat 20 --delay 15 4; sleep 0.4; }
+  # back to the top first (the Safety page is long since the autonomy sections, 0.6.0)
+  ui_find --max-y 712 --in "$SW" "$@" >/dev/null || { xdotool mousemove 520 420 click --repeat 60 --delay 10 4; sleep 0.4; }
   UI_SEEK_MAX_Y=712 ui_seek 520 420 --in "$SW" "$@"
 }
 pick() { # open the select, choose the option (one retry: the popup sometimes opens late)
@@ -74,23 +75,27 @@ pick "Mode par défaut" "Demander"
 ui_wait_text 'Demander" = "checked' 5 && pass "Mode par défaut → Demander: the panel switches now" || fail "default mode not applied live"
 pick "Mode par défaut" "Agir"
 
-pick "Demander confirmation" "Avant chaque action"
+# autonomy levels (0.6.0: they replace « Demander confirmation »)
+stap --role radio "Supervisé"; sleep 1
 c0=$(count_audit confirmation)
 task "TAPE avant chaque action"
-ui_wait_text "Autoriser cette action" 10 && pass "confirm = Avant chaque action: a plain action asks first" || fail "no confirmation for a plain action"
+ui_wait_text "Autoriser cette action" 10 && pass "autonomy = Supervisé: a plain action asks first" || fail "no confirmation for a plain action"
 ui_tap --role button "Refuser"
 wait_audit done "non faite" 20 && pass "… and Refuser stops it" || fail "deny did not reach the model"
-pick "Demander confirmation" "Jamais"
+stap --role radio "Pilote automatique complet"; sleep 1
+grep -q '"autonomy": *"full"' "$SJ" && fail "full autopilot turned on without its confirmation" || pass "full autopilot asks before turning on"
+stap --role checkbox "compris et je veux"; sleep 0.5
+stap --role button "Activer le pilote automatique complet"; sleep 1
 c0=$(count_audit confirmation)
 task "CONFIRM avec jamais"
-wait_audit done "autorisée" 20 && pass "confirm = Jamais: a sensitive action runs without asking" || fail "sensitive action did not run with Jamais"
-(( $(count_audit confirmation) == c0 )) && pass "… and no confirmation was requested" || fail "a confirmation was requested with Jamais"
-pick "Demander confirmation" "Seulement pour les actions sensibles"
-stap --role checkbox "Supprimer quelque chose"; sleep 1
+wait_audit done "autorisée" 20 && pass "autonomy = full: a sensitive action runs without asking" || fail "sensitive action did not run in full autopilot"
+(( $(count_audit confirmation) == c0 )) && pass "… and no confirmation was requested" || fail "a confirmation was requested in full autopilot"
+stap --role radio "Semi-pilote automatique"; sleep 1
+stap --role checkbox "Supprimer ou écraser quelque chose"; sleep 1
 c0=$(count_audit confirmation)
 task "CONFIRM sans la case supprimer"
-(( $(count_audit confirmation) == c0 )) && pass "unchecking 'Supprimer quelque chose': a delete no longer asks" || fail "delete still asked after unchecking it"
-stap --role checkbox "Supprimer quelque chose"; sleep 1
+(( $(count_audit confirmation) == c0 )) && pass "unchecking 'Supprimer ou écraser quelque chose': a delete no longer asks" || fail "delete still asked after unchecking it"
+stap --role checkbox "Supprimer ou écraser quelque chose"; sleep 1
 c0=$(count_audit confirmation)
 task "CONFIRM avec la case"
 (( $(count_audit confirmation) > c0 )) && pass "checked again: a delete asks again" || fail "delete did not ask after re-checking"
@@ -285,7 +290,9 @@ done
 
 # ═════════ Historique: export / import / clear ═════════
 page "Historique"
-stap --role button --exact "Exporter les réglages"; sleep 2.5
+# the wheel over the (longer, 0.6.0: an autonomy row per task) audit list scrolls the list first: seek again
+hseek() { stap "$@" || UI_SEEK_MAX_Y=712 ui_seek 520 420 --in "$SW" "$@" || UI_SEEK_MAX_Y=712 ui_seek 520 420 --in "$SW" "$@"; }
+hseek --role button --exact "Exporter les réglages"; sleep 2.5
 shot 09-export-dialog
 xdotool key ctrl+a; xdotool type --delay 20 "$OUT/export.json"; sleep 0.5; xdotool key Return; sleep 2.5
 [[ -s "$OUT/export.json" ]] && pass "Exporter les réglages writes the chosen file" || fail "export file not written"
@@ -297,7 +304,7 @@ grep -q '"theme": *"dark"' "$SJ" && pass "theme changed before the import" || fa
 sleep 1; shot 09b-dark-theme  # the version in the panel header and in the sidebar footer, dark (read on the capture)
 ui_find --role button "Version $VER" >/dev/null && pass "dark theme: the version label is still in the panel header" || fail "dark theme: no version label"
 page "Historique"
-stap --role button --exact "Importer des réglages"; sleep 2.5
+hseek --role button --exact "Importer des réglages"; sleep 2.5
 shot 10-import-dialog
 xdotool key ctrl+l; sleep 0.3; xdotool type --delay 20 "$OUT/export.json"; sleep 0.5; xdotool key Return; sleep 2
 stap --role button --exact "Remplacer mes réglages"; sleep 2

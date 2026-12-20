@@ -125,12 +125,12 @@ describe.each(Object.keys(resources))('locale %s', (lang) => {
     }
     for (const [k, list] of Object.entries(v)) {
       if (k.startsWith('$')) continue;
-      expect(['stop', 'pause', 'resume', 'yes', 'no', 'mute', 'stopSpeaking', 'resumePaused', 'fillersBefore', 'fillersAfter', 'noise'], `${lang} voice.${k}`).toContain(k);
+      expect(['stop', 'pause', 'resume', 'yes', 'no', 'mute', 'stopSpeaking', 'resumePaused', 'yesTask', 'autonomySupervised', 'autonomySemi', 'autonomyFull', 'fillersBefore', 'fillersAfter', 'continuations', 'noise'], `${lang} voice.${k}`).toContain(k);
       expect(Array.isArray(list), `${lang} voice.${k}`).toBe(true);
       for (const s of list as unknown[]) expect(typeof s === 'string' && s.trim() !== '', `${lang} voice.${k}: ${String(s)}`).toBe(true);
       if (k === 'noise') for (const s of list as string[]) expect(() => new RegExp(s, 'iu'), `${lang} noise ${s}`).not.toThrow();
     }
-    for (const k of ['stop', 'pause', 'resume', 'yes', 'no']) expect((v[k] as unknown[] | undefined)?.length ?? 0, `${lang} voice.${k}`).toBeGreaterThan(0);
+    for (const k of ['stop', 'pause', 'resume', 'yes', 'no', 'continuations', 'yesTask', 'autonomySupervised', 'autonomySemi', 'autonomyFull']) expect((v[k] as unknown[] | undefined)?.length ?? 0, `${lang} voice.${k}`).toBeGreaterThan(0);
   });
 });
 

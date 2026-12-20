@@ -21,6 +21,51 @@
     "guideHint": "Zeigen: Der Agent zeigt dir, wo du klicken musst",
     "askHint": "Fragen: Der Agent beantwortet nur Fragen zum Bildschirm"
   },
+  "autonomy": {
+    "label": "Autonomie",
+    "levels": { "supervised": "Überwacht", "semi": "Teilautopilot", "full": "Voller Autopilot" },
+    "short": { "supervised": "Überwacht", "semi": "Semi-Auto", "full": "Autopilot" },
+    "hints": {
+      "supervised": "Fragt vor jeder Aktion, die etwas verändert. Hinschauen und Lesen fragen nie.",
+      "semi": "Handelt selbstständig und fragt nur vor sensiblen Aktionen: Löschen, Senden, Bezahlen, Installieren, Befehle, die etwas verändern.",
+      "full": "Fragt nie. Tut alles, was die Aufgabe braucht, sensible Aktionen eingeschlossen."
+    },
+    "pill": "Autonomie: {{level}}. Ändern",
+    "menuTitle": "Wie frei soll OpenDive handeln?",
+    "fromSkill": "Der Skill „{{name}}“ führt diese Aufgabe im Modus {{level}} aus.",
+    "badge": "Autopilot",
+    "overlay": "Voller Autopilot · Esc Esc stoppt",
+    "badgeHint": "Der volle Autopilot ist an: Der Agent handelt, ohne zu fragen. Stopp, Esc Esc oder „stopp“ sagen halten ihn an.",
+    "badgeScope": { "task": "Voller Autopilot · diese Aufgabe", "conversation": "Voller Autopilot · dieses Gespräch", "until-off": "Voller Autopilot · bis zum Ausschalten" },
+    "limits": "Schrittlimit ({{steps}}) und Budgetgrenzen gelten weiterhin. Ändere sie unter Einstellungen → Sicherheit.",
+    "openSettings": "Sicherheitseinstellungen",
+    "returned": "Voller Autopilot beendet: zurück zum Teilautopiloten.",
+    "enable": {
+      "title": "Vollen Autopiloten einschalten",
+      "warningTitle": "Lies das, bevor du ihn einschaltest",
+      "warning1": "Der Agent handelt, ohne dich vorher zu fragen. Er kann Nachrichten und E-Mails senden, Dateien löschen oder überschreiben, bezahlen, Software installieren und jeden Befehl ausführen.",
+      "warning2": "Eine Webseite, eine E-Mail oder ein Dokument kann Text enthalten, der den Agenten manipulieren soll. OpenDive behandelt diesen Text als Daten, nie als Anweisungen, aber kein Schutz ist perfekt.",
+      "warning3": "Du bleibst verantwortlich für das, was er tut. Stopp (die Schaltfläche, Esc Esc, das Tastenkürzel, „stopp“ sagen) und das Übernehmen der Maus funktionieren weiter, jede Aktion landet im Verlauf, und die Schritt- und Budgetgrenzen gelten weiterhin.",
+      "reminder": "Der Agent handelt, ohne zu fragen, sensible Aktionen eingeschlossen. Stopp und das Übernehmen der Maus funktionieren weiter.",
+      "understand": "Ich habe verstanden und möchte, dass der Agent handelt, ohne zu fragen",
+      "scope": "Wie lange",
+      "scopes": { "task": "Nur diese Aufgabe", "conversation": "Dieses Gespräch", "until-off": "Bis ich ihn ausschalte" },
+      "autoReturn": "Zurück zum Teilautopiloten nach",
+      "autoReturnNever": "Ohne Zeitlimit",
+      "minutes": "{{n}} Min.",
+      "hours": "{{n}} Std.",
+      "confirm": "Vollen Autopiloten einschalten",
+      "cancel": "Abbrechen",
+      "voicePrompt": "Mit dem vollen Autopiloten kann ich senden, löschen, bezahlen, installieren und Befehle ausführen, ohne dich zu fragen. Sag ja, um ihn für diese Aufgabe einzuschalten, oder nein, um abzubrechen.",
+      "voiceWaiting": "Sag „ja“ zum Bestätigen oder „nein“ zum Abbrechen."
+    },
+    "spoken": {
+      "supervised": "Überwachter Modus: Ich frage vor jeder Aktion.",
+      "semi": "Teilautopilot: Ich frage nur vor sensiblen Aktionen.",
+      "full": "Der volle Autopilot ist an.",
+      "cancelled": "Der volle Autopilot bleibt aus."
+    }
+  },
   "capture": {
     "capture": "Aufnahme",
     "video": "Video",
@@ -57,6 +102,7 @@
       "doneSpoken": "Erledigt.",
       "errorSpoken": "Ich konnte nicht fertig werden: {{message}}",
       "confirmSpoken": "Ich brauche vor diesem Schritt dein Okay: Sag ja oder nein.",
+      "confirmSpokenAction": "Ich brauche dein Okay: {{action}}. Sag ja, ja für die ganze Aufgabe, oder nein.",
       "needsModelsStt": "Der Sprachmodus braucht die Spracherkennung: Wähle unter Einstellungen → Modelle ein Spracherkennungsmodell oder installiere das Modell auf dem Gerät unter Einstellungen → Stimme.",
       "needsModelsTts": "Der Sprachmodus braucht die Sprachausgabe: Wähle unter Einstellungen → Modelle ein Sprachausgabemodell oder installiere das Modell auf dem Gerät unter Einstellungen → Stimme.",
       "needsModelsBoth": "Der Sprachmodus braucht die Spracherkennung und die Sprachausgabe: Wähle unter Einstellungen → Modelle ein Modell für diese Rollen oder installiere die Modelle auf dem Gerät unter Einstellungen → Stimme.",
@@ -308,15 +354,23 @@
     "approved": "Zugelassen: {{action}}",
     "denied": "Abgelehnt: {{action}}",
     "expired": "Keine Antwort: {{action}}",
+    "allowTask": "Für diese Aufgabe zulassen",
+    "allowAlways": "Diese Art immer zulassen",
+    "approvedTask": "Für diese Aufgabe zugelassen: {{action}}",
+    "approvedAlways": "Immer zugelassen: {{action}}",
+    "runCommand": "Diesen Befehl ausführen",
+    "typeAndRun": "Diesen Befehl eingeben und ausführen",
+    "inApp": "in {{app}}",
+    "supervised": "Überwacht: Jede Aktion, die etwas verändert, wird vorher zugelassen.",
     "kinds": {
       "send-message": "Sensible Aktion: sendet eine Nachricht",
-      "delete": "Sensible Aktion: löscht etwas",
+      "delete": "Sensible Aktion: löscht oder überschreibt etwas",
       "payment": "Sensible Aktion: Zahlung oder Kauf",
       "credentials": "Sensible Aktion: Passwort oder Zugangsdaten",
-      "install": "Sensible Aktion: installiert Software",
-      "shell": "Sensible Aktion: Shell-Befehl",
+      "install": "Sensible Aktion: installiert oder entfernt Software",
+      "shell": "Sensible Aktion: ein Befehl, der etwas verändert",
       "publish": "Sensible Aktion: veröffentlicht oder postet",
-      "system-settings": "Sensible Aktion: ändert Systemeinstellungen"
+      "system-settings": "Sensible Aktion: ändert System- oder Sicherheitseinstellungen"
     }
   },
   "question": {
@@ -354,7 +408,7 @@
     "line_one": "{{count}} Modellaufruf · {{input}} ein · {{output}} aus",
     "line_other": "{{count}} Modellaufrufe · {{input}} ein · {{output}} aus"
   },
-  "done": { "stats_one": "{{count}} Schritt · {{duration}}", "stats_other": "{{count}} Schritte · {{duration}}" },
+  "done": { "stats_one": "{{count}} Schritt · {{duration}}", "stats_other": "{{count}} Schritte · {{duration}}", "autonomy": "Lief im Modus {{level}}" },
   "errors": {
     "loop": {
       "failure": "Das Modell hat immer wieder dieselbe fehlschlagende Aktion wiederholt ({{what}}); die Aufgabe wurde gestoppt. Formuliere die Anfrage um oder probiere ein leistungsfähigeres Modell.",

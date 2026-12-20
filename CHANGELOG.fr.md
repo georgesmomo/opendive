@@ -11,6 +11,20 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+### Ajouté
+
+- Trois niveaux d'autonomie, un seul contrôle : **Supervisé** (demande avant chaque action qui modifie quelque chose ; regarder et lire ne demandent jamais), **Semi-pilote automatique** (par défaut : agit seul, ne demande qu'avant les actions sensibles) et **Pilote automatique complet** (ne demande jamais, fait tout ce que la tâche demande). Le niveau actuel est toujours visible dans le panneau, à côté de Agir / Guider / Demander, et se change là, dans Réglages → Sécurité (avec l'explication complète), dans l'assistant de configuration, depuis le menu de la zone de notification, à la voix (« mode supervisé », « pilote automatique », dans chaque langue de l'interface) et avec `opendive --autonomy supervised|semi|full`.
+- Le pilote automatique complet s'active délibérément : un avertissement la première fois (ce qu'il peut faire, qu'une page ou un document peut essayer de manipuler l'agent, que vous restez responsable) avec une confirmation qui n'est jamais le bouton par défaut, et à la voix un « oui » prononcé. Vous choisissez sa durée (cette tâche seulement, cette conversation, jusqu'à ce que vous le coupiez) et une limite de temps facultative après laquelle il revient au semi-pilote automatique. Tant qu'il est actif, le panneau affiche un badge et un cadre orange, et le bord de l'écran devient orange avec un badge pendant que l'agent travaille. Stop, Échap Échap, dire « stop », reprendre la souris, les limites d'étapes et de budget et l'historique fonctionnent toujours. La liste de blocage reste active par défaut (gestionnaires de mots de passe hors de portée) sauf si vous la levez pour le pilote automatique complet ; un texte lu à l'écran n'est jamais pris pour une instruction, à tous les niveaux ; par défaut l'agent décide lui-même quand un choix raisonnable existe au lieu de demander.
+- Les cartes d'autorisation se répondent en un clic : Autoriser, Autoriser pour cette tâche, Toujours autoriser ce type (à revoir et retirer dans Réglages → Sécurité ; jamais proposé pour les paiements et les mots de passe) ou Refuser. En mode conversation vocale, la carte est dite brièvement et « oui », « oui pour toute la tâche » ou « non » y répond.
+- Le niveau auquel une tâche s'est exécutée est indiqué sur sa carte de fin, noté dans l'historique avec chaque tâche, et inclus dans « Copier les informations » de Réglages → À propos.
+- Conversation vocale : une demande dite en deux temps (« Lance Firefox et… », pause, « fais la recherche sur… ») part désormais en une seule demande. Un énoncé qui finit sur une conjonction, une hésitation ou « … » attend jusqu'à 1,5 s sa suite ; une phrase complète n'est jamais retardée.
+
+### Modifié
+
+- Ce qui demande votre accord en semi-pilote automatique est décidé par les règles d'OpenDive, pas seulement par ce que le modèle déclare : supprimer ou écraser, envoyer, publier, payer, mots de passe, installer, réglages du système ou de sécurité, et commandes qui modifient quelque chose. Une commande tapée dans un terminal est jugée une seule fois, en entier, au moment où elle s'exécute : taper `ls ~` puis Entrée ne demande plus deux fois ; les commandes en lecture seule (`ls`, `pwd`, `cat`, `git status`…) ne demandent jamais, tandis que `rm -rf`, `curl … | sh`, `sudo`, `git push --force`, `dd` ou un `>` qui écrase un fichier demandent une fois, avec la commande entière sur la carte.
+- Les réglages existants gardent le comportement d'aujourd'hui : « seulement pour les actions sensibles » devient le semi-pilote automatique, « avant chaque action » le mode supervisé, « jamais » le pilote automatique complet jusqu'à ce que vous le coupiez. Le champ `autonomy:` d'un skill peut baisser le niveau, jamais le monter au-dessus du vôtre sauf si vous l'autorisez dans Réglages → Sécurité.
+- L'avertissement « Blocked apps cannot be verified on this session… » n'apparaît plus à chaque tâche : il est noté une fois dans l'historique, et Réglages → Sécurité l'explique là où se règle la liste de blocage.
+
 ## [0.5.0] - 2026-12-19
 
 ### Ajouté

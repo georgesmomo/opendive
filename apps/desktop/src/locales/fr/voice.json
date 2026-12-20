@@ -8,7 +8,12 @@
   "mute": ["coupe le micro", "coupe le micro s'il te plaît", "coupe ton micro", "coupe le son du micro", "coupe le microphone", "micro coupé", "mets le micro en sourdine", "ferme le micro", "arrête d'écouter", "arrête de m'écouter", "n'écoute plus"],
   "stopSpeaking": ["arrête", "arrête-toi", "arrête ça", "arrêtez", "stoppe", "annule", "annuler", "tais-toi", "taisez-vous", "silence", "laisse tomber", "ça suffit", "c'est bon arrête", "chut", "stop stop"],
   "resumePaused": ["reprends", "reprend", "reprenez", "reprendre", "continue", "continuez", "vas-y", "allez-y", "tu peux reprendre", "tu peux continuer", "c'est bon reprends", "c'est bon continue"],
+  "yesTask": ["oui pour toute la tâche", "oui pour toute la tache", "oui pour la tâche", "oui pour cette tâche", "oui pour tout", "oui à tout", "oui pour le reste de la tâche", "autorise pour toute la tâche"],
+  "autonomySupervised": ["mode supervisé", "passe en mode supervisé", "passe en supervisé", "mets le mode supervisé", "demande-moi avant chaque action", "demande-moi toujours"],
+  "autonomySemi": ["semi-pilote automatique", "semi pilote automatique", "passe en semi-pilote automatique", "mode semi-automatique", "passe en semi-automatique", "reviens en semi-pilote automatique", "mode normal"],
+  "autonomyFull": ["pilote automatique", "passe en pilote automatique", "mets le pilote automatique", "active le pilote automatique", "pilote automatique complet", "passe en pilote automatique complet", "mode pilote automatique"],
   "fillersBefore": ["stp", "s'il te plaît", "s'il vous plaît", "euh", "alors", "bon", "c'est bon"],
   "fillersAfter": ["stp", "s'il te plaît", "s'il vous plaît", "maintenant", "tout de suite"],
+  "continuations": ["et", "et puis", "et après", "et ensuite", "puis", "ensuite", "mais", "ou", "ou bien", "euh", "heu", "hum", "alors", "donc", "parce que", "en fait", "genre", "comme"],
   "noise": ["sous-?titr(es|age)", "amara\\.org", "merci d['’]avoir regard", "abonnez-vous", "^[^\\p{L}\\p{N}]*(merci|merci beaucoup|au revoir|euh+)[^\\p{L}\\p{N}]*$"]
 }

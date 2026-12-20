@@ -4,6 +4,7 @@
  */
 import type { SensitiveKind } from '../contracts/settings';
 import { appMatches } from './apps';
+import { classifyShellCommand, looksLikeShellCommand } from './shell';
 
 export const SENSITIVE_KINDS: readonly SensitiveKind[] = [
   'send-message', 'delete', 'payment', 'credentials', 'install', 'shell', 'publish', 'system-settings',
@@ -14,9 +15,26 @@ export const HARD_SENSITIVE_KINDS: readonly SensitiveKind[] = ['payment', 'crede
 
 export interface TargetElement { role: string; name: string; states: string[]; value?: string }
 
+/**
+ * The command line(s) an action types or runs, followed by the session across calls: typing a
+ * command and pressing Enter are ONE decision, taken when the command runs.
+ */
+export interface CommandLineContext {
+  /** Lines this action runs: the line submitted by Enter, or the lines a typed text ends with a new line. */
+  runs: string[];
+  /** The line being typed is a command line (terminal, or shell-like text where the app is unknown): nothing runs until Enter. */
+  typing?: string;
+  /** Enter submits a line OpenDive could not follow (recalled from history, typed by the user…). */
+  unknown?: boolean;
+  /** The target is (very probably) a terminal. */
+  terminal: boolean;
+}
+
 export interface SensitivityContext {
   tool: string;
   declared?: SensitiveKind | 'none';
+  /** Command line context (type_text / press_key); derived from `text` and `app` when absent. */
+  commands?: CommandLineContext;
   /** Element under the click / the element typed into. */
   target?: TargetElement;
   /** Focused element (for key presses / typing without an explicit target). */
@@ -53,9 +71,29 @@ const CLICKABLE_ROLES = new Set(['button', 'push button', 'pushbutton', 'link', 
 const CREDENTIAL_WORDS = ['password', 'passphrase', 'passcode', 'mot de passe', 'contrasena', 'passwort', 'kennwort', 'senha', 'parola', 'wachtwoord', 'пароль', '密码', 'パスワード', 'pin', 'one-time code', 'verification code', '2fa', 'otp', 'code de verification'];
 const CARD_WORDS = ['card number', 'numero de carte', 'cvv', 'cvc', 'security code', 'iban', 'kartennummer', 'numero de tarjeta'];
 
-const TERMINAL_APPS = ['terminal', 'gnome-terminal', 'konsole', 'xterm', 'iterm2', 'iterm', 'alacritty', 'kitty', 'wezterm', 'tilix', 'terminator', 'powershell', 'pwsh', 'cmd', 'windowsterminal', 'wt', 'ptyxis', 'foot', 'xfce4-terminal'];
+const TERMINAL_APPS = ['terminal', 'gnome-terminal', 'gnome-terminal-server', 'konsole', 'xterm', 'uxterm', 'iterm2', 'iterm', 'alacritty', 'kitty', 'wezterm', 'tilix', 'terminator', 'powershell', 'pwsh', 'cmd', 'windowsterminal', 'wt', 'ptyxis', 'foot', 'xfce4-terminal', 'mate-terminal', 'lxterminal', 'qterminal', 'terminology', 'urxvt', 'rxvt', 'st', 'console', 'kgx', 'blackbox', 'warp', 'hyper', 'tabby', 'guake', 'yakuake', 'tilda', 'cool-retro-term'];
 const SETTINGS_APPS = ['gnome-control-center', 'systemsettings', 'system settings', 'system preferences', 'settings', 'control panel', 'control', 'regedit', 'gpedit', 'mmc', 'services'];
-const DANGEROUS_SHELL = /(^|[\s;&|])(sudo|su|rm\s+-[a-z]*[rf]|mkfs|dd\s+if=|chmod\s+(-r\s+)?777|chown\s+-r|shutdown|reboot|format\s+[a-z]:|del\s+\/[sq]|rd\s+\/s|reg\s+(add|delete))\b|curl[^|\n]*\|\s*(sudo\s+)?(ba|z)?sh|wget[^|\n]*\|\s*(ba|z)?sh|iex\s*\(|invoke-expression/i;
+
+/** The app is a terminal emulator (by its name or one of its words: "Terminal", "org.gnome.Console"). */
+export function isTerminalApp(app: string | null | undefined): boolean {
+  if (!app) return false;
+  const n = normalizeLabel(app).replace(/^org\.[a-z0-9]+\./, '');
+  return TERMINAL_APPS.some((a) => appMatches(n, a));
+}
+
+/** Kinds a shell command must reach to ask outside a terminal (an editor that happens to receive a command). */
+const SEVERE_OUTSIDE_TERMINAL: readonly SensitiveKind[] = ['delete', 'install', 'system-settings', 'publish', 'send-message'];
+/** Kinds the model may declare for a command line; the shell classifier decides instead of them. */
+const SHELL_DECLARED: readonly SensitiveKind[] = ['shell', 'delete', 'install', 'system-settings'];
+const ENTER_KEYS = new Set(['enter', 'return', 'kp_enter', 'kpenter', 'numpadenter', 'ctrl+m', 'ctrl+j']);
+
+/** The combo submits a line (Enter, Return, keypad Enter, Ctrl+M / Ctrl+J in a terminal). */
+export function isSubmitKey(combo: string): boolean {
+  const c = combo.toLowerCase().replace(/\s+/g, '').replace(/^control\+/, 'ctrl+');
+  return ENTER_KEYS.has(c);
+}
+
+const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -110,11 +148,27 @@ export function classifyKeyCombo(combo: string): { kind: SensitiveKind; reason: 
 export function detectSensitivity(ctx: SensitivityContext): SensitivityFinding[] {
   const found = new Map<SensitiveKind, SensitivityFinding>();
   const add = (kind: SensitiveKind, reason: string, source: 'model' | 'rule') => {
-    if (!found.has(kind)) found.set(kind, { kind, reason, source });
+    const prev = found.get(kind);
+    // a rule's reason says more than "declared by the model"
+    if (!prev || (prev.source === 'model' && source === 'rule')) found.set(kind, { kind, reason, source });
   };
-  if (ctx.declared && ctx.declared !== 'none') add(ctx.declared, 'declared by the model', 'model');
-
   const t = ctx.tool;
+  const cmd = t === 'type_text' || t === 'press_key' ? (ctx.commands ?? deriveCommands(ctx)) : undefined;
+  // Shell context: the command line is judged by the classifier when it runs, whatever the model declared.
+  const shellContext = !!cmd && (cmd.typing !== undefined || cmd.runs.length > 0 || cmd.unknown === true);
+  if (cmd) {
+    for (const line of cmd.runs) {
+      if (!line.trim()) continue;
+      if (!cmd.terminal && !looksLikeShellCommand(line)) continue;
+      const v = classifyShellCommand(line);
+      if (v.readOnly || !v.kind) continue;
+      if (!cmd.terminal && !SEVERE_OUTSIDE_TERMINAL.includes(v.kind)) continue;
+      add(v.kind, `runs “${clip(line)}”: ${v.reason}`, 'rule');
+    }
+    if (cmd.unknown && cmd.terminal) add('shell', 'runs a command line OpenDive could not follow (recalled from history or typed by someone else)', 'rule');
+  }
+  if (ctx.declared && ctx.declared !== 'none' && !(shellContext && SHELL_DECLARED.includes(ctx.declared))) add(ctx.declared, 'declared by the model', 'model');
+
   if (t === 'click' && ctx.target) {
     const role = ctx.target.role.toLowerCase();
     if (CLICKABLE_ROLES.has(role) || !['textbox', 'entry', 'text', 'label', 'statictext', 'static text', 'heading', 'paragraph'].includes(role)) {
@@ -125,10 +179,6 @@ export function detectSensitivity(ctx: SensitivityContext): SensitivityFinding[]
     const el = ctx.target ?? ctx.focused;
     if (isPasswordField(el)) add('credentials', 'typing into a password field', 'rule');
     if (isPaymentField(el)) add('payment', 'typing payment card details', 'rule');
-    const text = ctx.text ?? '';
-    const inTerminal = !!ctx.app && TERMINAL_APPS.some((a) => appMatches(ctx.app!, a));
-    if (DANGEROUS_SHELL.test(text)) add('shell', 'the text looks like a dangerous shell command', 'rule');
-    else if (inTerminal && /\n|\r/.test(text)) add('shell', 'running a command in a terminal', 'rule');
   }
   if (t === 'press_key' && ctx.combo) {
     const k = classifyKeyCombo(ctx.combo);
@@ -140,9 +190,6 @@ export function detectSensitivity(ctx: SensitivityContext): SensitivityFinding[]
         for (const kind of classifyActionLabel(ctx.focused.name)) add(kind, `activates focused ${role} "${ctx.focused.name.slice(0, 60)}"`, 'rule');
       }
     }
-    if ((key === 'enter' || key === 'return') && ctx.app && TERMINAL_APPS.some((a) => appMatches(ctx.app!, a))) {
-      add('shell', 'runs the command typed in a terminal', 'rule');
-    }
   }
   if (t === 'open_app' && ctx.appToOpen) {
     const name = normalizeLabel(ctx.appToOpen);
@@ -150,4 +197,21 @@ export function detectSensitivity(ctx: SensitivityContext): SensitivityFinding[]
     if (/\.(msi|dmg|pkg|deb|rpm|appimage)$|(^|[^a-z])(setup|installer|install)([^a-z]|$)/i.test(name)) add('install', 'launches an installer', 'rule');
   }
   return [...found.values()];
+}
+
+/**
+ * Command line context of a single call when the session gave none (tests, other hosts): the lines
+ * a typed text ends with a new line run; Enter in a terminal runs a line nobody followed.
+ */
+function deriveCommands(ctx: SensitivityContext): CommandLineContext | undefined {
+  const terminal = isTerminalApp(ctx.app);
+  if (ctx.tool === 'type_text') {
+    const parts = (ctx.text ?? '').split(/\r\n|\r|\n/);
+    const last = parts.pop() ?? '';
+    const shellish = terminal || parts.some((p) => looksLikeShellCommand(p)) || looksLikeShellCommand(last);
+    if (!shellish) return undefined;
+    return { runs: parts, terminal, ...(terminal || looksLikeShellCommand(last) ? { typing: last } : {}) };
+  }
+  if (ctx.tool === 'press_key' && ctx.combo && isSubmitKey(ctx.combo) && terminal) return { runs: [], unknown: true, terminal };
+  return undefined;
 }

@@ -17,7 +17,9 @@
  */
 import { normalizeText } from './wake';
 
-export type VoicePhraseKind = 'stop' | 'pause' | 'resume' | 'yes' | 'no' | 'mute' | 'stopSpeaking' | 'resumePaused';
+export type VoicePhraseKind =
+  | 'stop' | 'pause' | 'resume' | 'yes' | 'no' | 'mute' | 'stopSpeaking' | 'resumePaused'
+  | 'yesTask' | 'autonomySupervised' | 'autonomySemi' | 'autonomyFull';
 
 /** The shape of a `voice.json` file. Every field is optional. */
 export interface VoicePhraseFile {
@@ -36,14 +38,34 @@ export interface VoicePhraseFile {
   stopSpeaking?: string[];
   /** Resume a task paused because the user took the mouse. */
   resumePaused?: string[];
+  /** Approve a confirmation card for the rest of the task ("yes for the whole task"). */
+  yesTask?: string[];
+  /** Change the autonomy level ("supervised mode", "semi-autopilot", "full autopilot"); full asks for a spoken yes. */
+  autonomySupervised?: string[];
+  autonomySemi?: string[];
+  autonomyFull?: string[];
   /** Politeness words around a command that do not change it ("please stop", "stop now", "请停止"). */
   fillersBefore?: string[];
   fillersAfter?: string[];
+  /**
+   * Words an utterance ENDS with when the speaker is not finished ("… and", "… et puis", "… euh"):
+   * conjunctions and hesitations. Conversation mode holds such a request briefly for its
+   * continuation (see `continuation.ts`). Not commands.
+   */
+  continuations?: string[];
   /** Unicode regular expressions (flags `iu`) of what a recogniser writes over noise or silence. */
   noise?: string[];
 }
 
-const KINDS: VoicePhraseKind[] = ['stop', 'pause', 'resume', 'yes', 'no', 'mute', 'stopSpeaking', 'resumePaused'];
+const KINDS: VoicePhraseKind[] = ['stop', 'pause', 'resume', 'yes', 'no', 'mute', 'stopSpeaking', 'resumePaused', 'yesTask', 'autonomySupervised', 'autonomySemi', 'autonomyFull'];
+
+/** The autonomy level a whole utterance asks for ("passe en pilote automatique"), or null. */
+export function autonomyCommand(text: string): 'supervised' | 'semi' | 'full' | null {
+  if (isPhrase('autonomyFull', text)) return 'full';
+  if (isPhrase('autonomySemi', text)) return 'semi';
+  if (isPhrase('autonomySupervised', text)) return 'supervised';
+  return null;
+}
 
 const files = new Map<string, VoicePhraseFile>();
 
@@ -51,6 +73,8 @@ interface Compiled {
   sets: Record<VoicePhraseKind, Set<string>>;
   before: string[];
   after: string[];
+  /** `continuations` of every language, normalised with spaces kept (`continuationKey`), longest first. */
+  continuations: string[];
   noise: RegExp[];
 }
 let compiled: Compiled | null = null;
@@ -112,8 +136,10 @@ function compile(): Compiled {
   const sets = Object.fromEntries(KINDS.map((k) => [k, new Set<string>()])) as Record<VoicePhraseKind, Set<string>>;
   const before = new Set<string>();
   const after = new Set<string>();
+  const continuations = new Set<string>();
   const noise: RegExp[] = [];
   for (const f of files.values()) {
+    for (const p of f.continuations ?? []) if (typeof p === 'string' && continuationKey(p)) continuations.add(continuationKey(p));
     for (const k of KINDS) for (const p of keysOf(f[k])) sets[k].add(p);
     for (const p of keysOf(f.fillersBefore)) before.add(p);
     for (const p of keysOf(f.fillersAfter)) after.add(p);
@@ -126,8 +152,23 @@ function compile(): Compiled {
     }
   }
   const longestFirst = (s: Set<string>) => [...s].sort((a, b) => b.length - a.length);
-  compiled = { sets, before: longestFirst(before), after: longestFirst(after), noise };
+  compiled = { sets, before: longestFirst(before), after: longestFirst(after), continuations: longestFirst(continuations), noise };
   return compiled;
+}
+
+/**
+ * Normalised like `phraseKey` (case, diacritics, punctuation, hyphens and apostrophes as spaces)
+ * but every space kept, also between Chinese / Japanese / Korean words: "Ouvre Firefox, et puis…"
+ * → "ouvre firefox et puis", "開いて、それから" → "開いて それから". Used for the end-of-utterance match
+ * of `continuations`, where a word boundary matters (Korean "어" must not match the end of "했어").
+ */
+export function continuationKey(text: string): string {
+  return normalizeText(text.replace(/[-’'‐‑]/g, ' '));
+}
+
+/** `continuations` of every registered language (`continuationKey` form), longest first. */
+export function continuationPhrases(): readonly string[] {
+  return compile().continuations;
 }
 
 /** Register (or replace) the command words of one language. */

@@ -99,9 +99,11 @@ export type VoiceEvent =
    */
   /**
    * `adapted` = a soft but clear take of the user's voice was accepted below the usual level: the
-   * near-voice range widened by itself (0.3.1).
+   * near-voice range widened by itself (0.3.1). `continuation` = conversation mode held a request
+   * that sounded unfinished ("… and") for its continuation, then joined or sent it (for the log;
+   * the message never holds the transcript).
    */
-  | { type: 'notice'; code: 'low-input' | 'noise-transcript' | 'quiet-voice' | 'adapted'; message: string }
+  | { type: 'notice'; code: 'low-input' | 'noise-transcript' | 'quiet-voice' | 'adapted' | 'continuation'; message: string }
   | { type: 'level'; level: number }
   /** Live voice / noise classification of the voice isolation (~10 Hz while listening). */
   | { type: 'activity'; activity: VoiceActivity }
@@ -115,6 +117,12 @@ export type VoiceEvent =
    * ran was given to it as a new instruction; `mute` = "coupe le micro" muted the microphone.
    */
   | { type: 'task-command'; command: 'stop' | 'pause' | 'resume' | 'confirm' | 'deny' | 'steer' | 'mute' }
+  /**
+   * Additive (0.6.0): a spoken autonomy command ("mode supervisé", "passe en pilote automatique").
+   * The host applies it; full autopilot waits for a spoken yes / no (`autonomy-answer`, within 20 s).
+   */
+  | { type: 'autonomy-command'; level: 'supervised' | 'semi' | 'full' }
+  | { type: 'autonomy-answer'; yes: boolean }
   | { type: 'partial'; text: string }
   | { type: 'final'; text: string }
   | { type: 'wake'; phrase: string }

@@ -171,11 +171,13 @@ describe('agent session: act mode', () => {
       expect(h.of('blocked')[0]!.reason).toContain('could not be identified');
     });
 
-    it('blocklist + app still unknown: allowed, with a single notice per task', async () => {
+    it('blocklist + app still unknown: allowed, said once in the audit log and never in the transcript', async () => {
       const h = setup({
         steps: [
           { toolCalls: [{ name: 'press_key', input: { combo: 'ctrl+t', ...act } }] },
           { toolCalls: [{ name: 'press_key', input: { combo: 'ctrl+w', ...act } }] },
+          { text: 'ok' },
+          { toolCalls: [{ name: 'press_key', input: { combo: 'ctrl+t', ...act } }] },
           { text: 'ok' },
         ],
       });
@@ -184,7 +186,13 @@ describe('agent session: act mode', () => {
       await h.session.send('tabs');
       expect(h.of('blocked')).toHaveLength(0);
       expect(h.platform.desktop.actions).toHaveLength(2);
-      expect(notices(h)).toHaveLength(1);
+      expect(notices(h)).toHaveLength(0);
+      const audited = () => h.platform.history.entries.filter((e) => e.kind === 'notice' && e.summary.includes('cannot be verified'));
+      expect(audited()).toHaveLength(1);
+      // the next task of the same session does not say it again
+      await h.session.send('again');
+      expect(h.platform.desktop.actions).toHaveLength(3);
+      expect(audited()).toHaveLength(1);
     });
   });
 
@@ -515,7 +523,7 @@ describe('agent session: questions, skills, perception', () => {
     const h = setup({
       capabilities: { orchestrator: { vision: false, tools: true } },
       steps: [(c) => { calls.push(c); return { toolCalls: [{ name: 'click', input: { element: 3, intent: 'x', sensitive: 'send-message' } }] }; }, { text: 'ok' }],
-      settings: { safety: { confirm: 'never' } },
+      settings: { safety: { autonomy: 'full', confirm: 'never' } },
     });
     await h.session.send('send');
     expect(h.of('status').some((s) => s.detail?.includes('accessibility tree only'))).toBe(true);

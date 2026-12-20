@@ -13,6 +13,7 @@ import { applySuggestion, formatParam, historyStep, paramHint, suggestSkills, us
 import { insertIntoField, registerTypeAheadSink } from './typeahead';
 import { useWindowFocused } from './window-focus';
 import { pendingInterruption } from '@/app/transcript';
+import { AutonomyPill } from './Autonomy';
 
 const MODE_ICON: Record<AgentMode, LucideIcon> = { act: MousePointer2, guide: Compass, ask: MessageCircleQuestion };
 
@@ -37,7 +38,7 @@ export function ModeSwitcher() {
                 data-mode={m}
                 onClick={() => panel.setMode(m)}
                 className={cn(
-                  'flex h-[30px] items-center gap-1.5 rounded-[9px] px-2.5 text-xs font-medium transition-all duration-200',
+                  'flex h-[30px] items-center gap-1.5 rounded-[9px] px-2 text-xs font-medium transition-all duration-200',
                   active ? 'bg-[var(--panel-bg)] text-foreground shadow-sm ring-1 ring-line-strong' : 'text-dim hover:text-foreground',
                 )}
               >
@@ -63,12 +64,13 @@ export function CaptureBadge() {
           data-testid="capture-badge"
           data-capture={video ? 'video' : 'capture'}
           className={cn(
-            'flex h-[30px] items-center gap-1.5 rounded-full px-2.5 text-2xs font-medium ring-1',
-            video ? 'bg-warn-soft text-warn ring-warn/30' : 'text-dim ring-line',
+            'flex h-[30px] shrink-0 items-center gap-1.5 rounded-full text-2xs font-medium ring-1',
+            video ? 'bg-warn-soft px-2.5 text-warn ring-warn/30' : 'w-[30px] justify-center text-dim ring-line',
           )}
         >
           {video ? <Video aria-hidden className="size-3.5" style={{ animation: 'od-pulse-dot 1.6s ease-in-out infinite' }} /> : <Camera aria-hidden className="size-3.5" />}
-          {t(video ? 'capture.video' : 'capture.capture')}
+          {/* the usual capture mode is a quiet icon (room for the autonomy pill); video mode, which costs more, says so */}
+          <span className={video ? undefined : 'sr-only'}>{t(video ? 'capture.video' : 'capture.capture')}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent side="top">{t(video ? 'capture.videoHint' : 'capture.captureHint')}</TooltipContent>
@@ -543,8 +545,9 @@ export function Composer() {
         )}
       </div>
 
-      <div className="mt-1.5 flex h-[36px] items-center gap-2">
+      <div className="mt-1.5 flex h-[36px] items-center gap-1.5">
         <ModeSwitcher />
+        <AutonomyPill />
         <div className="flex-1" />
         <CaptureBadge />
         {hasVoice && (

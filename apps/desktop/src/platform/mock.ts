@@ -53,10 +53,10 @@ export function createMockPlatform(): MockPlatform {
   const fakeOverlay = p.overlay;
   const busOverlay = createBusOverlayApi(getBus());
   const bus = getBus();
-  const overlay: typeof p.overlay & { setActing(active: boolean): Promise<void> } = {
+  const overlay: typeof p.overlay & { setActing(active: boolean, opts?: { autopilot?: boolean; label?: string }): Promise<void> } = {
     /** Same extra as the Tauri platform's `OverlayController`: screen-edge "agent is acting". */
-    async setActing(active: boolean) {
-      bus.publish({ type: 'overlay', command: { cmd: 'activity', active } });
+    async setActing(active: boolean, opts?: { autopilot?: boolean; label?: string }) {
+      bus.publish({ type: 'overlay', command: { cmd: 'activity', active, ...(opts?.autopilot ? { autopilot: true } : {}), ...(opts?.label ? { label: opts.label } : {}) } });
     },
     async setCursor(point, opts) {
       await fakeOverlay.setCursor(point, opts);

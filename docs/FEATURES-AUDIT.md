@@ -71,8 +71,14 @@ Result legend:
 | Step line (expand details) | Shows the tool, input, result | 14 (`expanded` state + screenshot `11-step-details.png`) | OK | There is no copy button (text is selectable); not built, not offered |
 | Question card: choice button | Answer reaches the model | 14, Wayland | OK | — |
 | Question card: typed answer + Répondre | Answer reaches the model | 14 | OK | — |
-| Confirmation: Autoriser / Refuser buttons | Approve / deny | 14, Wayland, 18 real | OK | There is no "always allow" button: never built and never shown |
-| Confirmation: Y / N keys | Approve / deny | 03 | OK | — |
+| Confirmation: Autoriser / Refuser buttons | Approve / deny | 14, Wayland, 18 real, 23 | OK | — |
+| Confirmation: Y / N keys | Approve / deny | 03, 23 | OK | — |
+| Confirmation: "Allow for this task" / "Always allow this kind" | The kind stops asking for the task / for good (Settings → Safety lists it, Revoke) | 23, unit | BUILT (0.6.0) | Never offered for payment and credentials; "always" saved before the answer reaches the session |
+| Confirmation: one card per command | `ls ~` typed + Enter never asks; `rm …` asks once, at Enter, whole command on the card ("Run this command", app, kind) | 23, unit (classifier table, 80+ lines) | BUILT (0.6.0) | Was two cards for `ls ~` (owner's session 89a383921ef7, model-declared "shell") |
+| Autonomy pill (panel footer) + chooser | Level at a glance; Supervised / Semi apply at once; Full opens the confirmation | 23 (en, fr, de, ar, ja), unit | BUILT (0.6.0) | The capture badge became an icon (label in video mode only) to make room at 440 px |
+| Full autopilot confirmation | Warning the first time, "I understand" required, Cancel focused, scope + time limit | 23, unit | BUILT (0.6.0) | — |
+| Full autopilot indicators | Amber strip under the header + amber frame; amber screen edge + badge on the overlay while acting | 23 (screenshots) | BUILT (0.6.0) | Overlay badge only while the agent works (the overlay window is hidden when idle) |
+| Autonomy: tray submenu, `opendive --autonomy`, voice commands | Same as the panel; full always asks (panel or spoken yes) | 23 (CLI), unit (voice, CLI parse) | BUILT (0.6.0) | Tray submenu not clicked in a test (no tray in the X11 sandbox), only built and labelled |
 | Pause / Reprendre (status line) | Nothing happens while paused; continues after | 14, Wayland | OK | — |
 | Stop button | Stops the task | 14, Wayland, Wayland `stop` | OK | — |
 | Double Échap | Stops while the panel has the focus | 14 | OK | The Settings hint said "while a task runs"; it now says "in the panel; elsewhere use the stop shortcut" |
@@ -154,8 +160,10 @@ Added by the agent-loop lot (18 Dec), see `docs/PROGRESS.md`:
 | Panel status row | The status always readable | FIXED | The pill was squeezed to a dot when "Step 1 of 50 · $0.0042 · 0:01", Pause and a long Stop shared the row (Russian). The label never shrinks now; the step line drops the time, then the cost, then becomes "1/50" (full line in a tooltip). Checked at 440 px in the 12 languages with the longest statuses |
 | Voice commands in 12 languages | stop / pause / resume / yes / no / mute recognised | OK (unit, real recognisers) | Unicode-aware matcher (fillers glued in CJK, folding of spelling variants, `\W` rewritten); 192 real transcripts (whisper-1, gpt-4o-mini-transcribe) of synthetic utterances: 175 recognised, the 17 others are recogniser errors (wrong script or garbled words) |
 | Sécurité › Mode par défaut | Panel switches now and at the next start | FIXED | It only applied after a restart; the panel now follows the change live (`controller.ts`) |
-| Sécurité › Demander confirmation: Avant chaque action / Jamais / sensibles | A plain action asks; a sensitive action runs without asking with Jamais | OK | — |
-| Sécurité › sensitive kinds (checkboxes) | Unchecking « Supprimer » stops asking for a delete | OK | — |
+| Sécurité › Autonomie (Supervisé / Semi-pilote automatique / Pilote automatique complet) | Replaces « Demander confirmation » (0.6.0); full asks first (warning, « J'ai compris ») | REPLACED | The old select (Avant chaque action / sensibles / Jamais) is gone; a saved value maps to the same level (`settings/parse.ts`, unit-tested). Scenario 17 clicks Supervisé (a plain action asks) and Pilote automatique complet (asks first, then a sensitive action runs without a card) |
+| Sécurité › Pilote automatique complet (durée, retour automatique, liste de blocage, questions, réafficher l'avertissement) | Saved and applied | unit (session) | BUILT (0.6.0) | Not clicked in an e2e (values are set through the panel confirmation in 23) |
+| Sécurité › Toujours autorisé (Retirer) | The kind asks again | 23 | BUILT (0.6.0) | — |
+| Sécurité › sensitive kinds (checkboxes) | Unchecking « Supprimer » stops asking for a delete (semi-autopilot) | OK | Disabled outside semi-autopilot |
 | Sécurité › Applications bloquées (add, Retirer) | The action is blocked with a French reason, then allowed again | OK | — |
 | Sécurité › Applications autorisées, Politique | — | UNIT | Same code path as the block list |
 | Sécurité › Étapes max | The task stops at N steps, explained | OK | — |

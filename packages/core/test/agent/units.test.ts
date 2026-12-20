@@ -160,8 +160,10 @@ describe('sensitivity', () => {
     const g = detectSensitivity({ tool: 'click', declared: 'payment', target: { role: 'button', name: 'OK', states: [] } });
     expect(g.map((x) => x.kind)).toEqual(['payment']);
     expect(detectSensitivity({ tool: 'type_text', text: 'hunter2', focused: { role: 'textbox', name: 'Password', states: ['focused'] } })[0]?.kind).toBe('credentials');
-    expect(detectSensitivity({ tool: 'type_text', text: 'sudo rm -rf /\n', app: 'gedit' })[0]?.kind).toBe('shell');
-    expect(detectSensitivity({ tool: 'type_text', text: 'ls\n', app: 'gnome-terminal' })[0]?.kind).toBe('shell');
+    // a destructive command typed with its new line asks even outside a terminal; a read-only one never
+    expect(detectSensitivity({ tool: 'type_text', text: 'sudo rm -rf /\n', app: 'gedit' })[0]?.kind).toBe('delete');
+    expect(detectSensitivity({ tool: 'type_text', text: 'ls\n', app: 'gnome-terminal' })).toEqual([]);
+    expect(detectSensitivity({ tool: 'type_text', text: 'make\n', app: 'gnome-terminal' })[0]?.kind).toBe('shell');
     expect(detectSensitivity({ tool: 'press_key', combo: 'Enter', focused: { role: 'button', name: 'Envoyer', states: [] } })[0]?.kind).toBe('send-message');
     expect(detectSensitivity({ tool: 'open_app', appToOpen: 'Settings' })[0]?.kind).toBe('system-settings');
     expect(detectSensitivity({ tool: 'click', target: { role: 'textbox', name: 'Send to', states: [] } })).toEqual([]);
@@ -201,15 +203,27 @@ describe('confirmation policy', () => {
   const kinds = ['send-message', 'delete', 'payment', 'credentials'] as const;
   const send = [{ kind: 'send-message' as const, reason: 'x', source: 'rule' as const }];
   const pay = [{ kind: 'payment' as const, reason: 'x', source: 'rule' as const }];
-  it('applies levels and autonomy', () => {
-    expect(decideConfirmation({ confirm: 'sensitive', sensitiveKinds: [...kinds], findings: [] }).required).toBe(false);
-    expect(decideConfirmation({ confirm: 'sensitive', sensitiveKinds: [...kinds], findings: send }).required).toBe(true);
-    expect(decideConfirmation({ confirm: 'sensitive', sensitiveKinds: ['delete'], findings: send }).required).toBe(false);
-    expect(decideConfirmation({ confirm: 'always', sensitiveKinds: [], findings: [] }).required).toBe(true);
-    expect(decideConfirmation({ confirm: 'never', sensitiveKinds: [...kinds], findings: pay }).required).toBe(false);
-    expect(decideConfirmation({ confirm: 'sensitive', sensitiveKinds: [...kinds], autonomy: 'confirm-each', findings: [] }).required).toBe(true);
-    expect(decideConfirmation({ confirm: 'sensitive', sensitiveKinds: [...kinds], autonomy: 'autonomous', findings: send }).required).toBe(false);
-    expect(decideConfirmation({ confirm: 'sensitive', sensitiveKinds: [...kinds], autonomy: 'autonomous', findings: pay }).required).toBe(true);
+  it('applies the autonomy levels', () => {
+    expect(decideConfirmation({ level: 'semi', sensitiveKinds: [...kinds], findings: [], actionKey: 'action:click' }).required).toBe(false);
+    expect(decideConfirmation({ level: 'semi', sensitiveKinds: [...kinds], findings: send })).toMatchObject({ required: true, key: 'send-message', why: 'sensitive' });
+    expect(decideConfirmation({ level: 'semi', sensitiveKinds: ['delete'], findings: send }).required).toBe(false);
+    expect(decideConfirmation({ level: 'supervised', sensitiveKinds: [], findings: [], actionKey: 'action:click' })).toMatchObject({ required: true, key: 'action:click', why: 'supervised' });
+    // an action that changes nothing (scroll) never asks, even supervised
+    expect(decideConfirmation({ level: 'supervised', sensitiveKinds: [], findings: [], actionKey: null }).required).toBe(false);
+    // supervised asks for every finding, even a kind unticked for semi-autopilot
+    expect(decideConfirmation({ level: 'supervised', sensitiveKinds: [], findings: send })).toMatchObject({ required: true, key: 'send-message' });
+    expect(decideConfirmation({ level: 'full', sensitiveKinds: [...kinds], findings: pay, actionKey: 'action:click' })).toMatchObject({ required: false, why: 'full' });
+  });
+  it('honours "allow for this task" and "always allow this kind"', () => {
+    const shell = [{ kind: 'shell' as const, reason: 'x', source: 'rule' as const }];
+    expect(decideConfirmation({ level: 'semi', sensitiveKinds: ['shell'], findings: shell, allowedForTask: new Set(['shell']) })).toMatchObject({ required: false, why: 'allowed-task' });
+    expect(decideConfirmation({ level: 'semi', sensitiveKinds: ['shell'], findings: shell, alwaysAllowed: ['shell'] })).toMatchObject({ required: false, why: 'allowed-always' });
+    expect(decideConfirmation({ level: 'supervised', sensitiveKinds: [], findings: [], actionKey: 'action:click', allowedForTask: new Set(['action:click']) }).required).toBe(false);
+    // allowing clicks does not allow a sensitive click
+    expect(decideConfirmation({ level: 'supervised', sensitiveKinds: [], findings: send, actionKey: 'action:click', allowedForTask: new Set(['action:click']) }).required).toBe(true);
+    // two kinds at once: both must be allowed
+    const both = [...shell, { kind: 'delete' as const, reason: 'y', source: 'rule' as const }];
+    expect(decideConfirmation({ level: 'semi', sensitiveKinds: ['shell', 'delete'], findings: both, allowedForTask: new Set(['shell']) }).required).toBe(true);
   });
 });
 

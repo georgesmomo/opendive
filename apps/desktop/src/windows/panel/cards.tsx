@@ -224,33 +224,59 @@ export function ConfirmationCard({ item }: { item: Item<'confirmation'> }) {
     if (pending) approve.current?.focus();
   }, [pending]);
   if (!pending) {
+    const done = item.state === 'approved' && item.scope === 'task' ? 'approvedTask' : item.state === 'approved' && item.scope === 'always' ? 'approvedAlways' : item.state;
     return (
-      <div className="od-enter flex items-center gap-2.5 py-0.5 ps-0.5 text-sm text-dim" data-testid="confirmation-done">
+      <div className="od-enter flex items-center gap-2.5 py-0.5 ps-0.5 text-sm text-dim" data-testid="confirmation-done" data-scope={item.scope}>
         <span aria-hidden className="grid size-7 shrink-0 place-items-center">
           {item.state === 'approved' ? <CircleCheck className="size-4 text-good" /> : <X className="size-4 text-danger" />}
         </span>
-        <span className="truncate">{t(`confirmation.${item.state}`, { action })}</span>
+        <span className="truncate">{t(`confirmation.${done}`, { action })}</span>
       </div>
     );
   }
+  const cmd = item.call.commandLine;
   return (
     <Card tone="warn" icon={<ShieldAlert />} title={t('confirmation.title')} testId="confirmation-card" className="shadow-[0_6px_20px_-8px_var(--warn)]">
       <div className="rounded-xl bg-[var(--panel-bg)] px-3 py-2.5 ring-1 ring-warn/25">
-        <p className="select-text text-base font-medium text-foreground">{action}</p>
-        {/* the core's reason is English ("declared by the model"): show the kind in the user's language */}
-        {item.call.sensitive && (
+        {/* what: the whole command when there is one (typing it and pressing Enter are one decision) */}
+        {cmd ? (
+          <>
+            <p className="text-sm font-medium text-foreground">{t(item.call.name === 'type_text' ? 'confirmation.typeAndRun' : 'confirmation.runCommand')}</p>
+            <pre dir="ltr" data-testid="confirmation-command" className="od-scroll mt-1 max-h-24 select-text overflow-auto whitespace-pre-wrap break-all rounded-lg bg-surface-sunken px-2 py-1.5 font-mono text-sm text-foreground">{cmd}</pre>
+          </>
+        ) : (
+          <p className="select-text text-base font-medium text-foreground">{action}</p>
+        )}
+        {/* where */}
+        {item.call.app && <p className="mt-1 text-xs text-faint">{t('confirmation.inApp', { app: item.call.app })}</p>}
+        {/* why: the core's reason is English ("declared by the model"): show the kind in the user's language */}
+        {item.call.sensitive ? (
           <p className="mt-1 select-text text-sm text-dim">{t(`confirmation.kinds.${item.call.sensitive.kind}`, { defaultValue: item.call.sensitive.reason })}</p>
+        ) : (
+          item.autonomy === 'supervised' && <p className="mt-1 text-sm text-dim">{t('confirmation.supervised')}</p>
         )}
       </div>
       {item.expiresAt !== undefined && <Countdown expiresAt={item.expiresAt} />}
       <div className="mt-3 flex items-center gap-2">
-        <Button ref={approve} className="h-9 flex-1 text-sm" onClick={() => panel.confirm(item.id, true)}>
+        <Button ref={approve} className="h-9 flex-1 text-sm" onClick={() => panel.confirm(item.id, true)} data-testid="confirm-allow">
           <Check /> {t('confirmation.approve')} <Kbd className="bg-black/10">Y</Kbd>
         </Button>
-        <Button className="h-9 flex-1 text-sm" variant="outline" onClick={() => panel.confirm(item.id, false)}>
+        <Button className="h-9 flex-1 text-sm" variant="outline" onClick={() => panel.confirm(item.id, false)} data-testid="confirm-deny">
           <X /> {t('confirmation.deny')} <Kbd className="bg-surface-sunken text-dim">N</Kbd>
         </Button>
       </div>
+      {item.key && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1">
+          <Button variant="ghost" className="h-8 px-2.5 text-xs" onClick={() => panel.confirm(item.id, true, 'task')} data-testid="confirm-allow-task">
+            {t('confirmation.allowTask')}
+          </Button>
+          {item.canAlwaysAllow !== false && (
+            <Button variant="ghost" className="h-8 px-2.5 text-xs" onClick={() => panel.confirm(item.id, true, 'always')} data-testid="confirm-allow-always">
+              {t('confirmation.allowAlways')}
+            </Button>
+          )}
+        </div>
+      )}
     </Card>
   );
 }
@@ -440,6 +466,12 @@ export function DoneNote({ item }: { item: Item<'done'> }) {
           <span className="inline-flex items-center gap-1 text-faint">
             <Coins aria-hidden className="size-3.5" />
             <UsageLine usage={item.usage} />
+          </span>
+        )}
+        {item.autonomy && (
+          <span className={cn('inline-flex items-center gap-1', item.autonomy === 'full' ? 'font-semibold text-warn' : 'text-faint')} data-testid="done-autonomy" data-level={item.autonomy}>
+            <ShieldAlert aria-hidden className="size-3.5" />
+            {t('done.autonomy', { level: t(`autonomy.levels.${item.autonomy}`) })}
           </span>
         )}
       </div>

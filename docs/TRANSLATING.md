@@ -90,6 +90,15 @@ in a right-to-left interface.
     (subtitle credits, "thanks for watching"). Write "not a letter" as `[^\p{L}\p{N}]`, never `\W` (in
     JavaScript `\W`, `\w` and `\b` only know ASCII letters, so `^\W*(спасибо)\W*$` would match any text
     ending in "спасибо"; the matcher rewrites them, the test rejects them).
+  - `yesTask` ("yes for the whole task": approves a card for the rest of the task) and `autonomySupervised`,
+    `autonomySemi`, `autonomyFull` (the autonomy levels: "supervised mode", "semi-autopilot", "full
+    autopilot"; full autopilot then waits for a spoken yes / no). Whole utterances, like the commands.
+  - `continuations` (required, not commands): the conjunctions and hesitations a sentence ENDS on when
+    the speaker pauses before going on ("and", "and then", "um" / "et", "et puis", "euh" / "und",
+    "äh" / "それから", "えっと"). In conversation mode a request ending on one of them (or on "…", a
+    comma or a dash) waits up to 1.5 s for the rest and is joined with it into one request
+    (`packages/core/src/voice/continuation.ts`). Matched as whole final words (in Chinese and
+    Japanese also glued, from two characters); avoid words that often end a complete request.
   - Check the words with a real recogniser: `e2e/lib/voice-words-bench.ts` (synthesises natural
     utterances of each command, transcribes them with two OpenAI models given your speech code, and
     reports any transcript the matcher misses). When a recogniser writes a form your list lacks

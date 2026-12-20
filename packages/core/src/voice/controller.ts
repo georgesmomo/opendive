@@ -28,7 +28,8 @@ import { analyseSpeech, isLikelyHallucination, normaliseSpeech } from './speech'
 import { focusNearVoice, isMuteCommand, isSteerSentence, resolveIsolation, taskCommand, taskCommandIn, type TaskCommand } from './isolation';
 import { judgeUtterance, UserVoiceRange } from './judge';
 import { RealtimeNotImplementedError } from './realtime';
-import { isResumeCommand, isStopCommand } from './phrases';
+import { autonomyCommand, isResumeCommand, isStopCommand } from './phrases';
+import { joinUtterances, looksUnfinished } from './continuation';
 import { matchWakePhrase } from './wake';
 
 export interface VoiceControllerOptions {
@@ -68,6 +69,12 @@ export interface VoiceControllerOptions {
    * transcribed: a stop / pause command is short (even cut together with a TV voice). Default 6000.
    */
   maxCommandMs?: number;
+  /**
+   * Conversation mode: a new request that sounds unfinished ("Can you open Firefox and…", see
+   * continuation.ts) waits this long for its continuation before it is sent; the next utterance
+   * started within it is joined to it (one request). Capped at 1500; 0 = off. Default 1200.
+   */
+  continuationHoldMs?: number;
 }
 
 export interface VoiceControllerDeps {
@@ -117,6 +124,11 @@ const BUSY_STATUSES = new Set(['thinking', 'acting', 'awaiting-confirmation', 's
 /** Failures that count towards ending the conversation mode. */
 const COUNTED_ERRORS = new Set<VoiceErrorCode>(['stt', 'stt-timeout', 'tts', 'playback', 'agent', 'device', 'no-audio']);
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/**
+ * A held request whose continuation started (the user speaks again) is sent anyway after this
+ * long: an utterance that never ends (capture closed under it) must not keep it forever.
+ */
+const HOLD_SAFETY_MS = 20_000;
 /** VAD segments shorter than this end nothing in tap-to-talk (clicks, breath). */
 const MIN_SEGMENT_MS = 250;
 
@@ -138,6 +150,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     echoTailMs: deps.options?.echoTailMs ?? 350,
     maxConversationErrors: deps.options?.maxConversationErrors ?? 3,
     maxCommandMs: deps.options?.maxCommandMs ?? 6000,
+    continuationHoldMs: Math.min(1500, Math.max(0, deps.options?.continuationHoldMs ?? 1200)),
   };
   const listeners = new Set<(e: VoiceEvent) => void>();
   const settings = () => deps.getSettings();
@@ -168,6 +181,19 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
   // VAD utterances
   let utt: Utterance | null = null;
   let segChain: Promise<void> = Promise.resolve();
+  /** VAD segments queued or being processed. */
+  let segPending = 0;
+  /**
+   * Conversation mode: a new request that sounded unfinished, not sent yet (see `holdRequest`).
+   * `expired` = the window passed while the user was speaking again (sent once that utterance has
+   * been processed, joined or not).
+   */
+  let held: {
+    text: string;
+    expired: boolean;
+    timer: ReturnType<typeof setTimeout> | null;
+    safety: ReturnType<typeof setTimeout>;
+  } | null = null;
   // wake word
   let engagedUntil = 0;
   let wakeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -687,20 +713,24 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       const late = taskCommand(text, ['stop', 'pause']);
       if (late === 'stop') return void (await stopSpeech(), rest());
       if (late === 'pause') return rest();
-      return command(text, true);
+      return command(text, true, true);
     }
     if (st === 'awaiting-confirmation' && pendingConfirm) {
-      const c = taskCommand(text, ['stop', 'yes', 'no']);
+      // "oui pour toute la tâche" before "oui": the longer phrase is the answer
+      const c = taskCommand(text, ['stop', 'yesTask', 'yes', 'no']);
       if (c === 'stop') return stopTask();
-      if (c === 'yes' || c === 'no') {
+      if (c === 'yes' || c === 'no' || c === 'yesTask') {
         const id = pendingConfirm;
         pendingConfirm = null;
-        session.confirm(id, c === 'yes');
-        emit({ type: 'task-command', command: c === 'yes' ? 'confirm' : 'deny' });
+        if (c === 'yesTask') session.confirm(id, true, 'task');
+        else session.confirm(id, c === 'yes');
+        emit({ type: 'task-command', command: c === 'no' ? 'deny' : 'confirm' });
         return rest();
       }
       return ignore('busy');
     }
+    // "mode supervisé" / "passe en pilote automatique" while a task runs: applies to its next actions
+    if (spokenAutonomy(text)) return;
     const c: TaskCommand | null = taskCommandIn(text, ['stop', 'pause', 'resume']);
     if (c === 'stop') return stopTask();
     if (c === 'pause') {
@@ -728,6 +758,33 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     return steer(text);
   }
 
+  /** A spoken "full autopilot" waits for a spoken yes / no until then (epoch ms). */
+  let autonomyAnswerUntil = 0;
+  /**
+   * "Mode supervisé", "semi-autopilote", "passe en pilote automatique" (any registered language):
+   * the host changes the level. Full autopilot is never turned on by one utterance: the host says
+   * what it allows and the next spoken yes / no (within 20 s) answers. True when consumed.
+   */
+  function spokenAutonomy(text: string): boolean {
+    const level = autonomyCommand(text);
+    if (level) {
+      autonomyAnswerUntil = level === 'full' ? now() + 20_000 : 0;
+      emit({ type: 'autonomy-command', level });
+      rest();
+      return true;
+    }
+    if (autonomyAnswerUntil > now()) {
+      const c = taskCommand(text, ['yes', 'no']);
+      if (c) {
+        autonomyAnswerUntil = 0;
+        emit({ type: 'autonomy-answer', yes: c === 'yes' });
+        rest();
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** A new instruction for the running task, spoken: the session's steering path (like typing). */
   function steer(text: string) {
     lastVia = 'voice';
@@ -740,8 +797,77 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     rest();
   }
 
-  async function command(text: string, final = false) {
+  function cancelHeld() {
+    if (!held) return;
+    if (held.timer) clearTimeout(held.timer);
+    clearTimeout(held.safety);
+    held = null;
+  }
+
+  /** The user is speaking again, or an utterance is queued / being transcribed. */
+  const moreSpeech = () => (utt !== null && !utt.ignore) || segPending > 0;
+
+  /** The held request goes out alone (no continuation came). */
+  function flushHeld(why: string) {
+    const h = held;
+    cancelHeld();
+    if (!h || !started || !conversation) return;
+    emit({ type: 'notice', code: 'continuation', message: `Held request sent alone (${why}).` });
+    void command(h.text).catch((e) => emitError(e, 'agent'));
+  }
+
+  /**
+   * Conversation mode: "Est-ce que tu peux lancer Firefox et…" — the user paused, the VAD cut the
+   * sentence. The request is not sent yet: if the user speaks again within the window, the next
+   * utterance is joined to it (`command`); otherwise it goes out alone when the window ends (the
+   * whole wait: `continuationHoldMs`, at most 1.5 s). If the window ends while the user is speaking
+   * again, it waits for that utterance (joined, or sent alone right after if it was not a request).
+   */
+  function holdRequest(text: string) {
+    cancelHeld();
+    const h: NonNullable<typeof held> = {
+      text,
+      expired: false,
+      timer: null,
+      safety: setTimeout(() => flushHeld('safety limit'), HOLD_SAFETY_MS),
+    };
+    h.timer = setTimeout(() => {
+      h.timer = null;
+      if (held !== h) return;
+      if (moreSpeech()) {
+        h.expired = true;
+        return;
+      }
+      flushHeld(`no continuation within ${opt.continuationHoldMs} ms`);
+    }, opt.continuationHoldMs);
+    held = h;
+    emit({ type: 'notice', code: 'continuation', message: `Request sounds unfinished: waiting up to ${opt.continuationHoldMs} ms for its continuation.` });
+  }
+
+  /** After each VAD segment: a held request whose window passed meanwhile goes out now. */
+  function afterSegment() {
+    if (held && held.expired && !moreSpeech()) flushHeld('the next utterance was not a continuation');
+  }
+
+  /**
+   * An utterance as a request. `canHold` (conversation mode, VAD utterances): a new request that
+   * sounds unfinished is held for its continuation (`holdRequest`); one held before is joined.
+   */
+  async function command(text: string, final = false, canHold = false) {
+    if (held) {
+      const first = held.text;
+      cancelHeld();
+      if (!isStopCommand(text)) {
+        text = joinUtterances(first, text);
+        emit({ type: 'notice', code: 'continuation', message: 'Held request joined with its continuation (one request).' });
+      }
+    }
+    const hold =
+      canHold && conversation && opt.continuationHoldMs > 0 && !pendingQuestion && !taskRunning() && !isStopCommand(text) && looksUnfinished(text);
+    if (hold) return holdRequest(text);
     if (!final) emit({ type: 'final', text });
+    // Autonomy commands, and the spoken yes / no that full autopilot waits for: never a request.
+    if (spokenAutonomy(text)) return;
     // "attends" / "pause" said while the agent works (tap-to-talk, wake word).
     if (agentBusy && (session.status === 'thinking' || session.status === 'acting') && taskCommand(text, ['pause']) === 'pause') {
       session.pause();
@@ -889,7 +1015,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         }
       }
     }
-    await command(text);
+    await command(text, false, true);
   }
 
   async function doBargeIn() {
@@ -1071,7 +1197,14 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
       startedAt - 500 - Math.max(lastOtherVoiceAt, lastSegEndAt) >= 1200 &&
       !voiceTimes.some((v) => v >= startedAt - 1700 && v < startedAt - 500);
     lastSegEndAt = t;
-    segChain = segChain.then(() => processSegment(seg, u)).catch((e) => emitError(e));
+    segPending++;
+    segChain = segChain
+      .then(() => processSegment(seg, u))
+      .catch((e) => emitError(e))
+      .then(() => {
+        segPending--;
+        afterSegment();
+      });
   }
 
   function sawFrames() {
@@ -1144,6 +1277,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
     if (!conversation) return;
     conversation = false;
     convGen++;
+    cancelHeld(); // a request held for its continuation is dropped with the mode
     micMuted = false;
     duplexPaused = false;
     if (resumeTimer) clearTimeout(resumeTimer);
@@ -1290,6 +1424,7 @@ export function createVoiceController(deps: VoiceControllerDeps): VoiceControlle
         emitConversation('disabled');
       }
       started = false;
+      cancelHeld();
       pttActive = false;
       collecting = false;
       utt = null;

@@ -173,7 +173,7 @@ export function focusNearVoice(chunk: PcmChunk, level: VoiceIsolation): { chunk:
 
 // ───────────── spoken commands while a task runs ─────────────
 
-export type TaskCommand = 'stop' | 'pause' | 'resume' | 'yes' | 'no';
+export type TaskCommand = 'stop' | 'pause' | 'resume' | 'yes' | 'no' | 'yesTask';
 
 /**
  * The command a whole utterance is, or `null` ("arrête", "Stop !", "attends", "reprends",

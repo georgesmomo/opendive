@@ -43,6 +43,9 @@ function CopyInfoButton({ build, system, runtime, logPath, language }: { build: 
   const { t } = useTranslation('settingsPages');
   const services = useServices();
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const safety = useSettings((s) => s.settings.safety);
+  const level = safety.autonomy ?? 'semi';
+  const autonomy = level === 'full' ? `full (${safety.fullAutopilot?.scope ?? 'task'}${safety.fullAutopilot?.autoReturnMinutes ? `, ${safety.fullAutopilot.autoReturnMinutes} min` : ''}${safety.fullAutopilot?.keepBlockList === false ? ', block list lifted' : ''})` : level;
 
   useEffect(() => {
     if (state === 'idle') return;
@@ -51,7 +54,7 @@ function CopyInfoButton({ build, system, runtime, logPath, language }: { build: 
   }, [state]);
 
   const copy = async () => {
-    const text = formatReport(build, { system, runtime, language, logPath });
+    const text = formatReport(build, { system, runtime, language, logPath, autonomy });
     try {
       if (services) await services.platform.system.writeClipboard(text);
       else await navigator.clipboard.writeText(text);

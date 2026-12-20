@@ -7,6 +7,8 @@ import { initialOverlayState, overlayReducer, type OverlayState } from './state'
 /** Brand green (#00C389 family): visible on light and dark desktops, with a white halo. */
 const STROKE = 'oklch(0.74 0.165 163)';
 const HALO = 'rgb(255 255 255 / 0.9)';
+/** Full autopilot: amber. */
+const AUTOPILOT = 'oklch(0.8 0.17 70)';
 const EXIT_MS = 220;
 
 function useReducedMotion(): boolean {
@@ -140,12 +142,26 @@ export function OverlayStage({ state, geometry, reduced }: { state: OverlayState
       {state.acting && (
         <div
           data-testid="acting-edge"
+          data-autopilot={state.autopilot || undefined}
           className="absolute inset-0"
           style={{
-            boxShadow: 'inset 0 0 0 2px oklch(0.74 0.165 163 / 0.75), inset 0 0 36px 4px oklch(0.74 0.165 163 / 0.28)',
+            // full autopilot: a thicker amber edge, unmistakable from the normal green one
+            boxShadow: state.autopilot
+              ? `inset 0 0 0 4px ${AUTOPILOT} , inset 0 0 44px 6px oklch(0.75 0.17 60 / 0.35)`
+              : 'inset 0 0 0 2px oklch(0.74 0.165 163 / 0.75), inset 0 0 36px 4px oklch(0.74 0.165 163 / 0.28)',
             animation: reduced ? undefined : 'od-edge 2.4s ease-in-out infinite',
           }}
         />
+      )}
+      {state.acting && state.autopilot && (
+        <div
+          data-testid="autopilot-badge"
+          dir="auto"
+          className="absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold shadow-lg"
+          style={{ background: AUTOPILOT, color: 'oklch(0.2 0.02 60)', border: '2px solid white' }}
+        >
+          {state.autopilotLabel ?? 'Full autopilot'}
+        </div>
       )}
       <svg className="absolute inset-0 size-full" aria-hidden>
         {items.map((i) => (

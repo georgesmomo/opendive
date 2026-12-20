@@ -157,8 +157,60 @@ export type ConfirmLevel = 'always' | 'sensitive' | 'never';
 export type SensitiveKind =
   | 'send-message' | 'delete' | 'payment' | 'credentials' | 'install' | 'shell' | 'publish' | 'system-settings';
 
+/**
+ * How freely the agent acts (additive, 0.6.0):
+ * - `supervised`: it asks before every action that changes something (click, typing, keys, opening
+ *   an app or a page); looking and reading never ask.
+ * - `semi` (default): it acts alone and asks only before a sensitive action, decided by OpenDive's
+ *   rules (safety/sensitivity.ts, safety/shell.ts), not only by what the model declares.
+ * - `full`: it never asks for permission. Limits, Stop, takeover, the audit log and the handling of
+ *   screen content as data stay; see `FullAutopilotSettings` for the remaining guards.
+ */
+export type AutonomyLevel = 'supervised' | 'semi' | 'full';
+
+/** How long full autopilot stays on once turned on. */
+export type AutopilotScope = 'task' | 'conversation' | 'until-off';
+
+export interface FullAutopilotSettings {
+  /** The warning was read and accepted (shown the first time it is turned on). */
+  acknowledged: boolean;
+  /** The scope chosen the last time it was turned on (default `task`). */
+  scope: AutopilotScope;
+  /** Back to semi-autopilot after this many minutes. 0 = no time limit. */
+  autoReturnMinutes: number;
+  /** Apps of the block list stay blocked in full autopilot (default true: password managers stay out of reach). */
+  keepBlockList: boolean;
+  /**
+   * `decide` (default): the agent picks a reasonable default by itself and only asks (`ask_user`)
+   * when it truly cannot go on. `ask`: it asks its clarifying questions as in the other levels.
+   */
+  questions: 'decide' | 'ask';
+  /** When it was turned on (epoch ms): the time limit counts from here. */
+  since?: number;
+  /** Scope `conversation`: the conversation (history session id) it was turned on in. */
+  conversationId?: string;
+}
+
 export interface SafetySettings {
+  /**
+   * Legacy (≤ 0.5.0), kept in step with `autonomy` so an older version reading the file behaves the
+   * same: supervised ↔ `always`, semi ↔ `sensitive`, full ↔ `never`.
+   */
   confirm: ConfirmLevel;
+  /** Additive (0.6.0). Absent in older files: derived from `confirm` when read (`sensitive` → semi). */
+  autonomy?: AutonomyLevel;
+  /** Additive (0.6.0): options of full autopilot. Absent = the defaults (`defaultFullAutopilot`). */
+  fullAutopilot?: FullAutopilotSettings;
+  /**
+   * Additive (0.6.0): kinds the user allowed for good from a confirmation card ("Always allow this
+   * kind"): sensitive kinds (`shell`, `delete`…) or plain actions in supervised mode (`action:click`,
+   * `action:type`, `action:key`, `action:open`, `action:clipboard`). Payment and credentials are never kept.
+   * Reviewed and revoked in Settings → Safety.
+   */
+  alwaysAllow?: string[];
+  /** Additive (0.6.0): a skill's `autonomy:` may raise the level above the user's (default false: it can only lower it). */
+  skillsMayRaise?: boolean;
+  /** Kinds that ask in semi-autopilot (supervised asks for every kind; full for none). */
   sensitiveKinds: SensitiveKind[];
   /** `blocklist`: everything allowed except blockedApps. `allowlist`: only allowedApps. */
   appPolicy: 'blocklist' | 'allowlist';

@@ -11,6 +11,20 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+### Added
+
+- Three autonomy levels, one control: **Supervised** (asks before every action that changes something; looking and reading never ask), **Semi-autopilot** (the default: acts alone, asks only before sensitive actions) and **Full autopilot** (never asks, does whatever the task needs). The current level is always visible in the panel, next to Act / Guide / Ask, and can be changed there, in Settings → Safety (with the full explanation), in the first-run wizard, from the tray menu, by voice ("supervised mode", "full autopilot", in every interface language) and with `opendive --autonomy supervised|semi|full`.
+- Full autopilot is turned on deliberately: a warning the first time (what it can do, that a page or a document may try to manipulate the agent, that you stay responsible) with a confirmation that is never the default button, and by voice a spoken "yes". You choose how long it lasts (this task only, this conversation, until you turn it off) and an optional time limit after which it goes back to semi-autopilot. While it is on, the panel shows an amber badge and frame, and the screen edge turns amber with a badge while the agent works. Stop, Esc Esc, saying "stop", taking the mouse, the step and budget limits and the history keep working. The app block list stays on by default (password managers out of reach) unless you lift it for full autopilot; text read on the screen is never taken as an instruction, in every level; by default the agent decides by itself when a reasonable default exists instead of asking.
+- Approval cards answer in one click: Allow, Allow for this task, Always allow this kind (reviewed and revoked in Settings → Safety; never offered for payments and passwords) or Deny. In voice conversation mode the card is spoken briefly and "yes", "yes for the whole task" or "no" answers it.
+- The level a task ran at is shown on its done card, written in the history with every task, and included in "Copy information" in Settings → About.
+- Voice conversation: a request spoken in two breaths ("Open Firefox and…", pause, "search for…") is now sent as one request. An utterance ending on a conjunction, a hesitation or "…" waits up to 1.5 s for its continuation; complete sentences are never delayed.
+
+### Changed
+
+- What needs your approval in semi-autopilot is decided by OpenDive's own rules, not only by what the model declares: deleting or overwriting, sending, publishing, paying, passwords, installing, system or security settings, and commands that change something. A command typed in a terminal is judged once, as a whole, when it runs: typing `ls ~` and pressing Enter no longer asks twice; read-only commands (`ls`, `pwd`, `cat`, `git status`…) never ask, while `rm -rf`, `curl … | sh`, `sudo`, `git push --force`, `dd` or a `>` that overwrites a file ask once, with the whole command on the card.
+- Existing settings keep today's behaviour: "only sensitive actions" becomes semi-autopilot, "before every action" supervised, "never" full autopilot until turned off. A skill's `autonomy:` can lower the level, never raise it above yours unless you allow it in Settings → Safety.
+- The notice "Blocked apps cannot be verified on this session…" no longer appears on every task: it is written once in the history, and Settings → Safety explains it where the block list is edited.
+
 ## [0.5.0] - 2026-12-19
 
 ### Added

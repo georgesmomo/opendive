@@ -67,7 +67,7 @@ export const overlayWindow = {
 };
 
 export const tray = {
-  setState: (state: { mode?: 'act' | 'guide' | 'ask'; acting?: boolean; paused?: boolean }) => invoke<void>('tray_set_state', { state }),
+  setState: (state: { mode?: 'act' | 'guide' | 'ask'; acting?: boolean; paused?: boolean; autonomy?: 'supervised' | 'semi' | 'full' }) => invoke<void>('tray_set_state', { state }),
   /** In the panel window. */
   onAction: (cb: (a: TrayAction) => void): Unsubscribe => on<TrayAction>(EV.trayAction, cb),
 };

@@ -86,6 +86,7 @@ describe('About page: Copy information', () => {
       'Platform: linux x86_64 (x86_64-unknown-linux-gnu)',
       'System:   linux fake',
       'Language: en',
+      'Autonomy: semi',
     ]);
   });
 });

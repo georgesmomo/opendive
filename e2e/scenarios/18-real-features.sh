@@ -121,7 +121,7 @@ since | grep -q "assistant-message\|done" && pass "skill /explain answered" || f
 
 # ── confirmation ──
 page "Sécurité"
-pick "Demander confirmation" "Avant chaque action"
+stap --role radio "Supervisé"; sleep 1
 close_settings
 DONE0=$(count_audit done)
 NO_APPROVE=1 run "Dans l'éditeur de texte, ajoute à la fin le mot : Validé"
@@ -136,7 +136,7 @@ done
 settle 2
 assert_contains "Autoriser: the approved action really happened" "$(editor_text)" "Validé"
 page "Sécurité"
-pick "Demander confirmation" "Seulement pour les actions sensibles"
+stap --role radio "Semi-pilote automatique"; sleep 1
 
 # ── budget ──
 stap --role textbox --exact "Plafond par session"; ui_key ctrl+a; ui_type "0.01"; ui_key Tab; sleep 1

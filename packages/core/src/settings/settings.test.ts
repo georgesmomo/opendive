@@ -40,6 +40,46 @@ describe('interface language', () => {
   });
 });
 
+describe('autonomy levels (0.6.0)', () => {
+  it('a fresh profile is semi-autopilot, full autopilot off and never acknowledged, "this task only"', () => {
+    const s = parseSettings(undefined).settings.safety;
+    expect(s.autonomy).toBe('semi');
+    expect(s.confirm).toBe('sensitive');
+    expect(s.fullAutopilot).toEqual({ acknowledged: false, scope: 'task', autoReturnMinutes: 0, keepBlockList: true, questions: 'decide' });
+    expect(s.alwaysAllow).toEqual([]);
+    expect(s.skillsMayRaise).toBe(false);
+  });
+
+  it('an existing user keeps today\'s behaviour: a 0.5.0 file (confirm "sensitive") becomes semi-autopilot', () => {
+    const raw = { version: 1, safety: { confirm: 'sensitive', sensitiveKinds: ['delete', 'payment'], appPolicy: 'blocklist', allowedApps: [], blockedApps: ['keepassxc'], pauseOnUserInput: true, maxStepsPerTask: 80, allowShell: false } };
+    const r = parseSettings(raw);
+    expect(r.settings.safety).toMatchObject({ autonomy: 'semi', confirm: 'sensitive', sensitiveKinds: ['delete', 'payment'], maxStepsPerTask: 80, blockedApps: ['keepassxc'] });
+    expect(r.issues).toEqual([]);
+    // the caller's object is not changed
+    expect((raw.safety as Record<string, unknown>).autonomy).toBeUndefined();
+  });
+
+  it('"always" becomes supervised; "never" (chosen after a warning) becomes full autopilot until turned off', () => {
+    expect(parseSettings({ version: 1, safety: { confirm: 'always' } }).settings.safety.autonomy).toBe('supervised');
+    const never = parseSettings({ version: 1, safety: { confirm: 'never' } }).settings.safety;
+    expect(never.autonomy).toBe('full');
+    expect(never.fullAutopilot).toMatchObject({ acknowledged: true, scope: 'until-off', autoReturnMinutes: 0, keepBlockList: true });
+  });
+
+  it('keeps confirm in step with the level, and never keeps "always allow" for payment or credentials', () => {
+    const r = parseSettings({ version: 1, safety: { confirm: 'sensitive', autonomy: 'supervised', alwaysAllow: ['shell', 'payment', 'credentials', 'shell', 'action:click'] } });
+    expect(r.settings.safety.confirm).toBe('always');
+    expect(r.settings.safety.alwaysAllow).toEqual(['shell', 'action:click']);
+    expect(parseSettings({ version: 1, safety: { autonomy: 'reckless' } }).settings.safety.autonomy).toBe('semi');
+  });
+
+  it('reads back what it writes', () => {
+    const s = parseSettings({ version: 1, safety: { autonomy: 'full', confirm: 'never', fullAutopilot: { acknowledged: true, scope: 'conversation', autoReturnMinutes: 60, keepBlockList: false, questions: 'ask', since: 123, conversationId: 'abc' } } }).settings;
+    expect(parseSettings(JSON.parse(JSON.stringify(s))).settings.safety).toEqual(s.safety);
+    expect(s.safety.fullAutopilot).toMatchObject({ scope: 'conversation', autoReturnMinutes: 60, keepBlockList: false, questions: 'ask', since: 123, conversationId: 'abc' });
+  });
+});
+
 describe('defaults', () => {
   it('validate against the schema', () => {
     expect(settingsSchema.safeParse(defaultSettings()).success).toBe(true);

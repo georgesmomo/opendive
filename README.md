@@ -88,7 +88,7 @@ version history in [CHANGELOG.md](CHANGELOG.md).
 | Area | State |
 |---|---|
 | Agent loop: Act, Guide, Ask; clicking, typing, keys, scrolling, apps; page reading; progress check | **Works.** Tested with a scripted model and with real OpenAI models (`gpt-5.4-mini`, `gpt-6.1-terra`). |
-| Safety: confirmations, Stop, pause when you move the mouse, step limit, budget caps, app block list | **Works.** Tested. The app lists cannot be enforced on GNOME Wayland (no window list there). |
+| Safety: autonomy levels (supervised, semi-autopilot, full autopilot), approval cards, Stop, pause when you move the mouse, step limit, budget caps, app block list | **Works.** Tested (scripted model and real OpenAI models). The app lists cannot be enforced on GNOME Wayland (no window list there). |
 | Linux, X11 | **Works.** Reference platform. |
 | Linux, GNOME on Wayland | **Works, with limits.** The app runs through XWayland and acts through GNOME's own remote-desktop interface, with no permission dialog. Primary monitor only, see [docs/WAYLAND.md](docs/WAYLAND.md). Developed on Ubuntu with GNOME on Wayland. |
 | Other Wayland desktops (KDE Plasma, Sway, Hyprland…) | **Not supported yet.** Use an X11 session. |
@@ -175,17 +175,28 @@ screen shows. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 **You stay in control:**
 
-- **Confirmation** before sensitive actions (sending, deleting, paying, credentials, installing, publishing, system
-  settings), on by default; you can ask for confirmation of every action.
+- **Three autonomy levels**, always visible in the panel next to Act / Guide / Ask:
+  - **Supervised**: it asks before every action that changes something (looking and reading never ask).
+  - **Semi-autopilot** (default): it acts alone and asks only before sensitive actions, decided by OpenDive's own
+    rules rather than by what the model says: deleting or overwriting, sending, publishing, paying, credentials,
+    installing, system settings, and shell commands that change something. A command typed in a terminal is judged
+    once, when it runs: `ls ~` never asks, `rm -rf ~/x` asks once with the whole command on the card.
+  - **Full autopilot**: it never asks. Turned on deliberately (a warning the first time, never a default button, a
+    spoken "yes" by voice), for this task, this conversation or until you turn it off, with an optional time limit.
+    An amber strip in the panel and an amber screen edge show it is on.
+  Approval cards answer with Allow, Allow for this task, Always allow this kind (revocable in Settings → Safety, never
+  for payments or passwords) or Deny; in voice mode, "yes", "yes for the whole task" or "no".
 - **Stop** at any time: the red Stop button, `Esc` `Esc`, a global shortcut, `opendive --stop`, or "stop" said aloud
   in voice mode.
 - **Take over**: move the mouse during an action and the agent pauses; it resumes after a few idle seconds, or stays
   paused if you choose.
-- **Limits**: 50 steps per task by default, optional budget caps, password managers blocked by default, an audit log
-  of every action in the local history.
+- **Limits**: 50 steps per task by default, optional budget caps, password managers blocked by default (still
+  blocked in full autopilot unless you lift it), an audit log of every action and of the autonomy level of every task
+  in the local history. These apply at every level, full autopilot included.
 - **Prompt injection**: text read from the screen or a web page is passed to the model as data, never as
-  instructions, and sensitive actions still need your confirmation. This reduces the risk; it cannot remove it. Read
-  [SECURITY.md](SECURITY.md).
+  instructions, at every level. Below full autopilot, sensitive actions still need your confirmation; in full
+  autopilot nothing asks, so a page that fools the model can make it act. This reduces the risk; it cannot remove it.
+  Read [SECURITY.md](SECURITY.md).
 
 ## Voice
 
@@ -229,6 +240,10 @@ autonomy: confirm-sensitive
 2. Fill the report template and check the totals.
 3. Never send it: stop and show it to me.
 ```
+
+`autonomy:` maps onto the autonomy levels: `confirm-each` = supervised, `confirm-sensitive` = semi-autopilot,
+`autonomous` = full autopilot, `guide` = Guide mode. A skill can lower your level, never raise it above yours unless
+you allow it in Settings → Safety.
 
 Six built-in skills ship with the app (explain the screen, show me how, draft an email, fill a form from the
 clipboard, rename files, meeting notes). Write your own in Settings → Skills or import a folder. Guide:
@@ -308,9 +323,11 @@ that small local models do poorly at computer use today; larger tool-calling vis
 not been benchmarked here.
 
 **Is it safe to let an AI agent control my computer?**
-Safer than a naive agent, never risk-free. Sensitive actions need your confirmation, you can stop or take over at any
-moment, password managers are blocked, and every action is logged locally. Start in Guide or Ask mode, keep
-confirmations on, and do not leave it alone on accounts that matter.
+Safer than a naive agent, never risk-free. In the default semi-autopilot, sensitive actions need your confirmation;
+you can stop or take over at any moment, password managers are blocked, and every action is logged locally. Full
+autopilot removes the confirmations by design: use it for tasks you would hand to someone without watching, ideally
+"for this task only", and not on accounts that matter. Start in Guide or Ask mode, or in Supervised, to see how it
+works before you let it act alone.
 
 **What data leaves my computer?**
 Screenshots, on-screen text, your requests and, for voice, your speech, sent only to the model providers you chose.

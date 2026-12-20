@@ -42,8 +42,11 @@ export class FakeSession implements AgentSession {
   resume() {
     this.resumed++;
   }
-  confirm(id: string, approved: boolean) {
+  /** Scopes of the confirmations other than "once" (same order, `once` included). */
+  confirmScopes: string[] = [];
+  confirm(id: string, approved: boolean, scope = 'once') {
     this.confirmations.push([id, approved]);
+    this.confirmScopes.push(scope);
   }
   answer(id: string, text: string) {
     this.answers.push([id, text]);

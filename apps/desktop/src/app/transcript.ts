@@ -2,7 +2,7 @@
  * Pure view-model of the transcript: folds the `AgentEvent` stream into renderable items.
  * No React here so it is trivially testable and reusable (history window, exports).
  */
-import type { AgentEvent, AgentStatus, ToolCallInfo, UsageInfo } from '@opendive/core';
+import type { AgentEvent, AgentStatus, AutonomyLevel, ConfirmScope, ToolCallInfo, UsageInfo } from '@opendive/core';
 
 export interface UsageTotals {
   calls: number;
@@ -20,13 +20,17 @@ export type TranscriptItem =
   | { kind: 'tool'; id: string; call: ToolCallInfo; state: 'running' | 'ok' | 'failed'; result?: string; startedAt?: number; endedAt?: number }
   | { kind: 'frame'; id: string; reason: string; width: number; height: number; bytes: number }
   | { kind: 'skill'; id: string; skillId: string; name: string }
-  | { kind: 'confirmation'; id: string; call: ToolCallInfo; expiresAt?: number; state: 'pending' | 'approved' | 'denied' | 'expired' }
+  /**
+   * `key`: what "Allow for this task" / "Always allow this kind" grant; `canAlwaysAllow` false for
+   * payment and credentials; `scope`: how far the approval went.
+   */
+  | { kind: 'confirmation'; id: string; call: ToolCallInfo; expiresAt?: number; state: 'pending' | 'approved' | 'denied' | 'expired'; key?: string; canAlwaysAllow?: boolean; autonomy?: AutonomyLevel; scope?: ConfirmScope }
   | { kind: 'question'; id: string; text: string; choices?: string[]; state: 'pending' | 'answered'; answer?: string }
   | { kind: 'takeover'; id: string; by: 'mouse' | 'keyboard'; state: 'active' | 'resolved' | 'stopped' | 'ended'; /** Automatic resume time (epoch ms), null = waits for Resume. */ resumeAt?: number | null }
   | { kind: 'blocked'; id: string; reason: string }
   | { kind: 'error'; id: string; message: string; recoverable: boolean; handled?: boolean }
   | { kind: 'usage'; id: string; usage: UsageTotals }
-  | { kind: 'done'; id: string; summary: string; steps: number; durationMs: number; usage: UsageTotals };
+  | { kind: 'done'; id: string; summary: string; steps: number; durationMs: number; usage: UsageTotals; autonomy?: AutonomyLevel };
 
 export interface TranscriptState {
   items: TranscriptItem[];
@@ -148,12 +152,19 @@ export function reduceEvent(s: TranscriptState, e: AgentEvent): TranscriptState 
     case 'skill-activated':
       return { ...s, items: [...s.items, { kind: 'skill', id: `skill-${seq}`, skillId: e.skillId, name: e.name }], seq };
     case 'confirmation-request':
-      return { ...s, items: [...s.items, { kind: 'confirmation', id: e.id, call: e.call, expiresAt: e.expiresAt, state: 'pending' }], seq };
+      return {
+        ...s,
+        items: [...s.items, {
+          kind: 'confirmation', id: e.id, call: e.call, expiresAt: e.expiresAt, state: 'pending',
+          ...(e.key ? { key: e.key } : {}), ...(e.canAlwaysAllow !== undefined ? { canAlwaysAllow: e.canAlwaysAllow } : {}), ...(e.autonomy ? { autonomy: e.autonomy } : {}),
+        }],
+        seq,
+      };
     case 'confirmation-resolved': {
       const items = patchLast(
         s.items,
         (i): i is Extract<TranscriptItem, { kind: 'confirmation' }> => i.kind === 'confirmation' && i.id === e.id,
-        (i) => ({ ...i, state: e.approved ? 'approved' : 'denied' }),
+        (i) => ({ ...i, state: e.approved ? 'approved' : 'denied', ...(e.scope ? { scope: e.scope } : {}) }),
       );
       return { ...s, items, seq };
     }
@@ -184,7 +195,7 @@ export function reduceEvent(s: TranscriptState, e: AgentEvent): TranscriptState 
       }
       return {
         ...s,
-        items: [...items, { kind: 'done', id: `done-${seq}`, summary: e.summary, steps: e.steps, durationMs: e.durationMs, usage: s.usage }],
+        items: [...items, { kind: 'done', id: `done-${seq}`, summary: e.summary, steps: e.steps, durationMs: e.durationMs, usage: s.usage, ...(e.autonomy ? { autonomy: e.autonomy } : {}) }],
         usage: emptyUsage(),
         seq,
       };
@@ -207,10 +218,10 @@ export function markQuestionAnswered(s: TranscriptState, id: string, answer: str
 }
 
 /** Mark a confirmation resolved locally, so the card reacts instantly. */
-export function markConfirmationResolved(s: TranscriptState, id: string, approved: boolean): TranscriptState {
+export function markConfirmationResolved(s: TranscriptState, id: string, approved: boolean, scope?: ConfirmScope): TranscriptState {
   return {
     ...s,
-    items: s.items.map((i) => (i.kind === 'confirmation' && i.id === id && i.state === 'pending' ? { ...i, state: approved ? ('approved' as const) : ('denied' as const) } : i)),
+    items: s.items.map((i) => (i.kind === 'confirmation' && i.id === id && i.state === 'pending' ? { ...i, state: approved ? ('approved' as const) : ('denied' as const), ...(approved && scope && scope !== 'once' ? { scope } : {}) } : i)),
   };
 }
 

@@ -807,3 +807,120 @@ describe('conversation mode ("Switch to voice")', () => {
     expect(t.events).toContainEqual({ type: 'error', code: 'device', message: 'device unplugged' });
   });
 });
+
+describe('conversation mode: an unfinished request waits for its continuation', () => {
+  const tail = { echoTailMs: 20 };
+  const sleepMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it('"… lancer Firefox et..." then "Fais la recherche…" within the window: ONE request, both parts', async () => {
+    const t = setup({ trigger: 'push-to-talk', bargeIn: false }, tail);
+    t.stt.texts.set(1, 'Est-ce que tu peux lancer Firefox et...');
+    t.stt.texts.set(2, 'Fais la recherche sur les horaires du musée.');
+    await t.voice.startConversation!();
+    t.audio.utter(900, 1);
+    await until(() => t.stt.calls === 1);
+    await sleepMs(300); // the user's pause
+    expect(t.session.sends).toHaveLength(0); // held, not sent
+    expect(t.events.some((e) => e.type === 'final')).toBe(false); // nor shown as sent
+    t.audio.utter(1200, 2);
+    await until(() => t.session.sends.length === 1);
+    await sleepMs(1700); // nothing else goes out afterwards
+    expect(t.session.sends.map((s) => s.text)).toEqual(['Est-ce que tu peux lancer Firefox et fais la recherche sur les horaires du musée.']);
+    expect(t.events.filter((e) => e.type === 'final')).toEqual([{ type: 'final', text: 'Est-ce que tu peux lancer Firefox et fais la recherche sur les horaires du musée.' }]);
+  });
+
+  it('the window ends while the user speaks again: waits for that utterance and joins it', async () => {
+    const t = setup({ trigger: 'push-to-talk', bargeIn: false }, { ...tail, continuationHoldMs: 200 });
+    t.stt.texts.set(1, 'Open Firefox and');
+    t.stt.texts.set(2, 'search for the museum opening hours.');
+    await t.voice.startConversation!();
+    t.audio.utter(800, 1);
+    await until(() => t.stt.calls === 1);
+    t.audio.emitSpeechStart(); // speaking again
+    await sleepMs(400); // longer than the window
+    expect(t.session.sends).toHaveLength(0);
+    t.audio.utter(1500, 2);
+    await until(() => t.session.sends.length === 1);
+    expect(t.session.sends[0]!.text).toBe('Open Firefox and search for the museum opening hours.');
+  });
+
+  it('nothing follows: the first part goes out alone after the window, never later than 1.5 s', async () => {
+    // even a configured window above the cap waits 1.5 s at most
+    const t = setup({ trigger: 'push-to-talk', bargeIn: false }, { ...tail, continuationHoldMs: 5000 });
+    t.stt.texts.set(1, 'Ouvre Firefox et euh');
+    await t.voice.startConversation!();
+    t.audio.utter(800, 1);
+    await until(() => t.stt.calls === 1);
+    const t0 = Date.now();
+    await vi.waitFor(() => expect(t.session.sends).toHaveLength(1), { timeout: 2500, interval: 5 });
+    const waited = Date.now() - t0;
+    expect(waited).toBeGreaterThanOrEqual(1400);
+    expect(waited).toBeLessThanOrEqual(1600);
+    expect(t.session.sends[0]!.text).toBe('Ouvre Firefox et euh');
+    expect(t.events).toContainEqual({ type: 'final', text: 'Ouvre Firefox et euh' });
+  });
+
+  it('the next utterance is not a continuation (noise, nothing transcribed): the held part goes out right after it', async () => {
+    const t = setup({ trigger: 'push-to-talk', bargeIn: false }, { ...tail, continuationHoldMs: 200 });
+    t.stt.texts.set(1, 'Mach Firefox auf und');
+    await t.voice.startConversation!();
+    t.audio.utter(800, 1);
+    await until(() => t.stt.calls === 1);
+    t.audio.emitSpeechStart();
+    await sleepMs(350);
+    t.audio.utter(600, 9); // transcribes to nothing
+    await until(() => t.session.sends.length === 1);
+    expect(t.session.sends[0]!.text).toBe('Mach Firefox auf und');
+  });
+
+  it('a complete sentence is not delayed at all', async () => {
+    const t = setup({ trigger: 'push-to-talk', bargeIn: false }, tail);
+    t.stt.texts.set(1, 'Est-ce que tu peux lancer Firefox ?');
+    t.stt.texts.set(2, 'Open Firefox');
+    await t.voice.startConversation!();
+    t.audio.utter(900, 1);
+    await until(() => t.stt.calls === 1);
+    const t0 = Date.now();
+    await until(() => t.session.sends.length === 1);
+    expect(Date.now() - t0).toBeLessThan(100);
+    t.session.setStatus('idle');
+    t.audio.utter(700, 2); // no punctuation, no conjunction: complete too
+    await until(() => t.stt.calls === 2);
+    const t1 = Date.now();
+    await until(() => t.session.sends.length === 2);
+    expect(Date.now() - t1).toBeLessThan(100);
+    expect(t.events.some((e) => e.type === 'notice' && e.code === 'continuation')).toBe(false);
+  });
+
+  it('"stop" after a held part drops it; leaving the mode drops a held part too', async () => {
+    const t = setup({ trigger: 'push-to-talk', bargeIn: false }, { ...tail, continuationHoldMs: 300 });
+    t.stt.texts.set(1, 'Open Firefox and');
+    t.stt.texts.set(2, 'stop');
+    await t.voice.startConversation!();
+    t.audio.utter(800, 1);
+    await until(() => t.stt.calls === 1);
+    t.audio.utter(500, 2);
+    await until(() => t.stt.calls === 2);
+    await sleepMs(500);
+    expect(t.session.sends).toHaveLength(0);
+    t.audio.utter(800, 1);
+    await until(() => t.stt.calls === 3);
+    await t.voice.stopConversation!();
+    await sleepMs(500);
+    expect(t.session.sends).toHaveLength(0);
+  });
+
+  it('outside the conversation mode (tap to talk) nothing is held', async () => {
+    const t = setup({ trigger: 'push-to-talk' });
+    t.stt.texts.set(7, 'open firefox and');
+    await t.voice.start();
+    t.voice.pttDown();
+    await until(() => t.audio.capturing);
+    for (let i = 0; i < 4; i++) t.audio.emitRaw(pcmChunkFromInt16(new Int16Array(1600).fill(7), 16000));
+    t.voice.pttUp();
+    await until(() => t.stt.calls === 1);
+    const t0 = Date.now();
+    await until(() => t.session.sends.length === 1);
+    expect(Date.now() - t0).toBeLessThan(100);
+  });
+});

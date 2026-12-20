@@ -152,6 +152,7 @@ export function parseSettings(raw: unknown): ParseResult {
   const defaults = defaultSettings();
   try {
     const migrated = migrateSettings(raw);
+    deriveAutonomy(migrated.data);
     const issues = [...migrated.issues];
     const fixed = coerce(settingsSchema, migrated.data, defaults, '', issues) as Settings;
     normalise(fixed, issues);
@@ -167,8 +168,39 @@ export function parseSettings(raw: unknown): ParseResult {
   }
 }
 
+/**
+ * Autonomy levels (0.6.0): a file written before them only has `safety.confirm`. It keeps its exact
+ * behaviour: `sensitive` (the default, almost everyone) → semi-autopilot, `always` → supervised,
+ * `never` (the user turned confirmations off on purpose, after a warning) → full autopilot until
+ * turned off, warning counted as read. Runs before the walk, which would fill the default instead.
+ */
+function deriveAutonomy(data: Record<string, unknown>): void {
+  if (!isPlainObject(data.safety) || data.safety.autonomy !== undefined) return;
+  // a copy: the caller's object is never changed
+  const safety: Record<string, unknown> = { ...data.safety };
+  data.safety = safety;
+  const confirm = safety.confirm;
+  if (confirm === 'always') safety.autonomy = 'supervised';
+  else if (confirm === 'never') {
+    safety.autonomy = 'full';
+    if (safety.fullAutopilot === undefined) {
+      safety.fullAutopilot = { acknowledged: true, scope: 'until-off', autoReturnMinutes: 0, keepBlockList: true, questions: 'decide' };
+    }
+  } else if (confirm === 'sensitive') safety.autonomy = 'semi';
+}
+
 /** Cross-field repairs that a per-field schema cannot express. */
 function normalise(s: Settings, issues: string[]): void {
+  // `confirm` mirrors the level (older versions read only `confirm`).
+  const level = s.safety.autonomy ?? 'semi';
+  s.safety.autonomy = level;
+  s.safety.confirm = level === 'supervised' ? 'always' : level === 'full' ? 'never' : 'sensitive';
+  // "Always allow" never keeps payment or credentials, nor duplicates.
+  if (s.safety.alwaysAllow) {
+    const kept = [...new Set(s.safety.alwaysAllow.filter((k) => k && k !== 'payment' && k !== 'credentials'))];
+    if (kept.length !== s.safety.alwaysAllow.length) issues.push('safety.alwaysAllow: payment, credentials and duplicates removed');
+    s.safety.alwaysAllow = kept;
+  }
   // Interface language: "system" was the default until 0.4.1 (French on a French desktop). The
   // interface is English by default now; a "system" the user never picked becomes English, once
   // (a deliberate choice carries `languageSet` and is never touched).

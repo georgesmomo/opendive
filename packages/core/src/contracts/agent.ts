@@ -1,7 +1,7 @@
 /**
  * Public surface of an agent session, consumed by the UI (panel, overlay) and by the voice layer.
  */
-import type { AgentMode, ModelBinding } from './settings';
+import type { AgentMode, AutonomyLevel, ModelBinding } from './settings';
 import type { Unsubscribe } from './platform';
 
 export type AgentStatus =
@@ -32,7 +32,17 @@ export interface ToolCallInfo {
    */
   targetLabels?: ToolTargetLabels;
   sensitive?: { kind: string; reason: string };
+  /**
+   * Additive (0.6.0): the command line this call runs (Enter in a terminal) or types and will run
+   * (supervised: one card covers typing and running it). Present only in a shell context.
+   */
+  commandLine?: string;
+  /** Additive (0.6.0): the app the action lands in, when known. */
+  app?: string;
 }
+
+/** How far an approval goes (additive, 0.6.0): this action, the rest of the task, or for good. */
+export type ConfirmScope = 'once' | 'task' | 'always';
 
 export interface UsageInfo {
   role: 'orchestrator' | 'vision' | 'fast' | 'realtime' | 'stt' | 'tts';
@@ -55,8 +65,22 @@ export type AgentEvent =
   | { type: 'tool-call'; call: ToolCallInfo }
   | { type: 'tool-result'; id: string; ok: boolean; summary: string }
   | { type: 'frame'; frameId: string; reason: 'changed' | 'after-action' | 'requested' | 'interval' | 'initial'; width: number; height: number; bytes: number }
-  | { type: 'confirmation-request'; id: string; call: ToolCallInfo; expiresAt?: number }
-  | { type: 'confirmation-resolved'; id: string; approved: boolean }
+  | {
+      type: 'confirmation-request'; id: string; call: ToolCallInfo; expiresAt?: number;
+      /**
+       * Additive (0.6.0): the permission key "Allow for this task" / "Always allow this kind" grant
+       * (`shell`, `delete`, `action:click`…), whether "Always allow" is offered (never for payment or
+       * credentials), and the autonomy level that asked.
+       */
+      key?: string; canAlwaysAllow?: boolean; autonomy?: AutonomyLevel;
+    }
+  | { type: 'confirmation-resolved'; id: string; approved: boolean; scope?: ConfirmScope }
+  /**
+   * Additive (0.6.0): the autonomy level in force for the task that starts (`reason: 'task-start'`,
+   * recorded in the audit log), or full autopilot going back to semi-autopilot by itself: the host
+   * applies it to the settings (`reason` = why).
+   */
+  | { type: 'autonomy'; level: AutonomyLevel; user: AutonomyLevel; source: 'user' | 'skill'; reason: 'task-start' | 'task-ended' | 'conversation-ended' | 'time' }
   /** The agent asks the human something (missing parameter, ambiguity). */
   | { type: 'question'; id: string; text: string; choices?: string[] }
   | { type: 'takeover'; by: 'mouse' | 'keyboard' }
@@ -81,6 +105,8 @@ export type AgentEvent =
        * `stalled` = no progress for many steps (the summary is the model's final report).
        */
       reason?: 'stalled';
+      /** Additive (0.6.0): the autonomy level the task ran at. */
+      autonomy?: AutonomyLevel;
     };
 
 export interface SendOptions {
@@ -102,7 +128,8 @@ export interface AgentSession {
   resume(): void;
   /** Additive, optional: keep a takeover pause until Resume is clicked (cancels the automatic resume). */
   stayPaused?(): void;
-  confirm(id: string, approved: boolean): void;
+  /** `scope` (additive, 0.6.0, default `once`): also allow this kind for the rest of the task, or for good (the host saves `always` in the settings). */
+  confirm(id: string, approved: boolean, scope?: ConfirmScope): void;
   /** `via` (additive, 0.3.1): how the answer was given; the `user-message` it produces carries it. */
   answer(id: string, text: string, opts?: { via?: 'voice' | 'text' }): void;
   on(cb: (e: AgentEvent) => void): Unsubscribe;

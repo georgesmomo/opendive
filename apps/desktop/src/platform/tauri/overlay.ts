@@ -13,7 +13,7 @@ const HIDE_DELAY_MS = 1500;
 
 export interface OverlayController extends OverlayApi {
   /** Screen-edge "agent is acting" indication. */
-  setActing(active: boolean): Promise<void>;
+  setActing(active: boolean, opts?: { autopilot?: boolean; label?: string }): Promise<void>;
 }
 
 export function createOverlayApi(): OverlayController {
@@ -65,10 +65,10 @@ export function createOverlayApi(): OverlayController {
       await emitToWindow(OVERLAY, EV.overlayClear, ids ? { ids } : {});
       scheduleHide();
     },
-    async setActing(active: boolean) {
+    async setActing(active: boolean, opts?: { autopilot?: boolean; label?: string }) {
       acting = active;
       if (active) await ensureShown();
-      await emitToWindow(OVERLAY, EV.overlayActing, { active });
+      await emitToWindow(OVERLAY, EV.overlayActing, { active, autopilot: !!opts?.autopilot, ...(opts?.label ? { label: opts.label } : {}) });
       if (!active) scheduleHide();
     },
   };

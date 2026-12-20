@@ -25,8 +25,9 @@ import { createProvider } from './lib/providers';
 import { useServices } from './lib/services';
 import { errMessage, getShell } from './lib/shell';
 import { useShortcutRegistration } from './lib/shortcutRegistration';
+import { AutonomySection } from './SafetyPage';
 
-export const STEPS = ['welcome', 'provider', 'key', 'test', 'models', 'permissions', 'shortcuts', 'done'] as const;
+export const STEPS = ['welcome', 'provider', 'key', 'test', 'models', 'permissions', 'autonomy', 'shortcuts', 'done'] as const;
 export type StepId = (typeof STEPS)[number];
 
 const STEP_KEY = 'opendive.onboarding.step';
@@ -477,6 +478,12 @@ export function GetStartedPage() {
         )}
         {step === 'models' && <ModelsStep />}
         {step === 'permissions' && <PermissionsStep />}
+        {step === 'autonomy' && (
+          <div className="space-y-3" data-testid="onboarding-autonomy">
+            <p className="text-sm text-dim">{t('getStarted.autonomy.intro')}</p>
+            <AutonomySection compact />
+          </div>
+        )}
         {step === 'shortcuts' && <ShortcutsStep />}
         {step === 'done' && <Done onRestart={restart} />}
       </section>

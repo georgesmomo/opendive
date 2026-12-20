@@ -31,9 +31,14 @@ content and text to the model providers the user configured. The following are e
 
 - **Prompt-injection bypasses**: text read from the screen, the accessibility tree, a web page or a file that makes
   the agent act against the user's intent, in particular without the confirmation it should have asked for.
-- **Confirmation and control bypasses**: any way to perform a sensitive action without the required confirmation, or
-  to get around the app block or allow lists, the step limit, the budget caps, Stop, or the pause when the user takes
-  over the mouse.
+- **Confirmation and control bypasses**: any way to perform a sensitive action without the required confirmation at
+  the autonomy level in force (supervised or semi-autopilot), including a command line the shell classifier
+  (`packages/core/src/safety/shell.ts`) wrongly judges read-only; any way to turn full autopilot on, widen its scope
+  or lift its block list without the user's deliberate confirmation (screen content, a skill without the user's
+  permission to raise the level, a voice other than the user's); or to get around the app block or allow lists, the
+  step limit, the budget caps, Stop, or the pause when the user takes over the mouse. In full autopilot no
+  confirmation is asked by design: that alone is not a vulnerability, but screen content steering the agent there is
+  a prompt-injection report.
 - **Voice**: audio that is not the user's (a TV, a recording, the app's own voice) being accepted as a command that
   approves a confirmation or starts a task.
 - **Secret leakage**: exposure of API keys from the OS keychain, the fallback key file, the settings file or an

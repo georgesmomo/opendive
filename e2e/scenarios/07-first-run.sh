@@ -54,6 +54,9 @@ seek() { UI_SEEK_MAX_Y=$((S_Y + S_HEIGHT - 10)) ui_seek $((S_X + S_WIDTH / 2 + 1
 shot 11-models-picked
 seek "Suivant"     # → Permissions
 shot 12-permissions
+seek "Suivant"     # → Autonomy
+ui_wait 10 "${S_IN[@]}" --role radio "Semi-pilote automatique" >/dev/null && pass "autonomy step offers the three levels" || fail "no autonomy step"
+shot 12b-autonomy
 seek "Suivant"     # → Shortcuts
 shot 13-shortcuts
 seek "Terminer"

@@ -80,6 +80,8 @@ struct TrayItems {
     always_on_top: CheckMenuItem<tauri::Wry>,
     mode_menu: Submenu<tauri::Wry>,
     modes: Vec<(String, CheckMenuItem<tauri::Wry>)>,
+    autonomy_menu: Submenu<tauri::Wry>,
+    autonomies: Vec<(String, CheckMenuItem<tauri::Wry>)>,
     pause: MenuItem<tauri::Wry>,
     stop: MenuItem<tauri::Wry>,
     settings: MenuItem<tauri::Wry>,
@@ -88,6 +90,8 @@ struct TrayItems {
     lang: &'static str,
     panel_visible: bool,
     paused: bool,
+    /// Autonomy level the panel reported ("supervised" / "semi" / "full").
+    autonomy: String,
 }
 
 /// Tray menu labels in the interface language (`general.language`; `system` = the desktop's): the
@@ -166,6 +170,10 @@ pub fn tray_sync_language<R: Runtime>(app: &AppHandle<R>) {
     let _ = t.always_on_top.set_text(tray_label(lang, "always_on_top"));
     let _ = t.mode_menu.set_text(tray_label(lang, "mode"));
     for (id, item) in &t.modes {
+        let _ = item.set_text(tray_label(lang, id));
+    }
+    let _ = t.autonomy_menu.set_text(tray_label(lang, "autonomy"));
+    for (id, item) in &t.autonomies {
         let _ = item.set_text(tray_label(lang, id));
     }
     let _ = t
@@ -1339,6 +1347,7 @@ pub fn overlay_geometry<R: Runtime>(app: AppHandle<R>) -> CmdResult<OverlayGeome
 // ───────────────────────────── tray ─────────────────────────────
 
 const MODES: [(&str, &str); 3] = [("act", "Act"), ("guide", "Guide"), ("ask", "Ask")];
+const AUTONOMIES: [&str; 3] = ["supervised", "semi", "full"];
 
 /// "OpenDive 0.2.0": the tray's tooltip and the disabled first line of its menu; development builds
 /// say so ("OpenDive 0.2.0 (dev)").
@@ -1388,6 +1397,27 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .map(|(_, c)| c as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
         .collect();
     let mode_menu = Submenu::with_id_and_items(app, "mode", l("mode"), true, &mode_refs)?;
+    // Autonomy: supervised / semi-autopilot / full autopilot (full asks in the panel before it turns on)
+    let autonomies: Vec<(String, CheckMenuItem<tauri::Wry>)> = AUTONOMIES
+        .iter()
+        .map(|id| {
+            CheckMenuItem::with_id(
+                app,
+                format!("autonomy:{id}"),
+                l(id),
+                true,
+                *id == "semi",
+                None::<&str>,
+            )
+            .map(|c| (id.to_string(), c))
+        })
+        .collect::<tauri::Result<_>>()?;
+    let autonomy_refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = autonomies
+        .iter()
+        .map(|(_, c)| c as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
+        .collect();
+    let autonomy_menu =
+        Submenu::with_id_and_items(app, "autonomy", l("autonomy"), true, &autonomy_refs)?;
     let pause = MenuItem::with_id(app, "pause", l("pause"), false, None::<&str>)?;
     let stop = MenuItem::with_id(app, "stop", l("stop"), false, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", l("settings"), true, None::<&str>)?;
@@ -1405,6 +1435,7 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &toggle,
             &always_on_top,
             &mode_menu,
+            &autonomy_menu,
             &sep1,
             &pause,
             &stop,
@@ -1473,6 +1504,29 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                         serde_json::json!({ "action": "stop" }),
                     );
                 }
+                m if m.starts_with("autonomy:") => {
+                    let level = &m[9..];
+                    // the check mark follows the setting the panel reports back (full may be cancelled)
+                    let current = state(app)
+                        .tray
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .as_ref()
+                        .map(|t| t.autonomy.clone())
+                        .unwrap_or_else(|| "semi".into());
+                    let _ = tray_apply(
+                        app,
+                        &TrayState {
+                            autonomy: Some(current),
+                            ..Default::default()
+                        },
+                    );
+                    let _ = app.emit_to(
+                        PANEL,
+                        EV_TRAY_ACTION,
+                        serde_json::json!({ "action": "autonomy", "level": level }),
+                    );
+                }
                 m if m.starts_with("mode:") => {
                     let mode = &m[5..];
                     let _ = tray_apply(
@@ -1500,6 +1554,8 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         always_on_top,
         mode_menu,
         modes,
+        autonomy_menu,
+        autonomies,
         pause,
         stop,
         settings,
@@ -1507,6 +1563,7 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         lang,
         panel_visible: true,
         paused: false,
+        autonomy: "semi".into(),
     });
     Ok(())
 }
@@ -1551,6 +1608,8 @@ pub struct TrayState {
     /// A task is running (enables Pause/Stop).
     pub acting: Option<bool>,
     pub paused: Option<bool>,
+    /// Autonomy level in force ("supervised" / "semi" / "full").
+    pub autonomy: Option<String>,
 }
 
 fn tray_apply<R: Runtime>(app: &AppHandle<R>, s: &TrayState) -> CmdResult<()> {
@@ -1562,6 +1621,12 @@ fn tray_apply<R: Runtime>(app: &AppHandle<R>, s: &TrayState) -> CmdResult<()> {
     if let Some(mode) = &s.mode {
         for (id, item) in &t.modes {
             item.set_checked(id == mode)?;
+        }
+    }
+    if let Some(level) = &s.autonomy {
+        t.autonomy = level.clone();
+        for (id, item) in &t.autonomies {
+            item.set_checked(id == level)?;
         }
     }
     if let Some(acting) = s.acting {
@@ -1871,6 +1936,10 @@ mod tests {
             "act",
             "guide",
             "ask",
+            "autonomy",
+            "supervised",
+            "semi",
+            "full",
             "pause",
             "resume",
             "stop",

@@ -5,11 +5,11 @@
  *  - Tauri:   thin adapter over `platform/tauri/shell.ts` (native bridge, finished by the integration lot)
  *  - Browser: no native windows; "settings" opens a tab and navigates it through the bus
  */
-import type { AgentMode, Unsubscribe } from '@opendive/core';
+import type { AgentMode, AutonomyLevel, Unsubscribe } from '@opendive/core';
 import { getBus, type SettingsPageId } from './bus';
 import { isTauri } from './window-kind';
 
-export type TrayAction = { action: 'mode'; mode: AgentMode } | { action: 'pause' | 'resume' | 'stop' };
+export type TrayAction = { action: 'mode'; mode: AgentMode } | { action: 'autonomy'; level: AutonomyLevel } | { action: 'pause' | 'resume' | 'stop' };
 
 export interface AppShell {
   readonly native: boolean;
@@ -30,7 +30,7 @@ export interface AppShell {
   };
   openSettings(page?: SettingsPageId): Promise<void>;
   tray: {
-    setState(s: { mode?: AgentMode; acting?: boolean; paused?: boolean }): Promise<void>;
+    setState(s: { mode?: AgentMode; acting?: boolean; paused?: boolean; autonomy?: AutonomyLevel }): Promise<void>;
     onAction(cb: (a: TrayAction) => void): Unsubscribe;
   };
   takeover: { start(): Promise<void>; stop(): Promise<void>; cancelAction(): Promise<void> };

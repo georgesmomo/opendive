@@ -19,6 +19,8 @@
 #   handsfree hands-free trigger: two requests in a row, each transcribed, answered and spoken,
 #             back to listening after each answer.
 #   mono44    the microphone delivers 44.1 kHz mono.
+#   split     hands-free (conversation mode): "Est-ce que tu peux lancer Firefox et...", a pause,
+#             "Fais la recherche sur la capitale de l'Italie." → ONE user message with both parts.
 #   click     as normal, but the turn starts with a real pointer click on the mic button (e2e/lib/ui.sh).
 #   coldstart the laptop mic's start-up transient (340 ms at full scale + decaying offset) right
 #             before the request, second tap before the end of speech (the user's first take).
@@ -54,7 +56,7 @@ WAV="$TSX $E2E_ROOT/e2e/lib/wav-tool.ts"
 CASE="${E2E_CASE:-normal}"
 STT="${E2E_STT_MODEL:-whisper-1}"
 export E2E_STT_MODEL="$STT" E2E_TTS_MODEL="${E2E_TTS_MODEL:-tts-1}"
-[[ "$CASE" == handsfree ]] && export E2E_VOICE_TRIGGER=hands-free
+[[ "$CASE" == handsfree || "$CASE" == split ]] && export E2E_VOICE_TRIGGER=hands-free
 [[ "$CASE" == wakeword ]] && export E2E_VOICE_TRIGGER=wake-word
 # Lot V3 cases (e2e/lib/voice-noisy-cases.sh): seeded settings and mock-agent timing, before the app starts.
 case "$CASE" in
@@ -84,6 +86,12 @@ case "$CASE" in
   wakeword) $WAV silence "$OUT/room.wav" --secs 3 --noise-db -41 --burst-db -25 >"$OUT/in.json"
         $WAV shape "$FX/fr-wake-calcul.wav" "$OUT/req.wav" --rate 48000 --channels 2 --gain-db -6 --noise-db -41 --lead-ms 200 --trail-ms 1800 >>"$OUT/in.json"
         $WAV concat "$OUT/in-1.wav" "$OUT/room.wav" "$OUT/req.wav" >>"$OUT/in.json" ;;
+  # One request said in two breaths: "Est-ce que tu peux lancer Firefox et..." , a pause of
+  # E2E_SPLIT_PAUSE_MS (900 ms of room noise after the TTS's own tail), "Fais la recherche sur la
+  # capitale de l'Italie." (fixtures: OpenAI tts-1 / alloy).
+  split) $WAV shape "$FX/fr-split-1.wav" "$OUT/part-1.wav" --rate 48000 --channels 2 --gain-db -6 --noise-db -45 --lead-ms 300 --trail-ms "${E2E_SPLIT_PAUSE_MS:-900}" >"$OUT/in.json"
+        $WAV shape "$FX/fr-split-2.wav" "$OUT/part-2.wav" --rate 48000 --channels 2 --gain-db -6 --noise-db -45 --lead-ms 0 --trail-ms 1800 >>"$OUT/in.json"
+        $WAV concat "$OUT/in-1.wav" "$OUT/part-1.wav" "$OUT/part-2.wav" >>"$OUT/in.json" ;;
   coldstart) $WAV coldstart "$OUT/cold.wav" --sat-ms 340 --polarity 1 --tau-ms 190 --total-ms 1300 --noise-db -45 >"$OUT/in.json"
         $WAV shape "$FX/fr-calcul.wav" "$OUT/req.wav" --rate 48000 --channels 2 --gain-db -6 --noise-db -45 --lead-ms 100 --trail-ms 250 >>"$OUT/in.json"
         $WAV concat "$OUT/in-1.wav" "$OUT/cold.wav" "$OUT/req.wav" >>"$OUT/in.json" ;;
@@ -386,6 +394,44 @@ case "$CASE" in
     source "$E2E_ROOT/e2e/lib/voice-noisy-cases.sh"
     noisy_case
     ;;
+  split)
+    # Conversation mode (hands-free trigger): one request spoken in two parts with a pause after
+    # "et..." must reach the agent as ONE user message holding both parts (two STT requests).
+    for _ in $(seq 40); do grep -q "webview\[panel/voice\]: state armed" "$OUT/app.log" && break; sleep 0.25; done
+    sleep 1
+    shot 0-armed
+    grep -q "webview\[panel/voice\]: state armed" "$OUT/app.log" && pass "split: listening (armed)" || fail "split: never armed"
+    rig_say "$OUT/in-1.wav"
+    shot 1-b-after-speech
+    got=0
+    for _ in $(seq 120); do (( $(count_audit user-message) >= 1 )) && { got=1; break; }; sleep 0.25; done
+    (( got )) && pass "split: a user message arrived" || fail "split: no user message"
+    # long enough for a second (wrong) message to arrive if the parts were not joined
+    sleep 5
+    NU=$(count_audit user-message)
+    (( NU == 1 )) && pass "split: exactly ONE user message for the two parts" || fail "split: $NU user messages (expected 1)"
+    U="$(audit user-message | head -1 | cut -f2-)"
+    log "split user message: $U"
+    why="$(textcheck "$U" "lancer" "firefox|fairfox|fire fox|faire fox" "recherche" "capitale|italie")" && pass "split: the message holds both parts ($U)" || fail "split: a part is missing: $why ($U)"
+    (( $(stt_count) == 2 )) && pass "split: two utterances, two STT requests" || fail "split: $(stt_count) STT requests (expected 2)"
+    grep -q "notice continuation: Request sounds unfinished" "$OUT/app.log" && pass "split: the first part was held (app log)" || fail "split: no 'held' notice in the app log"
+    grep -q "notice continuation: Held request joined" "$OUT/app.log" && pass "split: joined with its continuation (app log)" || fail "split: no 'joined' notice in the app log"
+    got=0
+    for _ in $(seq 240); do (( $(count_audit assistant-message) >= 1 )) && { got=1; break; }; sleep 0.25; done
+    if (( got )); then
+      A="$(audit assistant-message | tail -1 | cut -f2-)"
+      why="$(textcheck "$A" "rome")" && pass "split: agent answered ($A)" || fail "split: unexpected answer: $why ($A)"
+    else
+      fail "split: no answer"
+    fi
+    settle 1.5
+    shot 2-c-answered
+    for _ in $(seq 160); do
+      awk '/webview\[panel\/voice\]: state speaking/{c++} c>=1 && /webview\[panel\/voice\]: state armed/{f=1} END{exit !f}' "$OUT/app.log" && break
+      sleep 0.25
+    done
+    shot 3-listening-again
+    ;;
   handsfree)
     ANSWER_HINT[1]="quarante deux|42" ANSWER_HINT[2]="rome"
     # Hands-free starts listening by itself when the panel starts (a click on the mic would stop it).
@@ -441,6 +487,8 @@ if [[ "$CASE" != silence && "$CASE" != task-* && "$CASE" != noise-60 && "$CASE" 
   # second answer: "capitale" rather than "Rome" (Whisper heard the synthetic "Rome" as "Omm" once)
   WANT=("quarante deux|42"); [[ "$CASE" == handsfree || "$CASE" == conversation || "$CASE" == noisy-* || "$CASE" == busy-drop ]] && WANT+=("capitale")
   [[ "$CASE" == settings ]] && WANT=("bonjour|assistant")
+  # (a short answer: Whisper heard "La capitale de l'Italie est Rome." as "CAPITALITARIA.ROM" once)
+  [[ "$CASE" == split ]] && WANT=("capitale|italie|rome|rom")
   if [[ "$CASE" == settings ]]; then
     # long mostly-silent recording: Whisper invents text after the phrase; only its start matters
     [[ "${BACK,,}" == *"bonjour, je suis votre assistant"* ]] && pass "voice test heard on the speaker (round-trip starts with the test phrase)" || fail "voice test phrase not heard: $BACK"
@@ -460,7 +508,7 @@ sleep 3
 LINKS="$(pw-dump 2>/dev/null | python3 -I "$E2E_ROOT/e2e/lib/pw_links.py" "$APP_PID" | sort -u)"
 log "links after the answer: $(echo "$LINKS" | tr '\n' ';')"
 echo "$LINKS" | grep -q "alsa_input\|alsa_output" && fail "the app is linked to a REAL device" || pass "the app is linked to rig nodes only"
-if [[ "$CASE" != handsfree && "$CASE" != isolation-ui ]]; then # (isolation-ui: the requests it speaks are being answered)
+if [[ "$CASE" != handsfree && "$CASE" != split && "$CASE" != isolation-ui ]]; then # (isolation-ui: the requests it speaks are being answered)
   echo "$LINKS" | grep -q "^out " && fail "output stream still open while idle" || pass "output stream released when idle"
 fi
 unset OAK

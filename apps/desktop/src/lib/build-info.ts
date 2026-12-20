@@ -157,6 +157,8 @@ export interface ReportExtras {
   /** Interface language in use (`en`, `fr`). */
   language?: string | null;
   logPath?: string | null;
+  /** Autonomy level in force (`supervised`, `semi`, `full`, with its scope). */
+  autonomy?: string | null;
 }
 
 /**
@@ -179,6 +181,7 @@ export function formatReport(info: BuildInfo, x: ReportExtras = {}): string {
     rows.push(['Tauri', r.tauriVersion]);
   }
   if (x.language) rows.push(['Language', x.language]);
+  if (x.autonomy) rows.push(['Autonomy', x.autonomy]);
   if (x.logPath) rows.push(['Log file', anonymizePath(x.logPath)]);
   const width = Math.max(...rows.map(([k]) => k.length));
   return [`${info.name} ${info.version}`, ...rows.map(([k, v]) => `${`${k}:`.padEnd(width + 2)}${v}`)].join('\n');

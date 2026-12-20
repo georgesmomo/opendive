@@ -49,8 +49,20 @@ describe('onboarding wizard', () => {
     await waitFor(() => expect(h.settings().roles.orchestrator).toEqual({ providerId: 'openai', model: 'gpt-5.4-mini' }));
     await h.user.click(screen.getByRole('button', { name: /^next/i }));
 
-    // permissions, shortcuts
+    // permissions, autonomy (semi-autopilot already chosen), shortcuts
     await screen.findByText('Screen capture');
+    await h.user.click(screen.getByRole('button', { name: /^next/i }));
+    const levels = within(await screen.findByTestId('onboarding-autonomy')).getAllByRole('radio');
+    expect(levels.map((r) => r.getAttribute('data-level'))).toEqual(['supervised', 'semi', 'full']);
+    expect(levels[1]).toHaveAttribute('aria-checked', 'true');
+    // picking supervised applies at once; full autopilot would ask first
+    await h.user.click(levels[0]!);
+    expect(h.settings().safety.autonomy).toBe('supervised');
+    await h.user.click(levels[2]!);
+    expect(h.settings().safety.autonomy).toBe('supervised');
+    expect(screen.getByTestId('settings-autopilot-enable')).toBeInTheDocument();
+    await h.user.click(levels[1]!);
+    expect(h.settings().safety.autonomy).toBe('semi');
     await h.user.click(screen.getByRole('button', { name: /^next/i }));
     await screen.findByText('Show or hide the panel');
     expect(h.settings().onboardingDone).toBe(false);
@@ -117,7 +129,7 @@ describe('onboarding wizard', () => {
     await h.user.click(screen.getByRole('button', { name: /skip setup/i }));
     expect(h.settings().onboardingDone).toBe(true);
     const nav = screen.getByRole('navigation', { name: /setup steps/i });
-    expect(within(nav).getAllByRole('button')).toHaveLength(8);
+    expect(within(nav).getAllByRole('button')).toHaveLength(9);
   });
 
   it('reports permissions that are not granted with a hint and a settings shortcut', async () => {

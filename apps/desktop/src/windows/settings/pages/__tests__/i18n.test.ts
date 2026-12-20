@@ -82,7 +82,7 @@ describe('settingsPages i18n', () => {
     for (const role of ['orchestrator', 'vision', 'fast', 'realtime', 'stt', 'tts']) for (const f of ['title', 'description']) if (!have.has(`models.roles.${role}.${f}`)) missing.push(`models.roles.${role}.${f}`);
     for (const p of ['economy', 'quality', 'fast', 'local']) for (const f of ['name', 'description']) if (!have.has(`models.presets.${p}.${f}`)) missing.push(`models.presets.${p}.${f}`);
     for (const f of ['togglePanel', 'pushToTalk', 'stop', 'toggleVoiceText', 'cycleMode', 'openSettings']) for (const g of ['label', 'hint']) if (!have.has(`shortcuts.fields.${f}.${g}`)) missing.push(`shortcuts.fields.${f}.${g}`);
-    for (const s of ['welcome', 'provider', 'key', 'test', 'models', 'permissions', 'shortcuts', 'done']) if (!have.has(`getStarted.steps.${s}`)) missing.push(`getStarted.steps.${s}`);
+    for (const s of ['welcome', 'provider', 'key', 'test', 'models', 'permissions', 'autonomy', 'shortcuts', 'done']) if (!have.has(`getStarted.steps.${s}`)) missing.push(`getStarted.steps.${s}`);
     for (const e of ['replyLanguage', 'confirmBeforeSending', 'preferredApps', 'tone', 'workContext']) if (!have.has(`instructions.examples.${e}`)) missing.push(`instructions.examples.${e}`);
     expect(missing).toEqual([]);
   });

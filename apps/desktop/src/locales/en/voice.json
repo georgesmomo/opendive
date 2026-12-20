@@ -8,7 +8,12 @@
   "mute": ["mute", "mute the mic", "mute the microphone", "mute mic", "stop listening", "turn off the mic", "turn off the microphone"],
   "stopSpeaking": ["stop", "stop it", "stop that", "stop talking", "please stop", "cancel", "cancel that", "never mind", "nevermind", "shut up", "be quiet", "quiet", "enough", "that's enough", "thats enough", "abort"],
   "resumePaused": ["resume", "continue", "go on", "carry on", "keep going", "go ahead", "go"],
+  "yesTask": ["yes for the whole task", "yes for this task", "yes for the task", "yes for everything", "yes to all", "allow for this task", "yes for the rest of the task"],
+  "autonomySupervised": ["supervised mode", "switch to supervised mode", "go supervised", "supervised", "ask me before every action", "always ask me"],
+  "autonomySemi": ["semi autopilot", "semi-autopilot", "switch to semi autopilot", "semi automatic mode", "back to semi autopilot", "normal mode"],
+  "autonomyFull": ["full autopilot", "switch to full autopilot", "turn on full autopilot", "go full autopilot", "autopilot", "switch to autopilot", "turn on autopilot"],
   "fillersBefore": ["ok", "okay", "hey", "please"],
   "fillersAfter": ["please", "now"],
+  "continuations": ["and", "and then", "and also", "then", "but", "or", "or else", "um", "umm", "uh", "uhm", "er", "erm", "so", "because", "plus", "like"],
   "noise": ["thanks? (you )?for watching", "subtitles? by", "please subscribe", "^[^\\p{L}\\p{N}]*(you|thank you|thanks|bye|hmm+|mmh+|ah+|oh+|uh+|um+)[^\\p{L}\\p{N}]*$"]
 }

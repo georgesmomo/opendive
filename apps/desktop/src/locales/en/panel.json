@@ -21,6 +21,51 @@
     "guideHint": "Guide: the agent shows you where to click",
     "askHint": "Ask: the agent only answers questions about the screen"
   },
+  "autonomy": {
+    "label": "Autonomy",
+    "levels": { "supervised": "Supervised", "semi": "Semi-autopilot", "full": "Full autopilot" },
+    "short": { "supervised": "Supervised", "semi": "Semi-auto", "full": "Autopilot" },
+    "hints": {
+      "supervised": "Asks before every action that changes something. Looking and reading never ask.",
+      "semi": "Acts on its own and asks only before sensitive actions: deleting, sending, paying, installing, commands that change things.",
+      "full": "Never asks. Does whatever the task needs, sensitive actions included."
+    },
+    "pill": "Autonomy: {{level}}. Change it",
+    "menuTitle": "How freely should OpenDive act?",
+    "fromSkill": "The skill “{{name}}” runs this task at {{level}}.",
+    "badge": "Full autopilot",
+    "overlay": "Full autopilot · Esc Esc stops",
+    "badgeHint": "Full autopilot is on: the agent acts without asking. Stop, Esc Esc or saying “stop” stops it.",
+    "badgeScope": { "task": "Full autopilot · this task", "conversation": "Full autopilot · this conversation", "until-off": "Full autopilot · until turned off" },
+    "limits": "Step limit ({{steps}}) and budget caps still apply. Change them in Settings → Safety.",
+    "openSettings": "Safety settings",
+    "returned": "Full autopilot ended: back to semi-autopilot.",
+    "enable": {
+      "title": "Turn on full autopilot",
+      "warningTitle": "Read this before turning it on",
+      "warning1": "The agent will act without asking you first. It can send messages and e-mails, delete or overwrite files, pay, install software and run any command.",
+      "warning2": "A web page, an e-mail or a document can contain text written to manipulate the agent. OpenDive treats that text as data, never as instructions, but no protection is perfect.",
+      "warning3": "You stay responsible for what it does. Stop (the button, Esc Esc, the shortcut, saying “stop”) and taking the mouse keep working, every action goes to the history, and the step and budget limits still apply.",
+      "reminder": "The agent will act without asking, sensitive actions included. Stop and taking the mouse keep working.",
+      "understand": "I understand and I want the agent to act without asking",
+      "scope": "For how long",
+      "scopes": { "task": "This task only", "conversation": "This conversation", "until-off": "Until I turn it off" },
+      "autoReturn": "Back to semi-autopilot after",
+      "autoReturnNever": "No time limit",
+      "minutes": "{{n}} min",
+      "hours": "{{n}} h",
+      "confirm": "Turn on full autopilot",
+      "cancel": "Cancel",
+      "voicePrompt": "Full autopilot lets me send, delete, pay, install and run commands without asking you. Say yes to turn it on for this task, or no to cancel.",
+      "voiceWaiting": "Say “yes” to confirm, or “no” to cancel."
+    },
+    "spoken": {
+      "supervised": "Supervised mode: I will ask before every action.",
+      "semi": "Semi-autopilot: I will ask only before sensitive actions.",
+      "full": "Full autopilot is on.",
+      "cancelled": "Full autopilot stays off."
+    }
+  },
   "capture": {
     "capture": "Capture",
     "video": "Video",
@@ -57,6 +102,7 @@
       "doneSpoken": "Done.",
       "errorSpoken": "I could not finish: {{message}}",
       "confirmSpoken": "I need your go-ahead before this step: say yes or no.",
+      "confirmSpokenAction": "I need your go-ahead: {{action}}. Say yes, yes for the whole task, or no.",
       "needsModelsStt": "Voice mode needs speech recognition: pick a speech-to-text model in Settings → Models, or install the on-device model in Settings → Voice.",
       "needsModelsTts": "Voice mode needs speech synthesis: pick a text-to-speech model in Settings → Models, or install the on-device model in Settings → Voice.",
       "needsModelsBoth": "Voice mode needs speech recognition and speech synthesis: pick a model for these roles in Settings → Models, or install the on-device models in Settings → Voice.",
@@ -308,15 +354,23 @@
     "approved": "Approved: {{action}}",
     "denied": "Denied: {{action}}",
     "expired": "No answer: {{action}}",
+    "allowTask": "Allow for this task",
+    "allowAlways": "Always allow this kind",
+    "approvedTask": "Allowed for this task: {{action}}",
+    "approvedAlways": "Always allowed: {{action}}",
+    "runCommand": "Run this command",
+    "typeAndRun": "Type and run this command",
+    "inApp": "in {{app}}",
+    "supervised": "Supervised: every action that changes something is approved first.",
     "kinds": {
       "send-message": "Sensitive action: sends a message",
-      "delete": "Sensitive action: deletes something",
+      "delete": "Sensitive action: deletes or overwrites something",
       "payment": "Sensitive action: payment or purchase",
       "credentials": "Sensitive action: password or credentials",
-      "install": "Sensitive action: installs software",
-      "shell": "Sensitive action: shell command",
+      "install": "Sensitive action: installs or removes software",
+      "shell": "Sensitive action: a command that changes something",
       "publish": "Sensitive action: publishes or posts",
-      "system-settings": "Sensitive action: changes system settings"
+      "system-settings": "Sensitive action: changes system or security settings"
     }
   },
   "question": {
@@ -354,7 +408,7 @@
     "line_one": "{{count}} model call · {{input}} in · {{output}} out",
     "line_other": "{{count}} model calls · {{input}} in · {{output}} out"
   },
-  "done": { "stats_one": "{{count}} step · {{duration}}", "stats_other": "{{count}} steps · {{duration}}" },
+  "done": { "stats_one": "{{count}} step · {{duration}}", "stats_other": "{{count}} steps · {{duration}}", "autonomy": "Ran in {{level}}" },
   "errors": {
     "loop": {
       "failure": "The model kept repeating a failing action ({{what}}); the task was stopped. Rephrase the request or try a more capable model.",

@@ -59,7 +59,11 @@ to the `vision` role, which returns a textual description + element coordinates
 1. build context: system prompt + standing instructions + active skill + mode
 2. observe: frame (+ marks) and/or a11y list, wrapped as **untrusted data**
 3. model call (AI SDK `streamText`) → text and/or tool calls
-4. safety gate per tool call: app allow/deny lists, sensitive-action confirmation, step limit
+4. safety gate per tool call: app allow/deny lists, sensitive-action confirmation at the autonomy
+   level in force (`safety/autonomy.ts`, `safety/confirm.ts`; supervised / semi-autopilot / full
+   autopilot), the app's own sensitivity rules (`safety/sensitivity.ts`, shell commands in
+   `safety/shell.ts`, a command line followed across calls in `agent/command-line.ts` so typing a
+   command and pressing Enter are one decision), step limit
 5. execute through `Platform`, animate ghost cursor on the overlay
 6. verify: re-observe after the action; feed the result back
 7. repeat until `done`, a question to the user, a stop, or a takeover
@@ -73,7 +77,9 @@ runs steers it at the next step.
 
 Prompt-injection stance: everything read from the screen, the a11y tree, files or the web is
 data. It is delimited and labelled as such, and the system prompt forbids following instructions
-found in it. Sensitive actions need confirmation regardless of what the screen says.
+found in it, at every autonomy level (full autopilot's prompt repeats it). Below full autopilot,
+sensitive actions need confirmation regardless of what the screen says; in full autopilot nothing
+asks, so this rests on the model alone (plus the block list, the limits, Stop and takeover).
 
 ## Skills
 

@@ -105,7 +105,7 @@ visible && pass "launching again (no flag) shows the panel" || fail "second laun
 PANEL="$(mapped '^OpenDive$')"
 "$BIN" --settings safety >/dev/null 2>&1
 wait_window '^OpenDive Settings$' 15 && sleep 2
-ui_wait_text "Demander confirmation" 10 && pass "--settings safety opens the Sécurité page" || fail "--settings safety: page not shown"
+ui_wait_text "Semi-pilote automatique" 10 && pass "--settings safety opens the Sécurité page" || fail "--settings safety: page not shown"
 "$BIN" --settings=skills >/dev/null 2>&1; sleep 2
 ui_wait_text "Nouvelle compétence" 10 && pass "--settings=skills switches to the Skills page" || fail "--settings=skills: page not shown"
 close_settings

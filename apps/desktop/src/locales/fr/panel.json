@@ -21,6 +21,51 @@
     "guideHint": "Guider : l’agent vous montre où cliquer",
     "askHint": "Demander : l’agent répond seulement aux questions sur l’écran"
   },
+  "autonomy": {
+    "label": "Autonomie",
+    "levels": { "supervised": "Supervisé", "semi": "Semi-pilote automatique", "full": "Pilote automatique complet" },
+    "short": { "supervised": "Supervisé", "semi": "Semi-auto", "full": "Autopilote" },
+    "hints": {
+      "supervised": "Demande avant chaque action qui modifie quelque chose. Regarder et lire ne demandent jamais.",
+      "semi": "Agit seul et ne demande qu’avant les actions sensibles : supprimer, envoyer, payer, installer, commandes qui modifient quelque chose.",
+      "full": "Ne demande jamais. Fait tout ce que la tâche demande, actions sensibles comprises."
+    },
+    "pill": "Autonomie : {{level}}. La changer",
+    "menuTitle": "Avec quelle liberté OpenDive doit-il agir ?",
+    "fromSkill": "Le skill « {{name}} » exécute cette tâche en {{level}}.",
+    "badge": "Pilote auto",
+    "overlay": "Pilote automatique complet · Échap Échap pour arrêter",
+    "badgeHint": "Le pilote automatique complet est actif : l’agent agit sans demander. Stop, Échap Échap ou dire « stop » l’arrêtent.",
+    "badgeScope": { "task": "Pilote automatique complet · cette tâche", "conversation": "Pilote automatique complet · cette conversation", "until-off": "Pilote automatique complet · jusqu’à l’arrêt" },
+    "limits": "La limite d’étapes ({{steps}}) et les plafonds de budget restent appliqués. Changez-les dans Réglages → Sécurité.",
+    "openSettings": "Réglages de sécurité",
+    "returned": "Fin du pilote automatique complet : retour au semi-pilote automatique.",
+    "enable": {
+      "title": "Activer le pilote automatique complet",
+      "warningTitle": "À lire avant de l’activer",
+      "warning1": "L’agent agira sans vous demander d’abord. Il peut envoyer des messages et des e-mails, supprimer ou écraser des fichiers, payer, installer des logiciels et lancer n’importe quelle commande.",
+      "warning2": "Une page web, un e-mail ou un document peut contenir un texte écrit pour manipuler l’agent. OpenDive traite ce texte comme des données, jamais comme des instructions, mais aucune protection n’est parfaite.",
+      "warning3": "Vous restez responsable de ce qu’il fait. Stop (le bouton, Échap Échap, le raccourci, dire « stop ») et reprendre la souris fonctionnent toujours, chaque action va dans l’historique, et les limites d’étapes et de budget restent appliquées.",
+      "reminder": "L’agent agira sans demander, actions sensibles comprises. Stop et reprendre la souris fonctionnent toujours.",
+      "understand": "J’ai compris et je veux que l’agent agisse sans demander",
+      "scope": "Pour combien de temps",
+      "scopes": { "task": "Cette tâche seulement", "conversation": "Cette conversation", "until-off": "Jusqu’à ce que je le coupe" },
+      "autoReturn": "Retour au semi-pilote automatique après",
+      "autoReturnNever": "Sans limite de temps",
+      "minutes": "{{n}} min",
+      "hours": "{{n}} h",
+      "confirm": "Activer le pilote automatique complet",
+      "cancel": "Annuler",
+      "voicePrompt": "Le pilote automatique complet me permet d’envoyer, de supprimer, de payer, d’installer et de lancer des commandes sans vous demander. Dites oui pour l’activer pour cette tâche, ou non pour annuler.",
+      "voiceWaiting": "Dites « oui » pour confirmer, ou « non » pour annuler."
+    },
+    "spoken": {
+      "supervised": "Mode supervisé : je demanderai avant chaque action.",
+      "semi": "Semi-pilote automatique : je ne demanderai qu’avant les actions sensibles.",
+      "full": "Le pilote automatique complet est activé.",
+      "cancelled": "Le pilote automatique complet reste désactivé."
+    }
+  },
   "capture": {
     "capture": "Capture",
     "video": "Vidéo",
@@ -57,6 +102,7 @@
       "doneSpoken": "C’est fait.",
       "errorSpoken": "Je n’ai pas pu terminer : {{message}}",
       "confirmSpoken": "J’ai besoin de votre accord avant cette étape : dites oui ou non.",
+      "confirmSpokenAction": "J’ai besoin de votre accord : {{action}}. Dites oui, oui pour toute la tâche, ou non.",
       "needsModelsStt": "Le mode vocal a besoin de la reconnaissance vocale : choisissez un modèle de transcription dans Réglages → Modèles, ou installez le modèle sur l’appareil dans Réglages → Voix.",
       "needsModelsTts": "Le mode vocal a besoin de la synthèse vocale : choisissez un modèle de synthèse vocale dans Réglages → Modèles, ou installez le modèle sur l’appareil dans Réglages → Voix.",
       "needsModelsBoth": "Le mode vocal a besoin de la reconnaissance et de la synthèse vocales : choisissez un modèle pour ces rôles dans Réglages → Modèles, ou installez les modèles sur l’appareil dans Réglages → Voix.",
@@ -310,15 +356,23 @@
     "approved": "Autorisé : {{action}}",
     "denied": "Refusé : {{action}}",
     "expired": "Sans réponse : {{action}}",
+    "allowTask": "Autoriser pour cette tâche",
+    "allowAlways": "Toujours autoriser ce type",
+    "approvedTask": "Autorisé pour cette tâche : {{action}}",
+    "approvedAlways": "Toujours autorisé : {{action}}",
+    "runCommand": "Lancer cette commande",
+    "typeAndRun": "Taper et lancer cette commande",
+    "inApp": "dans {{app}}",
+    "supervised": "Mode supervisé : chaque action qui modifie quelque chose est autorisée d’abord.",
     "kinds": {
       "send-message": "Action sensible : envoie un message",
-      "delete": "Action sensible : supprime quelque chose",
+      "delete": "Action sensible : supprime ou écrase quelque chose",
       "payment": "Action sensible : paiement ou achat",
       "credentials": "Action sensible : mot de passe ou identifiants",
-      "install": "Action sensible : installe un logiciel",
-      "shell": "Action sensible : commande shell",
+      "install": "Action sensible : installe ou désinstalle un logiciel",
+      "shell": "Action sensible : une commande qui modifie quelque chose",
       "publish": "Action sensible : publie ou poste",
-      "system-settings": "Action sensible : modifie les réglages du système"
+      "system-settings": "Action sensible : modifie les réglages du système ou de sécurité"
     }
   },
   "question": {
@@ -357,7 +411,7 @@
     "line_many": "{{count}} d’appels au modèle · {{input}} en entrée · {{output}} en sortie",
     "line_other": "{{count}} appels au modèle · {{input}} en entrée · {{output}} en sortie"
   },
-  "done": { "stats_one": "{{count}} étape · {{duration}}", "stats_many": "{{count}} d’étapes · {{duration}}", "stats_other": "{{count}} étapes · {{duration}}" },
+  "done": { "stats_one": "{{count}} étape · {{duration}}", "stats_many": "{{count}} d’étapes · {{duration}}", "stats_other": "{{count}} étapes · {{duration}}", "autonomy": "Exécuté en {{level}}" },
   "errors": {
     "loop": {
       "failure": "Le modèle répétait une action qui échoue ({{what}}) : la tâche est arrêtée. Reformulez la demande ou essayez un modèle plus capable.",

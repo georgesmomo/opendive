@@ -178,8 +178,10 @@ class TaskSession implements AgentSession {
     this.resumes++;
     this.setStatus('thinking');
   }
-  confirm(id: string, ok: boolean) {
+  scopes: string[] = [];
+  confirm(id: string, ok: boolean, scope = 'once') {
     this.confirms.push([id, ok]);
+    this.scopes.push(scope);
     this.emit({ type: 'confirmation-resolved', id, approved: ok });
     this.setStatus('acting');
   }
@@ -401,6 +403,37 @@ describe('conversation mode while a task runs', () => {
     t.audio.utter(700, 3, near());
     await until(() => t.session.confirms.length === 1);
     expect(t.session.confirms[0]).toEqual(['c1', true]);
+  });
+
+  it('"oui pour toute la tâche" approves for the rest of the task', async () => {
+    const t = setup();
+    await t.voice.start();
+    t.session.setStatus('acting');
+    t.session.emit({ type: 'confirmation-request', id: 'c1', call: { id: 'x', name: 'click', input: {} } as never });
+    t.session.setStatus('awaiting-confirmation');
+    t.stt.texts.set(1, 'Oui pour toute la tâche.');
+    t.audio.utter(1200, 1, near());
+    await until(() => t.session.confirms.length === 1);
+    expect(t.session.confirms[0]).toEqual(['c1', true]);
+    expect(t.session.scopes[0]).toBe('task');
+  });
+
+  it('spoken autonomy commands never become requests; full autopilot waits for a spoken yes', async () => {
+    const t = setup();
+    await t.voice.start();
+    t.stt.texts.set(1, 'Mode supervisé.');
+    t.stt.texts.set(2, 'Passe en pilote automatique.');
+    t.stt.texts.set(3, 'Oui.');
+    t.audio.utter(1000, 1, near());
+    await until(() => t.events.some((e) => e.type === 'autonomy-command'));
+    expect(t.events.filter((e) => e.type === 'autonomy-command')).toEqual([{ type: 'autonomy-command', level: 'supervised' }]);
+    t.audio.utter(1200, 2, near());
+    await until(() => t.events.filter((e) => e.type === 'autonomy-command').length === 2);
+    t.audio.utter(600, 3, near());
+    await until(() => t.events.some((e) => e.type === 'autonomy-answer'));
+    expect(t.events.find((e) => e.type === 'autonomy-answer')).toEqual({ type: 'autonomy-answer', yes: true });
+    // none of it was sent to the agent
+    expect(t.session.sends).toEqual([]);
   });
 
   it('steering (the default) needs an instruction, not a filler', async () => {

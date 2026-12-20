@@ -61,7 +61,7 @@ The body is a prompt the agent follows step by step.
 | `params` | Ask for or accept values: `/email intent="accept, propose Thursday" tone=formal`. A required parameter that is missing is asked for. |
 | `apps` | Confine the agent to these apps while the skill runs. |
 | `models` | Force a model for this skill (`orchestrator`, `vision`, `fast`). |
-| `autonomy` | `guide` (only shows), `confirm-each`, `confirm-sensitive`, `autonomous`. The global safety rules still apply. |
+| `autonomy` | `guide` (only shows), `confirm-each` (= supervised), `confirm-sensitive` (= semi-autopilot), `autonomous` (= full autopilot). A skill can only lower the user's autonomy level; it raises it only if the user turned on "Skills may raise the autonomy level" in Settings → Safety. The global safety rules still apply. |
 | `hotkey` | A global shortcut such as `Ctrl+Alt+R`. It must not clash with another. |
 
 ## Worked example 1: a guide skill (no risk)
