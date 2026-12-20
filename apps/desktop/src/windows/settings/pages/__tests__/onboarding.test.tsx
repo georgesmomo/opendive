@@ -72,6 +72,28 @@ describe('onboarding wizard', () => {
     expect(screen.getByRole('button', { name: /open the panel/i })).toBeInTheDocument();
   });
 
+  it('finishes right after a passing test when no permission is missing (defaults kept)', async () => {
+    const h = setup({ settings: () => ({ providers: [{ id: 'openai', kind: 'openai', label: 'OpenAI', enabled: true, apiKeyRef: 'k' }] }) });
+    h.platform.system.permissions = async () => [{ kind: 'screen-capture', state: 'not-needed' }];
+    window.localStorage.setItem('opendive.onboarding.step', 'test');
+    window.localStorage.setItem('opendive.onboarding.provider', 'openai');
+    h.show(<GetStartedPage />);
+    await screen.findByText('Connected');
+    await h.user.click(await screen.findByTestId('wizard-finish-early'));
+    expect(h.settings().onboardingDone).toBe(true);
+    await screen.findByText('You are ready.');
+  });
+
+  it('does not offer to finish early while a permission is missing', async () => {
+    const h = setup({ settings: () => ({ providers: [{ id: 'openai', kind: 'openai', label: 'OpenAI', enabled: true, apiKeyRef: 'k' }] }) });
+    h.platform.system.permissions = async () => [{ kind: 'screen-capture', state: 'denied' }];
+    window.localStorage.setItem('opendive.onboarding.step', 'test');
+    window.localStorage.setItem('opendive.onboarding.provider', 'openai');
+    h.show(<GetStartedPage />);
+    await screen.findByText('Connected');
+    expect(screen.queryByTestId('wizard-finish-early')).toBeNull();
+  });
+
   it('a base URL does not replace the key of a provider that needs one (except a local relay)', async () => {
     const h = setup();
     h.show(<GetStartedPage />);

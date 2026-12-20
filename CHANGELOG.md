@@ -18,12 +18,17 @@ entries in French: the app shows these notes in Settings > About.
 - Approval cards answer in one click: Allow, Allow for this task, Always allow this kind (reviewed and revoked in Settings → Safety; never offered for payments and passwords) or Deny. In voice conversation mode the card is spoken briefly and "yes", "yes for the whole task" or "no" answers it.
 - The level a task ran at is shown on its done card, written in the history with every task, and included in "Copy information" in Settings → About.
 - Voice conversation: a request spoken in two breaths ("Open Firefox and…", pause, "search for…") is now sent as one request. An utterance ending on a conjunction, a hesitation or "…" waits up to 1.5 s for its continuation; complete sentences are never delayed.
+- One-line install on Linux, without sudo or build tools: `curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh`. It downloads the AppImage of the latest release, checks it against `SHA256SUMS.txt`, installs it in your home folder with an `opendive` command, a menu entry and the icon, and tells you exactly which package to install if a system library is missing. Run it again to update; `--uninstall` removes it (and asks before deleting your settings); `--deb` installs the `.deb` system-wide instead.
+- Releases now include an `.rpm` for Fedora and openSUSE (built, not tested yet).
+- Set-up wizard: once the connection test passes and no permission is missing, a **Finish** button ends the set-up at once; models, permissions and shortcuts keep their working defaults and stay in Settings.
 
 ### Changed
 
 - What needs your approval in semi-autopilot is decided by OpenDive's own rules, not only by what the model declares: deleting or overwriting, sending, publishing, paying, passwords, installing, system or security settings, and commands that change something. A command typed in a terminal is judged once, as a whole, when it runs: typing `ls ~` and pressing Enter no longer asks twice; read-only commands (`ls`, `pwd`, `cat`, `git status`…) never ask, while `rm -rf`, `curl … | sh`, `sudo`, `git push --force`, `dd` or a `>` that overwrites a file ask once, with the whole command on the card.
 - Existing settings keep today's behaviour: "only sensitive actions" becomes semi-autopilot, "before every action" supervised, "never" full autopilot until turned off. A skill's `autonomy:` can lower the level, never raise it above yours unless you allow it in Settings → Safety.
 - The notice "Blocked apps cannot be verified on this session…" no longer appears on every task: it is written once in the history, and Settings → Safety explains it where the block list is edited.
+- The Linux installers are built on Ubuntu 24.04: they need glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+, Fedora 40+, current Arch and openSUSE Tumbleweed). Older systems can build from source.
+- GNOME custom shortcuts created by OpenDive call the `opendive` command installed by the installer, so they keep working when the app runs without FUSE.
 
 ## [0.5.0] - 2026-12-19
 

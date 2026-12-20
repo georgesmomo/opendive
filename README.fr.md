@@ -103,18 +103,50 @@ sans écran (X11 avec Xvfb, ou GNOME Shell sous Wayland sans écran), face à un
 | Voix : mot d'activation | **Expérimental.** |
 | Modèle vocal temps réel (parole à parole) | **Non construit.** La voix passe par la reconnaissance, l'agent, puis la synthèse. |
 | Mode vidéo (images en continu) | **En partie construit**, pas testé de bout en bout. |
-| Installeurs (`.deb`, AppImage), lanceur npm | **Se construisent en local**, rien n'est encore publié. |
+| Installeurs (`install.sh`, `.deb`, AppImage, `.rpm` ; `.dmg`, `.exe`, `.msi`), lanceur npm | **Construits et testés par la chaîne de publication** sur des étiquettes de préversion : `install.sh` dans des conteneurs propres Ubuntu 24.04, Debian 13, Fedora 42, Arch et openSUSE Tumbleweed (conseil exact sur les bibliothèques manquantes, installation, `opendive --version`, relance, désinstallation) et un refus clair sur Ubuntu 22.04 (glibc trop ancienne) ; sous Ubuntu, l'application installée passe l'autotest complet du bac à sable X11 et le lanceur npm l'installe. Les paquets `.deb` et `.rpm` et les installeurs macOS / Windows d'une version sont construits mais pas installés par ce test. Pas encore publiés : aucune version publique, rien sur npm. |
 | Client MCP, zones masquées, masquage des données personnelles, mémoire longue, mise à jour automatique | **Non construits.** Voir la [feuille de route](docs/ROADMAP.md). |
 
 ## Démarrage rapide
 
-Aucune version n'est encore publiée : il faut donc **compiler depuis les sources**. Les téléchargements (`.deb`,
-AppImage, puis Windows et macOS une fois validés) et `npx opendive` arriveront sur la page
-[Releases](https://github.com/georgesmomo/opendive/releases).
+**Linux** (x86-64, glibc 2.39+ : Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed ; sous Ubuntu
+22.04 ou Debian 12, le script refuse et renvoie vers la [compilation depuis les sources](#compiler-depuis-les-sources)).
+Sans sudo ni outils de compilation :
 
-Prérequis : Linux (développé sous Ubuntu ; autres distributions non testées), **Node.js 22+**, **Rust 1.94+** et les paquets système listés
-dans [scripts/README.md](scripts/README.md) (WebKitGTK 4.1, GTK 3, AT-SPI, PipeWire, bibliothèques X11 et Wayland…).
-Ce fichier décrit aussi une installation **sans sudo**.
+```sh
+curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh
+```
+
+1. Lancez **OpenDive** depuis le menu des applications (ou tapez `opendive`).
+2. Cliquez sur **Configurer**, choisissez un fournisseur et **collez une clé d'API** (ou choisissez un Ollama local),
+   puis **Terminer**. Aucun compte.
+
+Le script télécharge la dernière version de la page [Releases](https://github.com/georgesmomo/opendive/releases),
+vérifie son SHA-256, l'installe dans votre dossier personnel avec une entrée de menu, et donne le paquet exact à
+installer s'il manque une bibliothèque système. Relancez-le pour mettre à jour ; ajoutez `-s -- --uninstall` après
+`sh` pour désinstaller. Il ne fonctionne qu'une fois une version publiée sur cette page (il le dit sinon) : d'ici là,
+[compilez depuis les sources](#compiler-depuis-les-sources).
+
+**Autres moyens** ([docs/INSTALL.md](docs/INSTALL.md), en anglais) : le `.deb` (`sudo apt install ./opendive_*_amd64.deb`),
+l'AppImage ou le `.rpm` de la page Releases ; `npx opendive` quand le lanceur sera sur npm. Les téléchargements
+**macOS** (`.dmg`, Apple silicon ou Intel) et **Windows** (`-setup.exe`, sans droits d'administrateur) y sont aussi,
+**expérimentaux et non signés** : macOS demande d'autoriser l'app dans Réglages Système → Confidentialité et sécurité →
+**Ouvrir quand même**, Windows SmartScreen dans **Informations complémentaires → Exécuter quand même**
+([détails](docs/INSTALL.md#macos)).
+
+Commencez en mode **Guider** ou **Demander** pour voir comment il lit votre écran avant de le laisser agir.
+
+Raccourcis par défaut : `Ctrl+Espace` affiche ou masque le panneau, `Ctrl+Maj+Espace` pour parler (maintenir),
+`Ctrl+Maj+Échap` arrête (et `Échap` `Échap` dans le panneau). Windows réserve `Ctrl+Maj+Échap` au Gestionnaire des
+tâches : l'arrêt y est `Ctrl+Alt+Échap` ; macOS utilise `Contrôle+Espace` pour changer de source de saisie : le
+panneau y est `Option+Espace`. Sous GNOME Wayland, associez des raccourcis
+personnalisés de GNOME à `opendive --toggle` et `opendive --stop` ([comment](docs/WAYLAND.md)). Plus de détails :
+[docs/INSTALL.md](docs/INSTALL.md) et le guide de test en français [docs/TESTING.fr.md](docs/TESTING.fr.md).
+
+### Compiler depuis les sources
+
+Pour contribuer, ou sur un système non pris en charge (ARM, distribution plus ancienne). Prérequis : **Node.js 22+**,
+**Rust 1.94+** et les paquets système listés dans [scripts/README.md](scripts/README.md) (WebKitGTK 4.1, GTK 3,
+AT-SPI, PipeWire, bibliothèques X11 et Wayland…). Ce fichier décrit aussi une installation **sans sudo**.
 
 ```sh
 git clone https://github.com/georgesmomo/opendive.git
@@ -127,18 +159,6 @@ scripts/run-debug.sh                                              # le lancer (a
 
 `npm run dev` lance plutôt une version de développement à rechargement à chaud. `scripts/bundle.sh` produit un `.deb`
 et une AppImage de version finale.
-
-**Premier lancement.** Envoyez n'importe quel message, ou cliquez sur **Configurer** : l'assistant **Premiers pas**
-s'ouvre. Choisissez un fournisseur, collez une clé d'API (rangée dans le trousseau du système), testez la connexion,
-choisissez un modèle par rôle ou un préréglage (Économique, Qualité, Rapide, 100 % local) et vos raccourcis.
-Commencez en mode **Guider** ou **Demander** pour voir comment il lit votre écran avant de le laisser agir.
-
-Raccourcis par défaut : `Ctrl+Espace` affiche ou masque le panneau, `Ctrl+Maj+Espace` pour parler (maintenir),
-`Ctrl+Maj+Échap` arrête (et `Échap` `Échap` dans le panneau). Windows réserve `Ctrl+Maj+Échap` au Gestionnaire des
-tâches : l'arrêt y est `Ctrl+Alt+Échap` ; macOS utilise `Contrôle+Espace` pour changer de source de saisie : le
-panneau y est `Option+Espace`. Sous GNOME Wayland, associez des raccourcis
-personnalisés de GNOME à `opendive --toggle` et `opendive --stop` ([comment](docs/WAYLAND.md)). Plus de détails :
-[docs/INSTALL.md](docs/INSTALL.md) et le guide de test en français [docs/TESTING.fr.md](docs/TESTING.fr.md).
 
 ## Votre modèle, ou un modèle local
 

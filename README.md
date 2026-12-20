@@ -100,17 +100,44 @@ version history in [CHANGELOG.md](CHANGELOG.md).
 | Voice: wake phrase | **Experimental.** |
 | Real-time speech-to-speech model | **Not built.** Voice goes through speech-to-text, the agent, then text-to-speech. |
 | Video mode (continuous frames) | **Partly built**, not tested end to end. |
-| Installers (`.deb`, AppImage), npm launcher | **Build locally**, nothing published yet. |
+| Installers (`install.sh`, `.deb`, AppImage, `.rpm`; `.dmg`, `.exe`, `.msi`), npm launcher | **Built and tested by the release pipeline** on pre-release tags: `install.sh` in clean Ubuntu 24.04, Debian 13, Fedora 42, Arch and openSUSE Tumbleweed containers (exact missing-library advice, install, `opendive --version`, re-run, uninstall) and a clean refusal on Ubuntu 22.04 (glibc too old); on Ubuntu the installed app passes the full X11 sandbox self-test and the npm launcher installs it. The `.deb` and `.rpm` packages and the macOS / Windows installers of a release are built but not installed by this test. Not published yet: no public release, nothing on npm. |
 | MCP client, blackout zones, PII masking, long-term memory, auto-update | **Not built.** See the [roadmap](docs/ROADMAP.md). |
 
 ## Quick start
 
-There is no published release yet, so **build from source**. Release downloads (`.deb`, AppImage, then Windows and
-macOS once validated) and `npx opendive` will follow on the [Releases](https://github.com/georgesmomo/opendive/releases) page.
+**Linux** (x86-64, glibc 2.39+: Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch, openSUSE Tumbleweed; on Ubuntu 22.04 or
+Debian 12 the script refuses and points to [building from source](#build-from-source)). No sudo, no build tools:
 
-Requirements: Linux (developed on Ubuntu; other distributions untested), **Node.js 22+**, **Rust 1.94+**, and the system packages listed
-in [scripts/README.md](scripts/README.md) (WebKitGTK 4.1, GTK 3, AT-SPI, PipeWire, X11 and Wayland libraries…). That
-file also has a **no-sudo** setup.
+```sh
+curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh
+```
+
+1. Start **OpenDive** from your applications menu (or type `opendive`).
+2. Click **Set up**, pick a provider and **paste one API key** (or choose a local Ollama), then **Finish**. No account.
+
+The script downloads the latest release from the [Releases](https://github.com/georgesmomo/opendive/releases) page,
+checks its SHA-256, installs it in your home folder with a menu entry, and names the exact package to install if a
+system library is missing. Run it again to update; add `-s -- --uninstall` after `sh` to remove it. It only works once
+a release is published there (it says so otherwise): until then, [build from source](#build-from-source).
+
+**Other ways** ([docs/INSTALL.md](docs/INSTALL.md)): the `.deb` (`sudo apt install ./opendive_*_amd64.deb`), the
+AppImage or the `.rpm` from the Releases page; `npx opendive` once the launcher is on npm. **macOS** (`.dmg`, Apple
+silicon or Intel) and **Windows** (`-setup.exe`, no admin rights) downloads are there too, **experimental and
+unsigned**: macOS asks you to allow it in System Settings → Privacy & Security → **Open Anyway**, Windows SmartScreen
+in **More info → Run anyway** ([details](docs/INSTALL.md#macos)).
+
+Start in **Guide** or **Ask** mode to see how it reads your screen before you let it act.
+
+Default shortcuts: `Ctrl+Space` shows or hides the panel, `Ctrl+Shift+Space` is push-to-talk, `Ctrl+Shift+Escape` stops (and
+`Esc` `Esc` in the panel). Windows keeps `Ctrl+Shift+Escape` for the Task Manager, so Stop is `Ctrl+Alt+Escape` there; macOS
+uses `Control+Space` to switch input sources, so the panel is `Option+Space` there. On GNOME Wayland, bind GNOME custom shortcuts to `opendive --toggle` and `opendive --stop`
+([how](docs/WAYLAND.md)). More: [docs/INSTALL.md](docs/INSTALL.md).
+
+### Build from source
+
+For contributors and unsupported systems (ARM, older distributions). Requirements: **Node.js 22+**, **Rust 1.94+**,
+and the system packages listed in [scripts/README.md](scripts/README.md) (WebKitGTK 4.1, GTK 3, AT-SPI, PipeWire,
+X11 and Wayland libraries…). That file also has a **no-sudo** setup.
 
 ```sh
 git clone https://github.com/georgesmomo/opendive.git
@@ -122,16 +149,6 @@ scripts/run-debug.sh                                              # start it (ad
 ```
 
 `npm run dev` starts a hot-reload development build instead. `scripts/bundle.sh` builds a release `.deb` and AppImage.
-
-**First run.** Send any message, or click **Set up**: the **Get started** wizard opens. Pick a provider, paste an API
-key (stored in your system keychain), test the connection, choose a model per role or a preset (Economy, Quality,
-Fast, 100 % local), and set your shortcuts. Start in **Guide** or **Ask** mode to see how it reads your screen before
-you let it act.
-
-Default shortcuts: `Ctrl+Space` shows or hides the panel, `Ctrl+Shift+Space` is push-to-talk, `Ctrl+Shift+Escape` stops (and
-`Esc` `Esc` in the panel). Windows keeps `Ctrl+Shift+Escape` for the Task Manager, so Stop is `Ctrl+Alt+Escape` there; macOS
-uses `Control+Space` to switch input sources, so the panel is `Option+Space` there. On GNOME Wayland, bind GNOME custom shortcuts to `opendive --toggle` and `opendive --stop`
-([how](docs/WAYLAND.md)). More: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Bring your own model, or run one locally
 

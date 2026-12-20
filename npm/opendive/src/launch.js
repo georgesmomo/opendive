@@ -12,7 +12,8 @@ import { OpenDiveError } from './errors.js';
  */
 export function launch(exe, args, env, platform = process.platform) {
   const childEnv = { ...env };
-  // AppImages need FUSE 2; without it run them by extracting to a temp dir.
+  // The AppImage mounts itself with FUSE (/dev/fuse + fusermount3); without it the runtime can
+  // extract itself to a temp dir and run from there (slower start).
   if (platform === 'linux' && /\.AppImage$/i.test(exe) && !fs.existsSync('/dev/fuse')) {
     childEnv.APPIMAGE_EXTRACT_AND_RUN = '1';
   }
