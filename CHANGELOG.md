@@ -11,6 +11,16 @@ entries in French: the app shows these notes in Settings > About.
 
 ## [Unreleased]
 
+### Added
+
+- One-line install on Linux, without sudo or build tools: `curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh`. It downloads the AppImage of the latest release, checks it against `SHA256SUMS.txt`, installs it in your home folder with an `opendive` command, a menu entry and the icon, and tells you exactly which package to install if a system library is missing. Run it again to update; `--uninstall` removes it (and asks before deleting your settings); `--deb` installs the `.deb` system-wide instead.
+- Releases now include an `.rpm` for Fedora and openSUSE (built, not tested yet).
+
+### Changed
+
+- The Linux installers are built on Ubuntu 24.04: they need glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+, Fedora 40+, current Arch and openSUSE Tumbleweed). Older systems can build from source.
+- GNOME custom shortcuts created by OpenDive call the `opendive` command installed by the installer, so they keep working when the app runs without FUSE.
+
 ## [0.5.0] - 2026-12-19
 
 ### Added

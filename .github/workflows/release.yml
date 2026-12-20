@@ -31,12 +31,21 @@
 #     NPM_TOKEN                    npm automation token allowed to publish `opendive`
 #   The publish job runs in the `npm` GitHub environment: create it (Settings > Environments) and
 #   add yourself as required reviewer so the package is only published after you have published
-#   the draft release (the launcher downloads from the public release).
+#   the draft release (the launcher downloads from the public release). Then set the repository
+#   VARIABLE NPM_PUBLISH=true: until then the job is skipped.
 #
 # GITHUB_TOKEN is provided by GitHub; no setup needed.
 #
-# NOTE: this workflow has been validated with actionlint but never run end to end yet. Expect to
-# tweak it on the first real tag (try a `v0.0.1-rc.1` tag first: it creates a prerelease).
+# Pre-release tags (`vX.Y.Z-rc.N`, any `-suffix`) exercise the pipeline from any commit: when VERSION
+# does not already equal the tag, every job stamps the tag's version into its own checkout
+# (`scripts/version.mjs set`, never committed): `[Unreleased]` of the changelogs becomes the notes.
+# The MSI gets the numeric version X.Y.Z.N (WiX accepts no letters). A release tag (`vX.Y.Z`) must
+# match VERSION exactly. Details and the full procedure: docs/RELEASING.md.
+#
+# Asset names (install.sh, the npm launcher and docs/INSTALL.md depend on them; scripts/release-body.mjs):
+#   opendive_X_amd64.AppImage  opendive_X_amd64.deb  opendive-<X>-1.x86_64.rpm
+#   OpenDive_X_aarch64.dmg  OpenDive_X_x64.dmg  OpenDive_X_aarch64.app.tar.gz  OpenDive_X_x64.app.tar.gz
+#   OpenDive_X_x64-setup.exe  OpenDive_X_x64_en-US.msi  SHA256SUMS.txt
 
 name: Release
 
@@ -77,6 +86,9 @@ jobs:
     outputs:
       version: ${{ steps.meta.outputs.version }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
+      stamp: ${{ steps.meta.outputs.stamp }}
+      stamp_date: ${{ steps.meta.outputs.stamp_date }}
+      msi_version: ${{ steps.meta.outputs.msi_version }}
       release_id: ${{ steps.release.outputs.release_id }}
     steps:
       - uses: actions/checkout@v7
@@ -86,14 +98,33 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
+          prerelease=false; stamp=""; msi=""
+          if [[ "$version" == *-* ]]; then prerelease=true; fi
+          if [ "$prerelease" = true ] && [ "$(cat VERSION)" != "$version" ]; then
+            # Pre-release from any commit: stamp the tag's version into this checkout (not committed).
+            stamp="$version"
+            node scripts/version.mjs set "$version" --date "$(date -u +%F)"
+          fi
           # The VERSION file, every manifest, both changelogs and the bundled release notes must agree
           # with the tag (scripts/version.sh check; see docs/RELEASING.md).
           if ! node scripts/version.mjs check --tag "$GITHUB_REF_NAME"; then
             echo "::error::Tag $GITHUB_REF_NAME does not match the repository (see above). Run scripts/version.sh set $version, commit, re-tag, and push the tag again."
             exit 1
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$prerelease" = true ]; then
+            # WiX (MSI) only takes numbers: 0.5.1-rc.3 -> 0.5.1.3
+            n="$(printf '%s' "${version#*-}" | tr -cd '0-9.' | awk -F. '{for (i = NF; i > 0; i--) if ($i != "") {print $i; exit}}')"
+            msi="${version%%-*}.${n:-0}"
+          fi
+          {
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+            echo "stamp=$stamp"
+            echo "stamp_date=$(date -u +%F)"
+            echo "msi_version=$msi"
+          } >> "$GITHUB_OUTPUT"
+          node scripts/release-body.mjs "$version" "$RUNNER_TEMP/body.md"
+          cp "$RUNNER_TEMP/body.md" release-body.md
 
       - name: Create (or reuse) the draft release
         id: release
@@ -105,22 +136,15 @@ jobs:
           set -euo pipefail
           id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1)"
           if [ -z "$id" ]; then
-            cat > "$RUNNER_TEMP/body.md" <<'MD'
-          Desktop app for Linux, macOS and Windows. Pick the file for your system, or run `npx opendive`.
-
-          **Early preview.** macOS and Windows builds are experimental: they pass their tests on CI virtual machines but have not been used on a real Mac or PC yet; Linux (X11) is the reference platform. See the status table in the README and docs/PORTING.md.
-
-          Builds are unsigned unless noted otherwise: macOS says it cannot verify the app (System Settings > Privacy & Security > Open Anyway, see docs/INSTALL.md) and Windows SmartScreen warns on first launch (More info > Run anyway).
-
-          Verify downloads with `SHA256SUMS.txt`.
-          MD
-            # The changelog entry of this version (CHANGELOG.md) leads the release notes.
-            { printf '\n## What'"'"'s new\n'; node scripts/version.mjs changelog "${TAG#v}" | tail -n +2; } >> "$RUNNER_TEMP/body.md"
             id="$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
               -f tag_name="$TAG" -f name="OpenDive $TAG" -F draft=true -F prerelease="$PRERELEASE" \
-              -F generate_release_notes=true -f body="$(cat "$RUNNER_TEMP/body.md")" --jq .id)"
+              -F body=@release-body.md --jq .id)"
             echo "Created draft release $id"
           else
+            # Re-run: refresh the notes of a draft (a published release is left alone).
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .draft)" = true ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F body=@release-body.md --jq .id > /dev/null
+            fi
             echo "Reusing release $id"
           fi
           echo "release_id=$id" >> "$GITHUB_OUTPUT"
@@ -139,11 +163,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # ubuntu-22.04 on purpose: an older glibc makes the AppImage run on more distributions.
-          - name: Linux x64 (deb + AppImage)
-            os: ubuntu-22.04
+          # ubuntu-24.04: the oldest image whose PipeWire headers (1.0) the `pipewire` 0.10 crate
+          # compiles against (22.04 ships 0.3.48 and fails in libspa). The AppImage therefore needs
+          # glibc 2.39+ (install.sh checks it and says so).
+          - name: Linux x64 (deb + rpm + AppImage)
+            os: ubuntu-24.04
             rust-targets: ""
-            args: --bundles deb,appimage
+            args: --bundles deb,rpm,appimage
           - name: macOS arm64 (dmg)
             os: macos-latest
             rust-targets: aarch64-apple-darwin
@@ -158,6 +184,14 @@ jobs:
             args: --bundles nsis,msi
     steps:
       - uses: actions/checkout@v7
+
+      - name: Stamp the pre-release version (not committed)
+        if: needs.prepare.outputs.stamp != ''
+        shell: bash
+        env:
+          STAMP: ${{ needs.prepare.outputs.stamp }}
+          STAMP_DATE: ${{ needs.prepare.outputs.stamp_date }}
+        run: node scripts/version.mjs set "$STAMP" --date "$STAMP_DATE"
 
       - name: Install Linux system packages
         if: runner.os == 'Linux'
@@ -249,6 +283,8 @@ jobs:
       - name: Build config overrides
         id: overrides
         shell: bash
+        env:
+          MSI_VERSION: ${{ runner.os == 'Windows' && needs.prepare.outputs.msi_version || '' }}
         run: |
           out="$(node -e '
             const cfg = { bundle: {} };
@@ -259,6 +295,9 @@ jobs:
                 digestAlgorithm: "sha256",
                 timestampUrl: "http://timestamp.digicert.com",
               };
+            }
+            if (process.env.MSI_VERSION) {
+              cfg.bundle.windows = { ...(cfg.bundle.windows || {}), wix: { version: process.env.MSI_VERSION } };
             }
             if (Object.keys(cfg.bundle).length === 0) process.exit(0);
             const file = require("node:path").join(process.env.RUNNER_TEMP, "release-overrides.json").replace(/\\/g, "/");
@@ -292,6 +331,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that every expected installer is there
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets[].name' | sort > present.txt
+          node --input-type=module -e "import { assetNames } from './scripts/release-body.mjs'; for (const n of Object.values(assetNames(process.env.VERSION))) console.log(n)" | sort > expected.txt
+          echo "present:"; sed 's/^/  /' present.txt
+          missing="$(comm -23 expected.txt present.txt)"
+          grep -q '\.rpm$' present.txt || missing="$missing (an .rpm)"
+          if [ -n "$missing" ]; then echo "::error::missing release assets: $missing"; exit 1; fi
+
       - name: Compute and upload checksums
         env:
           GH_TOKEN: ${{ github.token }}
@@ -319,11 +374,28 @@ jobs:
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=SHA256SUMS.txt"
 
   # ---------------------------------------------------------------------------
-  # 4. npm: publish the launcher with provenance (after the release is public)
+  # 4. Install the draft's files for real: install.sh in clean distribution containers, the X11
+  #    sandbox self-test on the installed copy, the npm launcher (.github/workflows/install-test.yml)
+  # ---------------------------------------------------------------------------
+  install-test:
+    name: Install test
+    needs: [prepare, checksums]
+    permissions:
+      contents: write # reading a draft release; nothing is written
+    uses: ./.github/workflows/install-test.yml
+    with:
+      tag: ${{ github.ref_name }}
+
+  # ---------------------------------------------------------------------------
+  # 5. npm: publish the launcher with provenance (after the release is public)
   # ---------------------------------------------------------------------------
   publish-npm:
     name: Publish npm package
     needs: [prepare, checksums]
+    # Opt-in: set the repository variable NPM_PUBLISH=true (Settings > Secrets and variables > Actions >
+    # Variables) once the `npm` environment and the NPM_TOKEN secret exist. Without it the job is skipped,
+    # so a run never creates the `npm` environment by itself.
+    if: vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Create this environment with a required reviewer: approve it AFTER publishing the draft release.

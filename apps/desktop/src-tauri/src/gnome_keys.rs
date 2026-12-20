@@ -89,10 +89,14 @@ pub fn to_gnome_binding(accel: &str) -> String {
     format!("{mods}{key}")
 }
 
-/// Command line of this executable (`$APPIMAGE` when running from an AppImage).
+/// Command line of this executable: the launcher written by `install.sh` (`$OPENDIVE_LAUNCHER`,
+/// which also works when the AppImage runs unpacked without FUSE), else `$APPIMAGE` when running
+/// from an AppImage, else the binary itself.
 fn self_command(flag: &str) -> String {
-    let exe = std::env::var("APPIMAGE")
+    let exe = std::env::var("OPENDIVE_LAUNCHER")
         .ok()
+        .filter(|s| !s.is_empty() && std::path::Path::new(s).is_absolute())
+        .or_else(|| std::env::var("APPIMAGE").ok())
         .filter(|s| !s.is_empty())
         .or_else(|| {
             std::env::current_exe()

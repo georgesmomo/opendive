@@ -11,6 +11,16 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 ## [Unreleased]
 
+### Ajouté
+
+- Installation en une ligne sous Linux, sans sudo ni outils de compilation : `curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh`. Le script télécharge l'AppImage de la dernière version, la vérifie avec `SHA256SUMS.txt`, l'installe dans votre dossier personnel avec une commande `opendive`, une entrée de menu et l'icône, et indique exactement quel paquet installer s'il manque une bibliothèque système. Relancez-le pour mettre à jour ; `--uninstall` désinstalle (et demande avant d'effacer vos réglages) ; `--deb` installe plutôt le `.deb` pour tout le système.
+- Les versions publiées comprennent maintenant un `.rpm` pour Fedora et openSUSE (construit, pas encore testé).
+
+### Modifié
+
+- Les installeurs Linux sont construits sur Ubuntu 24.04 : il faut la glibc 2.39 ou plus récente (Ubuntu 24.04+, Debian 13+, Fedora 40+, Arch et openSUSE Tumbleweed à jour). Sur un système plus ancien, compilez depuis les sources.
+- Les raccourcis personnalisés GNOME créés par OpenDive appellent la commande `opendive` installée par l'installeur : ils continuent de fonctionner quand l'application tourne sans FUSE.
+
 ## [0.5.0] - 2026-12-19
 
 ### Ajouté
