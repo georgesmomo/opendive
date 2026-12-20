@@ -339,7 +339,7 @@ pkg_for() { # pkg_for <soname>
     debian:libGL.so.1|debian:libGLX.so.0|debian:libGLdispatch.so.0) echo libgl1 ;; debian:libEGL.so.1) echo libegl1 ;;
     fedora:libGL.so.1|fedora:libGLX.so.0|fedora:libGLdispatch.so.0) echo libglvnd-glx ;; fedora:libEGL.so.1) echo libglvnd-egl ;;
     arch:libGL.so.1|arch:libGLX.so.0|arch:libGLdispatch.so.0|arch:libEGL.so.1) echo libglvnd ;;
-    suse:libGL.so.1|suse:libGLX.so.0|suse:libGLdispatch.so.0) echo libGL1 ;; suse:libEGL.so.1) echo libEGL1 ;;
+    suse:libGL.so.1|suse:libGLX.so.0|suse:libGLdispatch.so.0|suse:libEGL.so.1) echo libglvnd ;;
     debian:libgbm.so.1|suse:libgbm.so.1) echo libgbm1 ;; fedora:libgbm.so.1) echo mesa-libgbm ;; arch:libgbm.so.1) echo mesa ;;
     debian:libdrm.so.2|suse:libdrm.so.2) echo libdrm2 ;; fedora:libdrm.so.2|arch:libdrm.so.2) echo libdrm ;;
     debian:libfontconfig.so.1|suse:libfontconfig.so.1) echo libfontconfig1 ;; fedora:libfontconfig.so.1|arch:libfontconfig.so.1) echo fontconfig ;;
