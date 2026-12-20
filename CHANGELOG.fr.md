@@ -15,6 +15,7 @@ transforme `[Unreleased]` en section datée de la nouvelle version. Ce fichier e
 
 - Installation en une ligne sous Linux, sans sudo ni outils de compilation : `curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh`. Le script télécharge l'AppImage de la dernière version, la vérifie avec `SHA256SUMS.txt`, l'installe dans votre dossier personnel avec une commande `opendive`, une entrée de menu et l'icône, et indique exactement quel paquet installer s'il manque une bibliothèque système. Relancez-le pour mettre à jour ; `--uninstall` désinstalle (et demande avant d'effacer vos réglages) ; `--deb` installe plutôt le `.deb` pour tout le système.
 - Les versions publiées comprennent maintenant un `.rpm` pour Fedora et openSUSE (construit, pas encore testé).
+- Assistant de configuration : dès que le test de connexion réussit et qu'aucune autorisation ne manque, un bouton **Terminer** clôt la configuration ; modèles, autorisations et raccourcis gardent leurs réglages par défaut et restent modifiables dans les Réglages.
 
 ### Modifié
 

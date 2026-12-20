@@ -337,7 +337,21 @@ export function GetStartedPage() {
   const [providerId, setProviderId] = useState<string | null>(() => readStored(PROVIDER_KEY));
   const [testOk, setTestOk] = useState<boolean | null>(null);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
+  // Nothing left to grant (Linux, Windows; macOS once the permissions are given): after a passing
+  // test the wizard can finish at once, the remaining steps only hold working defaults.
+  const [permsReady, setPermsReady] = useState(false);
   const services = useServices();
+  useEffect(() => {
+    if (!services || step !== 'test') return;
+    let live = true;
+    services.platform.system
+      .permissions()
+      .then((ps) => live && setPermsReady(ps.every((p) => p.state === 'granted' || p.state === 'not-needed')))
+      .catch(() => live && setPermsReady(false));
+    return () => {
+      live = false;
+    };
+  }, [services, step]);
 
   const provider = providers.find((p) => p.id === providerId) ?? null;
   const preset = provider ? getPreset(provider.kind) : undefined;
@@ -499,6 +513,11 @@ export function GetStartedPage() {
               {step !== 'welcome' && step !== 'key' && step !== 'test' && (
                 <Button type="button" variant="ghost" size="sm" onClick={next}>
                   {t('getStarted.skipStep')}
+                </Button>
+              )}
+              {step === 'test' && testOk === true && permsReady && (
+                <Button type="button" variant="outline" onClick={skipAll} data-testid="wizard-finish-early">
+                  <Check /> {t('getStarted.finish')}
                 </Button>
               )}
               <Button type="button" onClick={next} disabled={nextDisabled} data-testid="wizard-next">

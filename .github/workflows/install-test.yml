@@ -122,21 +122,10 @@ jobs:
           sh install.sh
           "$HOME/.local/bin/opendive" --version
           OPENDIVE_BIN="$HOME/.local/bin/opendive" OPENDIVE_SELFTEST_INPUT=1 bash scripts/selftest.sh "$RUNNER_TEMP/selftest"
-      - name: npm launcher against these files
+      - name: npm launcher (npm pack, local install) against these files
         env:
-          OPENDIVE_DOWNLOAD_BASE: ${{ runner.temp }}/new
           TAG: ${{ inputs.tag }}
-        run: |
-          (cd "$RUNNER_TEMP/new" && nohup python3 -m http.server 8766 --bind 127.0.0.1 > "$RUNNER_TEMP/http.log" 2>&1 &)
-          sleep 2
-          export OPENDIVE_DOWNLOAD_BASE=http://127.0.0.1:8766 OPENDIVE_VERSION="${TAG#v}" OPENDIVE_CACHE_DIR="$RUNNER_TEMP/npm-cache"
-          (cd npm/opendive && npm pack --pack-destination "$RUNNER_TEMP")
-          mkdir -p "$RUNNER_TEMP/npx" && cd "$RUNNER_TEMP/npx"
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund "$RUNNER_TEMP"/opendive-*.tgz
-          npx opendive --install-only
-          "$(npx opendive --path)" --version
-          npx opendive --version
+        run: bash scripts/test-npm-launcher.sh "$RUNNER_TEMP/new" "${TAG#v}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

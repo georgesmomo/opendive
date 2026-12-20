@@ -89,6 +89,27 @@ jobs:
         run: npm pack --dry-run
 
   # ---------------------------------------------------------------------------
+  # install.sh: POSIX syntax (dash, busybox-like shells) and shellcheck
+  # ---------------------------------------------------------------------------
+  install-sh:
+    name: install.sh (shellcheck, dash, --help)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck --shell=sh --severity=warning install.sh scripts/ci/install-in-container.sh
+      - run: dash -n install.sh
+      - run: dash install.sh --help
+      - name: A missing release fails cleanly (exit 4)
+        run: |
+          set +e
+          OPENDIVE_DOWNLOAD_BASE="$RUNNER_TEMP/none" dash install.sh; rc=$?
+          mkdir -p "$RUNNER_TEMP/empty"
+          OPENDIVE_DOWNLOAD_BASE="$RUNNER_TEMP/empty" dash install.sh; rc2=$?
+          echo "exit codes: $rc $rc2"
+          [ "$rc2" = 4 ]
+
+  # ---------------------------------------------------------------------------
   # Rust formatting (no system packages needed)
   # ---------------------------------------------------------------------------
   rust-fmt:

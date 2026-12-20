@@ -71,7 +71,9 @@ Legend: "?" means not verified from a primary source. Sources are numbered and l
   - Download the AppImage and a `SHA256SUMS` file from the latest GitHub release; verify with `sha256sum -c` before installing; abort on mismatch.
   - Install to `~/.local/share/opendive/OpenDive.AppImage`, symlink or wrapper at `~/.local/bin/opendive`, `.desktop` file in `~/.local/share/applications/` with absolute `Exec` and `Icon`, icon in `~/.local/share/icons/`.
   - Print a PATH hint like Zed does. Support an uninstall flag and an update re-run.
-  - AppImages need FUSE 2: on Ubuntu 24.04 the package is `libfuse2t64`; `--appimage-extract-and-run` is the documented fallback (source 27). The script should detect this and print the exact line.
+  - Classic AppImages need FUSE 2 (`libfuse2t64` on Ubuntu 24.04), with `--appimage-extract-and-run` as the documented fallback (source 27). OpenDive's AppImage uses the newer static type2 runtime (checked with `--appimage-version`), which needs `/dev/fuse` and `fusermount3` instead of libfuse2; when they are missing the script unpacks the AppImage once and runs the unpacked copy, so FUSE is never a blocker.
+
+What was built from this (see `install.sh` and docs/INSTALL.md): the one-liner above with SHA-256 verification against `SHA256SUMS.txt`, a glibc check, a check of the dozen system libraries the AppImage does not bundle (WebKitGTK and GTK are bundled) with the exact install command per distribution family, `--deb`, `--uninstall`, `--dry-run`; release notes with direct download links and the unsigned first-launch steps; `npx opendive` against the same assets.
 - **`.deb`** for Debian/Ubuntu: `sudo apt install ./opendive_<version>_amd64.deb` (same shape as Goose, Pot, Warp). A signed apt repository is a later step.
 - Do not require root for the default path; reserve sudo for the `.deb` only.
 

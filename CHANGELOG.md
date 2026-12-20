@@ -15,6 +15,7 @@ entries in French: the app shows these notes in Settings > About.
 
 - One-line install on Linux, without sudo or build tools: `curl -fsSL https://raw.githubusercontent.com/georgesmomo/opendive/main/install.sh | sh`. It downloads the AppImage of the latest release, checks it against `SHA256SUMS.txt`, installs it in your home folder with an `opendive` command, a menu entry and the icon, and tells you exactly which package to install if a system library is missing. Run it again to update; `--uninstall` removes it (and asks before deleting your settings); `--deb` installs the `.deb` system-wide instead.
 - Releases now include an `.rpm` for Fedora and openSUSE (built, not tested yet).
+- Set-up wizard: once the connection test passes and no permission is missing, a **Finish** button ends the set-up at once; models, permissions and shortcuts keep their working defaults and stay in Settings.
 
 ### Changed
 
